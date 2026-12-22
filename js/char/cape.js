@@ -1,0 +1,122 @@
+// 布のマント: 服の表面を測って肩に掛け、背中に沿って垂らす。質点とばねの簡易シミュレーション
+import * as T from '../../lib/three.min.js';
+import { G, mat } from '../render/engine.js';
+import { clamp } from '../core/util.js';
+import FIT from './cape-fit.js';
+
+const NX = 11, NY = 14, PIN = 3; // 横、縦、肩に留める段数
+const CORD = 13, RING = 5, DISC = 10; // 胸の飾りひも、留め具
+const SPINE = ['hips', 'spine', 'chest', 'upperChest'];
+
+/** 基準姿勢の服の表面。光線との交差で高さや厚みを測る */
+class Surface {
+  constructor(c) {
+    const { h, g } = c.d, A = g.attributes; this.h = h; this.P = A.position.array; this.J = A.skinIndex.array; this.W = A.skinWeight.array; this.I = g.index.array;
+    const name = new Map(); for (const k in h.human) if (h.human[k] != null) name.set(h.human[k], k); const spr = new Map(); for (const s of h.springs) for (const b of s.b) spr.set(b, s.c);
+    const kind = h.bones.map((_, i) => { let hair = false; while (i >= 0 && !name.has(i)) { hair ||= spr.get(i) === 'hair'; i = h.bones[i].p; } const n = name.get(i) || ''; return hair || /head|eye|jaw/i.test(n) ? 0 : /Hand|Thumb|Index|Middle|Ring|Little/.test(n) ? 0 : /LowerArm/.test(n) ? 4 : /UpperArm/.test(n) ? 2 : /Leg|Foot|Toe/.test(n) ? 3 : 1; });
+    const { J, W } = this, dom = (v) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (W[v * 4 + k] > w) { w = W[v * 4 + k]; b = J[v * 4 + k]; } return kind[b]; };
+    this.t = []; this.k = []; const a = new T.Vector3(), b = new T.Vector3(), c3 = new T.Vector3(); for (let t = 0; t < h.solid; t += 3) { const k = dom(this.I[t]); if (!k) continue; this.t.push(t, k); this.v(this.I[t], a); this.v(this.I[t + 1], b); this.v(this.I[t + 2], c3); const x = (a.x + b.x + c3.x) / 3, y = (a.y + b.y + c3.y) / 3, z = (a.z + b.z + c3.z) / 3; const q = c3.set(x, y, z); this.k.push(x, y, z, Math.max(a.distanceToSquared(q), b.distanceToSquared(q), this.v(this.I[t + 2], a).distanceToSquared(q))); }
+  }
+  v(i, o) { const P = this.P, s = this.h.ps; return o.set(P[i * 4] * s, P[i * 4 + 1] * s + 1, P[i * 4 + 2] * s); }
+  /** 交点を近い順に。mask: 1 胴, 2 上腕, 4 脚, 8 前腕 */
+  cast(o, d, mask = 1) {
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), p = new T.Vector3(), q = new T.Vector3(), r = new T.Vector3(), out = [];
+    for (let n = 0; n < this.t.length; n += 2) { if (!(mask & (1 << (this.t[n + 1] - 1)))) continue; const K = this.k, m = n * 2, rx = K[m] - o.x, ry = K[m + 1] - o.y, rz = K[m + 2] - o.z, al = rx * d.x + ry * d.y + rz * d.z; if (rx * rx + ry * ry + rz * rz - al * al > K[m + 3] * 1.02 + 1e-9) continue; const t = this.t[n]; this.v(this.I[t], a); b.copy(this.v(this.I[t + 1], b)).sub(a); this.v(this.I[t + 2], c).sub(a); p.crossVectors(d, c); const D = b.dot(p); if (Math.abs(D) < 1e-12) continue; r.subVectors(o, a); const u = r.dot(p) / D; if (u < 0 || u > 1) continue; q.crossVectors(r, b); const v = d.dot(q) / D; if (v < 0 || u + v > 1) continue; const k = c.dot(q) / D; if (k > 0) out.push({ k, t, u, v }); }
+    return out.sort((x, y) => x.k - y.k);
+  }
+  /** 内側から外へ向かう光線が服の外へ出る所。フードのように離れて重なる布の手前で止まる */
+  skin(o, d, mask, gap, lift) {
+    const H = this.cast(o, d, mask); if (!H.length) return null; let e = H[0]; for (const x of H) { if (x.k - e.k > gap) break; e = x; }
+    const w = new Map(), { J, W, I } = this; [1 - e.u - e.v, e.u, e.v].forEach((f, i) => { const v = I[e.t + i]; for (let k = 0; k < 4; k++) if (W[v * 4 + k]) w.set(J[v * 4 + k], (w.get(J[v * 4 + k]) || 0) + (f * W[v * 4 + k]) / 255); });
+    const l = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), s = l.reduce((a, x) => a + x[1], 0); return { k: e.k + lift, d, p: o.clone().addScaledVector(d, e.k + lift), b: l.map((x) => x[0]), w: l.map((x) => x[1] / s) };
+  }
+}
+
+/** 掛ける位置、背中の奥行き、裾の高さ。キャラごとに一度だけ計算 */
+function fit(c, o) {
+  const S = new Surface(c), s = c.scale, B = (k) => new T.Vector3().setFromMatrixPosition(new T.Matrix4().copy(c.sk.boneInverses[c.h.human[k]]).invert()); const L = B('leftUpperArm'), uc = B(c.b.upperChest ? 'upperChest' : 'chest'), xs = L.x, ys = L.y, zs = L.z;
+  const O = new T.Vector3(0, ys - 0.09 * s, zs), pin = []; const V = (x, y, z) => new T.Vector3(x, y, z);
+  for (let j = 0; j < PIN; j++) for (let i = 0; i < NX; i++) {
+    const t = (i / (NX - 1)) * 2 - 1, e = t * t; let q;
+    if (j === 0) { const a = t * 2.05; q = V(Math.sin(a) * 0.088 * s, ys + (0.038 - 0.03 * e) * s, zs - Math.cos(a) * 0.078 * s); }
+    else if (j === 1) { const a = t * 1.62; q = V(Math.sin(a) * xs * 0.98, ys + (-0.005 + 0.045 * e) * s, zs - Math.cos(a) * 0.1 * s); }
+    else { const a = t * 1.22; q = V(Math.sin(a) * (xs + 0.035 * s), ys + (-0.06 + 0.075 * e) * s, zs - Math.cos(a) * 0.12 * s); }
+    const d = q.clone().sub(O).normalize(); pin.push(S.skin(O, d, 3, 0.028 * s, (j ? 0.018 + 0.013 * Math.min(1, e * 1.8) : 0.012) * s) || { k: q.distanceTo(O), d, p: q, b: [c.h.human.upperChest ?? c.h.human.chest], w: [1] });
+  }
+  // 外れ値をならす (隣 3 点の中央値と、左右の平均)
+  for (let j = 0; j < PIN; j++) { const R = pin.slice(j * NX, j * NX + NX), K = R.map((x) => x.k), m = K.map((k, i) => (i && i < NX - 1 ? [K[i - 1], k, K[i + 1]].sort((a, b) => a - b)[1] : k)); R.forEach((x, i) => x.p.copy(O).addScaledVector(x.d, (m[i] + m[NX - 1 - i]) / 2)); }
+  // 背中の奥行き (これより前へは入らない)
+  const nx = 15, ny = 20, x1 = 0.28 * s, y0 = 0.7 * s, y1 = ys + 0.02 * s, D = new Float32Array(nx * ny), bk = V(0, 0, -1), far = -0.05 * s; for (let x = 0; x < nx; x++) { let last = null; for (let y = ny - 1; y >= 0; y--) { const X = (x / (nx - 1) * 2 - 1) * x1, Y = y0 + (y1 - y0) * y / (ny - 1); const r = S.skin(V(X, Y, 0.012 * s), bk, 1, Y > ys - 0.03 * s ? 0.028 * s : 9, 0); let z = r ? r.p.z : null; if (z === null) z = last !== null && Y < 0.92 * s ? last * 0.97 : far; else last = z; D[y * nx + x] = Math.min(z, far); } }
+  const E = D.slice(); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { let m = 0, k = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue; const w = a || b ? 1 : 3; m += D[Y * nx + X] * w; k += w; } E[y * nx + x] = Math.min(D[y * nx + x], m / k); }
+  // 胸のひも
+  const cord = [], a = pin[0].p, b = pin[NX - 1].p, fw = V(0, 0, 1); for (let i = 0; i < CORD; i++) { const t = i / (CORD - 1), u = t * 2 - 1, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - (1 - u * u) * 0.05 * s; const r = S.skin(V(x, y, 0), fw, 1, 0.05 * s, 0.006 * s); cord.push(r || { p: V(x, y, a.z), b: pin[0].b, w: pin[0].w }); } cord[0] = pin[0]; cord[CORD - 1] = pin[NX - 1];
+  // 袖の太さ (基準姿勢は腕を横に伸ばしている)
+  const arm = [], el = B('leftLowerArm'), ha = B('leftHand'); for (const [k, m, f] of [['UpperArm', 3, 0.06], ['UpperArm', 3, 0.3], ['UpperArm', 3, 0.62], ['UpperArm', 11, 0.95], ['LowerArm', 10, 0.45], ['LowerArm', 8, 0.8]]) { const a = k === 'UpperArm' ? L : el, b = k === 'UpperArm' ? el : ha, p = a.clone().lerp(b, f); let R = 0.035 * s; for (const d of [V(0, 0, -1), V(0, 0.7, -0.7), V(0, -0.7, -0.7)]) { const h = S.skin(p, d.normalize(), m, 0.03 * s, 0); if (h) R = Math.max(R, Math.min(h.p.distanceTo(p), 0.1 * s)); } arm.push([k, p.clone().sub(a), R + (f < 0.5 && k === 'UpperArm' ? 0.022 : 0.015) * s]); }
+  return { pin, cord, arm, D: E, nx, ny, x1, y0, y1, hem: uc.y + (0.075 - o.len) * s, uc, sp: SPINE.filter((k) => c.b[k]).map((k) => ({ i: c.h.human[k], y: B(k).y })), skirt: c.h.springs.some((q) => q.c === 'skirt') };
+}
+
+// 計算は少し重いので、結果を cape-fit.js に入れてある。fit() や衣装を変えたら tools/build-cape.mjs で作り直す
+const r4 = (x) => Math.round(x * 1e4) / 1e4, pk = (k) => [k.p.toArray().map(r4), k.b, k.w.map(r4)], up = ([p, b, w]) => { const l = w.reduce((x, y) => x + y, 0); return { p: new T.Vector3(...p), b, w: w.map((x) => x / l) }; }; // 丸めた重みは合計を 1 に戻す (ずれると座標の大きさだけ布がずれる)
+export const packFit = (c, o) => { const f = fit(c, { len: 0.82, ...o }); return { ...f, pin: f.pin.map(pk), cord: f.cord.map(pk), arm: f.arm.map(([k, v, R]) => [k, v.toArray().map(r4), r4(R)]), D: [...f.D].map((x) => Math.round(x * 1e4)), x1: r4(f.x1), y0: r4(f.y0), y1: r4(f.y1), hem: r4(f.hem), uc: f.uc.toArray().map(r4), sp: f.sp.map((k) => ({ i: k.i, y: r4(k.y) })) }; };
+const load = (f) => ({ ...f, pin: f.pin.map(up), cord: f.cord.map(up), arm: f.arm.map(([k, v, R]) => [k, new T.Vector3(...v), R]), D: Float32Array.from(f.D, (x) => x / 1e4), uc: new T.Vector3(...f.uc) });
+
+const v3 = new T.Vector3(), a3 = new T.Vector3(), a3b = new T.Vector3(), q1 = new T.Quaternion();
+export class Cape {
+  constructor(c, o) {
+    this.c = c; this.o = o = { w: 0.36, len: 0.82, flare: 1.75, col: '#1d3f7a', in: '#0d1c3a', trim: '#e0b25a', gem: '#7fe9ff', ...o }; const s = c.scale, F = (this.f = c.d._cape ||= FIT[c.h.id] ? load(FIT[c.h.id]) : fit(c, o)); const n = NX * NY, N = n + CORD * RING + 2 * (DISC * 2 + 1); this.p = new Float32Array(N * 3); this.q = new Float32Array(n * 3);
+    // 段ごとの長さと幅
+    const at = (j, i) => F.pin[j * NX + i].p; this.len = Array.from({ length: NX }, (_, i) => { const t = (i / (NX - 1)) * 2 - 1; return ((at(PIN - 1, i).y - F.hem) * (1.02 - 0.03 * t * t)) / (NY - PIN); }); let w2 = 0; for (let i = 1; i < NX; i++) w2 += at(PIN - 1, i).distanceTo(at(PIN - 1, i - 1)); this.wid = Array.from({ length: NY }, (_, j) => { const t = clamp((j - PIN + 1) / (NY - PIN)); return (w2 + (Math.max(o.w * o.flare * s, w2) - w2) * t) / (NX - 1); });
+    const m = NX >> 1, dy = [0]; for (let j = 1; j < NY; j++) dy.push(dy[j - 1] + (j < PIN ? at(j, m).distanceTo(at(j - 1, m)) : this.len[m])); const uv = [], idx = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) uv.push(i / (NX - 1), dy[j] / dy[NY - 1]); for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i; idx.push(a, a + NX, a + 1, a + 1, a + NX, a + NX + 1); }
+    for (let i = 0; i < CORD; i++) for (let k = 0; k < RING; k++) { uv.push(2, 0); if (i < CORD - 1) { const a = n + i * RING + k, b = n + i * RING + ((k + 1) % RING); idx.push(a, a + RING, b, b, a + RING, b + RING); } } this.o1 = n + CORD * RING; for (let e = 0; e < 2; e++) { const b = this.o1 + e * (DISC * 2 + 1); uv.push(3, 0); for (let r = 0; r < 2; r++) for (let k = 0; k < DISC; k++) uv.push(r ? 2 : 2.6, 0); for (let k = 0; k < DISC; k++) { const k1 = (k + 1) % DISC; idx.push(b, b + 1 + k, b + 1 + k1, b + 1 + k, b + 1 + DISC + k, b + 1 + k1, b + 1 + k1, b + 1 + DISC + k, b + 1 + DISC + k1); } }
+    const g = (this.g = new T.BufferGeometry()); this.pa = new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage); g.setAttribute('position', this.pa); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e9);
+    const col = (h) => ({ value: new T.Vector3(...[1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2)) }); const u = { ...c.u, uC: col(o.col), uC2: col(o.in), uTr: col(o.trim), uGm: col(o.gem), uAs: { value: dy[NY - 1] / (this.wid[Math.round(NY * 0.55)] * (NX - 1) * 0.93) } }; const V = `in vec3 position,normal; in vec2 uv; out vec3 vP,vN; out vec2 vU; void main(){ vP=position; vN=normal; vU=uv; vec4 v=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float b=vU.x>1.5?.012:.017*smoothstep(.36,.16,vU.y); vec4 n=projectionMatrix*vec4(v.xyz*(1.-b/length(v.xyz)),1.); gl_Position.z=n.z/n.w*gl_Position.w; }`;
+    this.mesh = new T.Mesh(g, mat({ u, side: T.DoubleSide, vs: V, fs: Cape.TOON + `uniform vec3 uC,uC2,uTr,uGm; uniform float uAs; in vec3 vP,vN; in vec2 vU; void main(){ ${Cape.FADE} vec3 n=normalize(vN); vec3 V=normalize(uCam-vP); float lit; float sh=sunShadow(vP+n*.02,n);
+      if(vU.x>1.5){ if(dot(n,V)<0.) n=-n; bool gem=vU.x>2.75; vec3 c=toon(gem?uGm*.7:uTr,n,vP,1.,sh,lit); c+=(gem?vec3(1.):uTr)*(uSunCol*.5*lit+uAmbUp*.35)*pow(sat(dot(n,normalize(V+uSunDir))),gem?60.:22.)*1.6; c+=uGlow.rgb*ed*5.; oC=vec4(fog(c,vP),length(uCam-vP)); return; }
+      vec2 e=min(vU,1.-vU); float hem=1.-vU.y; float zig=abs(fract(vU.x*7.)-.5)*.05; bool f=gl_FrontFacing; if(!f) n=-n; f=f&&vU.y>.22; vec3 a=f?uC2:mix(uC,uC*.55,smoothstep(.2,1.,vU.y)); float tr=0.; if(!f){ tr=max(step(e.x,.035),max(step(vU.y,.020),max(step(hem,.035),step(abs(hem-.09-zig),.010)))); vec2 q=(vU-vec2(.5,.56))*vec2(1.,uAs); float r=length(q),an=atan(q.y,q.x); float star=.085+.055*cos(an*8.); tr=max(tr,step(r,star)*step(.025,r)); tr=max(tr,step(abs(r-.185),.006)); } a=mix(a,uTr,tr); vec3 c=toon(a,n,vP,1.,sh,lit); if(tr>.5) c+=uTr*(uSunCol*.5*lit+uAmbUp*.3)*pow(sat(dot(n,normalize(V+uSunDir))),30.)*2.; c+=uGlow.rgb*ed*5.; oC=vec4(fog(c,vP),length(uCam-vP)); }` }));
+    this.mesh.frustumCulled = false; c.e.scene.add(this.mesh); c.e.cast(this.mesh, mat({ vs: V, fs: `in vec3 vP,vN; in vec2 vU; void main(){ oC=vec4(1.); }`, side: T.DoubleSide, colorWrite: false }), false); this.first = true; this.last = new T.Vector3(); this.hold = null;
+    // 体の動きに使う行列
+    const use = new Set(F.sp.map((k) => k.i)); for (const k of [...F.pin, ...F.cord]) for (const b of k.b) use.add(b); this.M = new Map([...use].map((i) => [i, new T.Matrix4()])); this.sp = F.sp.map((k) => ({ y: k.y, M: this.M.get(k.i), I: new T.Matrix4() }));
+    const R = F.skirt ? 0.118 : 0.095; this.col = [['leftUpperLeg', 0, -0.12, 0, R], ['rightUpperLeg', 0, -0.12, 0, R], ['leftUpperLeg', 0, -0.28, 0, R - 0.01], ['rightUpperLeg', 0, -0.28, 0, R - 0.01], ['leftLowerLeg', 0, -0.05, 0, 0.078], ['rightLowerLeg', 0, -0.05, 0, 0.078], ['leftLowerLeg', 0, -0.22, -0.01, 0.072], ['rightLowerLeg', 0, -0.22, -0.01, 0.072]].filter((k) => c.b[k[0]]).map((k) => ({ b: c.b[k[0]], o: new T.Vector3(k[1], k[2], k[3]).multiplyScalar(s), r: k[4] * s, w: new T.Vector3() })); for (const sd of ['left', 'right']) for (const [k, o, R] of F.arm) this.col.push({ b: c.b[sd + k], o: new T.Vector3(sd === 'left' ? o.x : -o.x, o.y, o.z), r: R, w: new T.Vector3(), arm: true });
+  }
+  dispose() { this.c.e.uncast(this.mesh); this.c.e.scene.remove(this.mesh); this.mesh.material.dispose(); this.g.dispose(); }
+  reset() { this.first = true; }
+  /** 服と同じ骨の重みで動く点 */
+  skin(k, o) { let x = 0, y = 0, z = 0; const p = k.p; for (let i = 0; i < k.b.length; i++) { const e = this.M.get(k.b[i]).elements, w = k.w[i]; x += (e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12]) * w; y += (e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]) * w; z += (e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]) * w; } return o.set(x, y, z); }
+  /** 基準姿勢での背中の奥行き */
+  depth(x, y) { const F = this.f, D = F.D, fx = clamp((x / F.x1 + 1) * 0.5) * (F.nx - 1.001), fy = clamp((y - F.y0) / (F.y1 - F.y0)) * (F.ny - 1.001), ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, q = iy * F.nx + ix; return (D[q] * (1 - tx) + D[q + 1] * tx) * (1 - ty) + (D[q + F.nx] * (1 - tx) + D[q + F.nx + 1] * tx) * ty; }
+  /** 背負う武器の置き方: マントのすぐ外側に沿う高さと傾き (x, y は上胸の骨から) */
+  lay(x, y, dx, dy, gap) { const u = this.f.uc, s = this.c.scale, z = []; for (let k = 0; k <= 0.62; k += 0.06) { const X = u.x + x + dx * k * s, Y = u.y + y + dy * k * s; if (Y < 0.84 * s) break; if (Y < this.f.y1) z.push([k * s, this.depth(X, Y) - gap]); } const a = z[0], b = z[z.length - 1]; let g = Math.min((b[1] - a[1]) / (b[0] - a[0]), 0), m = Infinity; for (const [k, v] of z) m = Math.min(m, v - g * k); return [m - u.z, g]; }
+  /** 背中より前へ入った点を後ろへ戻す。背負った武器より後ろへも出さない */
+  back(k) {
+    const P = this.p, F = this.f, S = this.sp, n = S.length - 1, a = S[0].M.elements, b = S[n].M.elements, y0 = S[0].y, y1 = S[n].y; const ax = a[4] * y0 + a[12], ay = a[5] * y0 + a[13], az = a[6] * y0 + a[14], dx = b[4] * y1 + b[12] - ax, dy = b[5] * y1 + b[13] - ay, dz = b[6] * y1 + b[14] - az; const x = P[k], y = P[k + 1], z = P[k + 2]; const h = y0 + (y1 - y0) * clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 1);
+    let i = 0; while (i < n - 1 && h > S[i + 1].y) i++; const t = clamp((h - S[i].y) / (S[i + 1].y - S[i].y || 1)), A = S[i].I.elements, C = S[i + 1].I.elements, u = 1 - t; const bx = (A[0] * x + A[4] * y + A[8] * z + A[12]) * u + (C[0] * x + C[4] * y + C[8] * z + C[12]) * t, by = (A[1] * x + A[5] * y + A[9] * z + A[13]) * u + (C[1] * x + C[5] * y + C[9] * z + C[13]) * t, bz = (A[2] * x + A[6] * y + A[10] * z + A[14]) * u + (C[2] * x + C[6] * y + C[10] * z + C[14]) * t;
+    if (by < F.y0 - 0.06 || by > F.y1 + 0.1) return; const lim = this.depth(bx, by) - 0.016;
+    let m = bz > lim ? lim - bz : 0; if (this.hold) { const H = this.hold, rx = bx - H.x, ry = by - H.y, al = rx * H.dx + ry * H.dy, e = Math.abs(rx * H.dy - ry * H.dx); if (al > -0.05 && al < H.len && e < H.r) { const zl = Math.min(H.z + al * H.dz + 0.014, lim + 0.004); if (bz + m < zl) m += (zl - bz - m) * (1 - (e / H.r) ** 2); } }
+    if (m) { const e = S[i].M.elements, f = S[i + 1].M.elements; P[k] += (e[8] * u + f[8] * t) * m; P[k + 1] += (e[9] * u + f[9] * t) * m; P[k + 2] += (e[10] * u + f[10] * t) * m; }
+  }
+  update(dt) {
+    const P = this.p, Q = this.q, C = this.c, F = this.f, s = C.scale, a = a3, E = C.root.matrixWorld.elements; for (const [i, m] of this.M) m.multiplyMatrices(C.bones[i].matrixWorld, C.sk.boneInverses[i]); for (const k of this.sp) k.I.copy(k.M).invert(); const back = v3.set(0, 0, -1).applyQuaternion(q1.setFromRotationMatrix(C.root.matrixWorld));
+    const L = this.last; let mx = E[12] - L.x, my = E[13] - L.y, mz = E[14] - L.z; L.set(E[12], E[13], E[14]); const sp = Math.hypot(mx, mz) / Math.max(dt, 1e-3); const ub = this.sp[this.sp.length - 1].M.elements, yw = Math.atan2(ub[8], ub[10]); let ry = yw - (this.yw ?? yw); ry -= Math.round(ry / 6.28319) * 6.28319; this.yw = yw; const tb = a3b.set(-ub[8], -ub[9], -ub[10]); for (let i = 0; i < NX * PIN; i++) { this.skin(F.pin[i], a); P[i * 3] = Q[i * 3] = a.x; P[i * 3 + 1] = Q[i * 3 + 1] = a.y; P[i * 3 + 2] = Q[i * 3 + 2] = a.z; }
+    if (this.first || Math.hypot(mx, my, mz) > 2.5) { for (let j = PIN; j < NY; j++) for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3, u = k - NX * 3; P[k] = Q[k] = P[u] + back.x * 0.004; P[k + 1] = Q[k + 1] = P[u + 1] - this.len[i]; P[k + 2] = Q[k + 2] = P[u + 2] + back.z * 0.004; this.back(k); Q[k] = P[k]; Q[k + 1] = P[k + 1]; Q[k + 2] = P[k + 2]; } mx = my = mz = ry = 0; this.first = false; }
+    // 体のすぐ後ろの空気は体と一緒に動く。裾ほど風を受けるので、肩から弧を描いてなびく
+    for (let j = PIN; j < NY; j++) { const t = (j - PIN) / (NY - 1 - PIN), c = 0.93 - 0.4 * t, th = ry * (0.92 - 0.3 * t), cr = Math.abs(ry) > 1e-4 ? Math.cos(th) : 1, sr = Math.sin(th); for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3; P[k] += mx * c; Q[k] += mx * c; P[k + 1] += my * 0.75; Q[k + 1] += my * 0.75; P[k + 2] += mz * c; Q[k + 2] += mz * c; if (cr !== 1) for (const A of [P, Q]) { const x = A[k] - E[12], z = A[k + 2] - E[14]; A[k] = E[12] + x * cr + z * sr; A[k + 2] = E[14] - x * sr + z * cr; } } }
+    for (const c of this.col) c.w.copy(c.o).applyMatrix4(c.b.matrixWorld);
+    const n = clamp(Math.round(dt / 0.0167), 1, 3), h = Math.min(dt / n, 0.02), w = G.uWind.value, t = G.uTime.value, gy = E[13] + 0.03, fl = Math.min(sp, 9) * 0.55; const con = (x, y, l, fx, k = 1) => { const dx = P[y] - P[x], dy = P[y + 1] - P[x + 1], dz = P[y + 2] - P[x + 2], d = Math.hypot(dx, dy, dz) || 1e-5, f = ((d - l) / d) * k; if (fx) { P[y] -= dx * f; P[y + 1] -= dy * f; P[y + 2] -= dz * f; } else { const q = f * 0.5; P[x] += dx * q; P[x + 1] += dy * q; P[x + 2] += dz * q; P[y] -= dx * q; P[y + 1] -= dy * q; P[y + 2] -= dz * q; } };
+    const side = (x, y, l) => { const dx = P[y] - P[x], dy = P[y + 1] - P[x + 1], dz = P[y + 2] - P[x + 2], d = Math.hypot(dx, dy, dz) || 1e-5; if (d > l) con(x, y, l, false); else if (d < l * 0.8) con(x, y, l * 0.8, false, 0.6); }, wide = (x, y, l) => { const dx = P[y] - P[x], dy = P[y + 1] - P[x + 1], dz = P[y + 2] - P[x + 2]; if (dx * dx + dy * dy + dz * dz < l * l) con(x, y, l, false, 0.35); };
+    for (let st = 0; st < n; st++) {
+      for (let j = PIN; j < NY; j++) { const r = (j - PIN + 1) / (NY - PIN); for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3; const g = 0.55 + 0.45 * Math.sin(t * 2.1 + i * 0.6 + j * 0.35) * Math.sin(t * 1.3 + i * 0.2), wv = fl * r * Math.sin(t * 9.5 - j * 0.75 + i * 0.55); const ax = w.x * w.z * g * 1.7 * r + back.x * wv, az = w.y * w.z * g * 1.7 * r + back.z * wv; for (let c = 0; c < 3; c++) { const v = (P[k + c] - Q[k + c]) * (c === 1 ? 0.93 : 0.95); Q[k + c] = P[k + c]; P[k + c] += clamp(v, -0.11, 0.11) + (c === 0 ? ax : c === 2 ? az : -9.4) * h * h; } } }
+      for (let it = 0; it < 4; it++) {
+        for (let j = PIN; j < NY; j++) for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3; con(k - NX * 3, k, this.len[i], j === PIN); if (i) side(k - 3, k, this.wid[j]); if (i > 1) wide(k - 6, k, this.wid[j] * 1.45); const u = k - NX * 6, dx = P[k] - P[u], dy = P[k + 1] - P[u + 1], dz = P[k + 2] - P[u + 2], m = this.len[i] * (j > PIN ? 1.8 : 1.3); if (dx * dx + dy * dy + dz * dz < m * m) con(u, k, m, j < PIN + 2, 0.4); }
+        for (let j = PIN; j < NY; j++) for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3; if (it & 1) for (const c of this.col) { const dx = P[k] - c.w.x, dy = P[k + 1] - c.w.y, dz = P[k + 2] - c.w.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < c.r * c.r) { const d = Math.sqrt(d2) || 1e-5, f = (c.r - d) / d; P[k] += dx * f; P[k + 1] += dy * f; P[k + 2] += dz * f; const B = c.arm ? tb : back, bk = (P[k] - c.w.x) * B.x + (P[k + 1] - c.w.y) * B.y + (P[k + 2] - c.w.z) * B.z, m = (c.r * 0.45 - bk) * 0.6; if (m > 0) { P[k] += B.x * m; P[k + 1] += B.y * m; P[k + 2] += B.z * m; } } } if (it & 1) this.back(k); if (P[k + 1] < gy) P[k + 1] = gy; }
+      }
+    }
+    for (let j = PIN; j < NY; j++) for (let i = 0; i < NX; i++) { const k = (j * NX + i) * 3, u = k - NX * 3, dx = P[k] - P[u], dy = P[k + 1] - P[u + 1], dz = P[k + 2] - P[u + 2], d = Math.hypot(dx, dy, dz), m = this.len[i] * 1.12; if (d > m) { const f = m / d - 1; P[k] += dx * f; P[k + 1] += dy * f; P[k + 2] += dz * f; Q[k] += dx * f * 0.8; Q[k + 1] += dy * f * 0.8; Q[k + 2] += dz * f * 0.8; } }
+    this.trim(s); this.pa.needsUpdate = true; this.g.computeVertexNormals();
+  }
+  /** 胸のひもと、両端の留め具 */
+  trim(s) {
+    const P = this.p, F = this.f, c = (this._c ||= F.cord.map(() => new T.Vector3())), d = (this._d ||= [0, 1, 2, 3].map(() => new T.Vector3())); F.cord.forEach((k, i) => this.skin(k, c[i])); const [x, y, z, n] = d; const fw = n.set(0, 0, 1).transformDirection(this.sp[this.sp.length - 1].M); let k = NX * NY * 3; const r = 0.0042 * s;
+    for (let i = 0; i < CORD; i++) { x.subVectors(c[Math.min(CORD - 1, i + 1)], c[Math.max(0, i - 1)]).normalize(); y.crossVectors(fw, x).normalize(); z.crossVectors(x, y); for (let q = 0; q < RING; q++) { const a = (q / RING) * 6.2832, u = Math.cos(a) * r, v = Math.sin(a) * r; P[k++] = c[i].x + y.x * u + z.x * v; P[k++] = c[i].y + y.y * u + z.y * v; P[k++] = c[i].z + y.z * u + z.z * v; } }
+    for (let e = 0; e < 2; e++) { const i = e ? NX - 1 : 0, I = e ? -1 : 1, g = (j, m, o) => o.fromArray(P, (j * NX + m) * 3); g(1, i, x).sub(g(0, i, y)); g(0, i + I, z).sub(y); z.cross(x).normalize().multiplyScalar(e ? -1 : 1); if (z.dot(fw) < 0 && z.y < 0) z.negate(); const N = z.addScaledVector(fw, 0.5).normalize(); x.addScaledVector(N, -x.dot(N)).normalize(); const Y = this._y || (this._y = new T.Vector3()); Y.crossVectors(N, x); const o = y.addScaledVector(N, 0.006 * s), put = (u, v, w) => { P[k++] = o.x + x.x * u + Y.x * v + N.x * w; P[k++] = o.y + x.y * u + Y.y * v + N.y * w; P[k++] = o.z + x.z * u + Y.z * v + N.z * w; }; put(0, 0, 0.0095 * s); for (const [R, w] of [[0.0095, 0.006], [0.0165, 0]]) for (let q = 0; q < DISC; q++) { const a = (q / DISC) * 6.2832; put(Math.cos(a) * R * s, Math.sin(a) * R * s, w * s); } }
+  }
+}

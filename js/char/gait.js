@@ -11,18 +11,18 @@ const softmax = (a, b, r) => max(a, b) + max(r - abs(a - b), 0) ** 2 / (4 * r);
 /** 行き過ぎない 3 次補間。両端の傾きは 0。k = [x0, y0, x1, y1, …] */
 function arc(k, x) { const n = k.length / 2; if (x <= k[0]) return k[1]; if (x >= k[2 * n - 2]) return k[2 * n - 1]; let i = 0; while (k[2 * i + 2] < x) i++; const X = (j) => k[2 * j], Y = (j) => k[2 * j + 1]; const h = X(i + 1) - X(i), s = (x - X(i)) / h; const tan = (j) => { if (j <= 0 || j >= n - 1) return 0; const u = (Y(j) - Y(j - 1)) / (X(j) - X(j - 1)), v = (Y(j + 1) - Y(j)) / (X(j + 1) - X(j)); return u * v > 0 ? (2 * u * v) / (u + v) : 0; }; return lerp(Y(i), Y(i + 1), s * s * (3 - 2 * s)) + h * s * (1 - s) * ((1 - s) * tan(i) - s * tan(i + 1)); }
 
-/** 動きの個性。長さは cm、角度は度。cad: 歩調 / hop: 走りの弾み / post: 立ち姿の癖 [胸, 首, 首の傾き] */
+/** 動きの個性。長さは cm、角度は度。cad: 歩調 / hop: 走りの弾み / post: 立ち姿の癖 [胸, 首, 首の傾き, 腕の開き (スカートに手が埋まらない広さ)] */
 const BASE = { cad: 1, width: 9, toe: 5, sweep: 1.4, yaw: 5, roll: 3, sway: 2.5, tilt: 3, lean: 4, twist: 5.5, side: 1, lag: 0.03, gaze: 1, arm: 17, bias: 0, elbow: 22, spread: 8, flex: 61, hop: 1, rlean: 0, rarm: 0, relbow: 0, rspread: 0, rback: 0, post: [0, 0, 0] };
 export const STYLES = {
   sora: { width: 11, toe: 7, roll: 2.1, sway: 2.2, lean: 4.5, twist: 7, arm: 18, elbow: 15, bias: 1.5 }, // 自然体
-  akane: { cad: 0.96, width: 10, roll: 3.8, yaw: 6.5, lean: 6, twist: 8.5, arm: 27, elbow: 30, spread: 11, flex: 65, hop: 1.12, rlean: 2, rarm: 6, post: [-3, -1, 0] }, // 大股で勢いよく
-  mio: { cad: 1.05, width: 6.5, toe: 3, roll: 2.6, sway: 2, lean: 2.5, twist: 3.5, arm: 11, elbow: 30, spread: 7, hop: 0.9, rarm: -7, relbow: 6, rspread: 4, post: [1, 2, 0] }, // 静かな小股
-  ciel: { width: 5, toe: 2, roll: 1.3, yaw: 3.4, sway: 1.3, side: 0.4, lean: 1.2, twist: 2.4, lag: 0, gaze: 0, arm: 8, elbow: 13, spread: 6, flex: 57, hop: 0.72, rlean: 3, rarm: -6, relbow: 12, post: [-2, 0, 0] }, // 無駄がなく揺れない
+  akane: { cad: 0.96, width: 10, roll: 3.8, yaw: 6.5, lean: 6, twist: 8.5, arm: 27, elbow: 30, spread: 19, flex: 65, hop: 1.12, rlean: 2, rarm: 6, rspread: 8, post: [-3, -1, 0, 0.23] }, // 大股で勢いよく
+  mio: { cad: 1.05, width: 6.5, toe: 3, roll: 2.6, sway: 2, lean: 2.5, twist: 3.5, arm: 11, elbow: 30, spread: 19, hop: 0.9, rarm: -7, relbow: 6, rspread: 12, post: [1, 2, 0, 0.23] }, // 静かな小股
+  ciel: { width: 5, toe: 2, roll: 1.3, yaw: 3.4, sway: 1.3, side: 0.4, lean: 1.2, twist: 2.4, lag: 0, gaze: 0, arm: 8, elbow: 13, spread: 14, flex: 57, hop: 0.72, rlean: 3, rarm: -6, relbow: 12, rspread: 4, post: [-2, 0, 0, 0.22] }, // 無駄がなく揺れない
   nox: { cad: 0.95, width: 3, toe: 4, sweep: 2.6, roll: 5.4, yaw: 7.5, sway: 3.3, side: 2, lean: 0.8, twist: 5, lag: 0.07, gaze: -2, arm: 14, elbow: 17, spread: 12, hop: 0.86, rlean: -2, rarm: -10, relbow: -30, rspread: 12, rback: 8, post: [-3, -2, 3] }, // 腰で歩く
-  lumiel: { cad: 1.04, width: 6, toe: 3, roll: 3.4, sway: 2.6, lean: 2, twist: 5, arm: 15, elbow: 36, spread: 15, flex: 64, hop: 1.1, rarm: -5, relbow: 6, rspread: 15, post: [-1, 0, 2] }, // 軽やかに弾む
+  lumiel: { cad: 1.04, width: 6, toe: 3, roll: 3.4, sway: 2.6, lean: 2, twist: 5, arm: 15, elbow: 36, spread: 24, flex: 64, hop: 1.1, rarm: -5, relbow: 6, rspread: 22, post: [-1, 0, 2, 0.35] }, // 軽やかに弾む
   ren: { cad: 0.97, width: 10, toe: 6, roll: 1.6, yaw: 4, sway: 1.8, side: 0.6, lean: 2, twist: 4.5, gaze: -1, arm: 13, elbow: 14, spread: 6, hop: 0.86, rlean: 2, post: [-3, -1, 0] }, // 背筋を伸ばして
-  coco: { cad: 1.08, width: 8, toe: 4, roll: 4.4, yaw: 6, sway: 2.6, side: 1.8, lean: 5, twist: 9, arm: 28, elbow: 42, spread: 13, flex: 70, hop: 1.2, rarm: 4, relbow: 8, rspread: 11, post: [0, -2, 0] }, // 元気な小走り
-  nel: { width: 7, toe: 1, roll: 3, sway: 2.8, side: 1.6, lean: 6, twist: 4, lag: 0.07, gaze: 5, arm: 9, elbow: 15, spread: 7, flex: 58, hop: 0.84, rlean: 5, rarm: -14, relbow: -42, rspread: 5, rback: 20, post: [5, 6, -2] }, // 眠そうに少し猫背
+  coco: { cad: 1.08, width: 8, toe: 4, roll: 4.4, yaw: 6, sway: 2.6, side: 1.8, lean: 5, twist: 9, arm: 28, elbow: 42, spread: 23, flex: 70, hop: 1.2, rarm: 4, relbow: 8, rspread: 18, post: [0, -2, 0, 0.35] }, // 元気な小走り
+  nel: { width: 7, toe: 1, roll: 3, sway: 2.8, side: 1.6, lean: 6, twist: 4, lag: 0.07, gaze: 5, arm: 9, elbow: 15, spread: 20, flex: 58, hop: 0.84, rlean: 5, rarm: -14, relbow: -42, rspread: 13, rback: 20, post: [5, 6, -2, 0.41] }, // 眠そうに少し猫背
 };
 const RUN0 = 2.05, RUN1 = 2.75; // この間で歩きから走りへ移る
 export class Gait {

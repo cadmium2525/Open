@@ -48,6 +48,7 @@
 
 変更するときの注意:
 
+- マントの長さや掛け方（`js/game/data.js` の `cape`、`js/char/cape.js` の `fit()`）を変えたら `node tools/build-cape.mjs` で計算し直してください。
 - 画面の文章を変えたら `tools/build-fonts.py` でフォントを作りなおしてください（使う文字だけを収録しているため）。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
 
