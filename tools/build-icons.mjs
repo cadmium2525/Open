@@ -1,0 +1,8 @@
+// アプリのアイコンを作る:  node tools/build-icons.mjs <sharp の場所>
+import { createRequire } from 'node:module';
+const sharp = createRequire(import.meta.url)(process.argv[2] || 'sharp');
+const S = 512, bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}"><defs><radialGradient id="g" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".42" stop-color="#3466c9"/><stop offset="1" stop-color="#0b1440"/></radialGradient></defs><rect width="${S}" height="${S}" fill="url(#g)"/><g fill="none" stroke="#ffe9b0"><circle cx="256" cy="236" r="206" stroke-width="5" opacity=".9"/><circle cx="256" cy="236" r="184" stroke-width="2" opacity=".55"/></g><g fill="#fff">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 197) % 512}" cy="${(i * 131 + 40) % 420}" r="${1 + (i % 4) * 0.9}" opacity="${0.4 + (i % 3) * 0.25}"/>`).join('')}</g></svg>`);
+const fg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="#0b1440" stop-opacity="0"/><stop offset="1" stop-color="#0b1440" stop-opacity=".85"/></linearGradient></defs><rect width="${S}" height="${S}" fill="url(#b)"/><path transform="translate(408 104)" d="M0-62 13-13 62 0 13 13 0 62-13 13-62 0-13-13z" fill="#fff3cf"/></svg>`);
+const who = await sharp('assets/ui/sora_b.webp').resize({ width: 470 }).extract({ left: 0, top: 0, width: 470, height: 460 }).toBuffer();
+const big = await sharp(bg).composite([{ input: who, left: 21, top: 52 }, { input: fg }]).png().toBuffer();
+for (const n of [512, 192, 180]) await sharp(big).resize(n, n).png({ palette: true, quality: 92 }).toFile(`assets/ui/icon-${n}.png`);
