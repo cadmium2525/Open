@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/*
+ * CC0 の VRoid サンプル (VRM 0.x) を、スマホ向けの軽い独自形式 (.bin + アトラス .webp) に変換する。
+ *   node tools/build-chars.mjs <vrmフォルダ> [キャラID ...]
+ * - 全マテリアルを 1 枚の 2048px アトラスにまとめ、描画コールを「本体」「半透明(まつ毛など)」の 2 回にする
+ * - 使わないモーフを捨て、残りは差分だけ int16 で保存
+ * - 揺れもの (髪・スカート) と当たり判定は VRM の設定を引き継ぐ
+ * - 髪や服の色替えもここで焼き込む
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
+const sharp = require('sharp');
+const OUT = new URL('../assets/chars/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const ATLAS = 2048;
+
+// ---- 色替えの設定 -----------------------------------------------------------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+/** 明るさ → 色のグラデーション */
+const ramp = (...cols) => { const c = cols.map(hex); return (r, g, b) => { const l = Math.min(1, Math.max(0, r * 0.3 + g * 0.59 + b * 0.11)); const x = l * (c.length - 1), i = Math.min(c.length - 2, Math.floor(x)), f = x - i; return [0, 1, 2].map((k) => c[i][k] * (1 - f) + c[i + 1][k] * f); }; };
+/** コントラストを調整してからグラデーション */
+const rampL = (lo, hi, ...cols) => { const f = ramp(...cols); return (r, g, b) => { const l = Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - lo) / (hi - lo))); return f(l, l, l); }; };
+export const CHARS = {
+  sora: { vrm: 'HairSample_Male' }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
+  ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
+  ren: { vrm: 'Sakurada_Fumiriya' }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
+};
+const recolorFile = new URL('./char-colors.mjs', import.meta.url);
+let RECOLOR = {};
+try { RECOLOR = (await import(recolorFile)).default({ ramp, rampL, hex }); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+
+const KEEP_MORPHS = { blink: 'EYE_Close', joy: 'ALL_Joy', angry: 'ALL_Angry', sorrow: 'ALL_Sorrow', surprised: 'ALL_Surprised', fun: 'ALL_Fun', a: 'MTH_A', o: 'MTH_O' };
+const kindOf = (n) => /FaceMouth/.test(n) ? 'mouth' : /EyeWhite/.test(n) ? 'eyewhite' : /EyeIris/.test(n) ? 'iris' : /EyeHighlight|EyeExtra/.test(n) ? 'eyehl' : /Eyeline|Eyelash|Brow/.test(n) ? 'lash' : /_Face_/.test(n) ? 'face' : /Body/.test(n) ? 'body' : /HairBack/.test(n) ? 'hairback' : /Hair/i.test(n) ? 'hair' : /Shoes/.test(n) ? 'shoes' : /Bottoms|Pants|Skirt/.test(n) ? 'bottoms' : /Accessory|Ribbon|Tie|Neck/i.test(n) ? 'acc' : 'tops';
+// シェーダーに渡す材質番号: 0 肌 1 布 2 髪 3 目(陰影なし) 4 靴など
+const TYPE = { face: 0, body: 0, mouth: 0, eyewhite: 3, iris: 3, eyehl: 3, lash: 3, hair: 2, hairback: 2, tops: 1, bottoms: 1, acc: 1, shoes: 4 };
+const OUTL = { face: 0.55, body: 0.7, mouth: 0, eyewhite: 0, iris: 0, eyehl: 0, lash: 0, hair: 0.8, hairback: 0, tops: 1, bottoms: 1, acc: 0.8, shoes: 1 };
+const SCALE = { face: 1, mouth: 0.5, eyewhite: 0.5, iris: 1, eyehl: 0.8, lash: 0.8, body: 0.62, tops: 0.62, bottoms: 0.45, acc: 0.6, shoes: 0.5, hair: 0.5, hairback: 0.4 };
+
+function readGlb(p) {
+  const b = readFileSync(p); const jl = b.readUInt32LE(12); const g = JSON.parse(b.subarray(20, 20 + jl)); const bin = b.subarray(28 + jl);
+  const CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const acc = (i) => { const a = g.accessors[i], n = NC[a.type], T = CT[a.componentType]; if (a.bufferView == null) return new T(a.count * n); const v = g.bufferViews[a.bufferView], o = (v.byteOffset || 0) + (a.byteOffset || 0), es = T.BYTES_PER_ELEMENT, st = v.byteStride || es * n; const out = new T(a.count * n); const dv = new DataView(bin.buffer, bin.byteOffset + o); const rd = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType]; for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out[k * n + c] = dv[rd](k * st + c * es, true); if (a.sparse) throw new Error('sparse'); return out; };
+  const img = (i) => { const v = g.bufferViews[g.images[i].bufferView]; return bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); };
+  return { g, acc, img };
+}
+
+/** 透明部分に周囲の色をにじませる (縁の黒ずみ防止) */
+function bleed(px, w, h) {
+  const lv = [{ w, h, c: new Float32Array(w * h * 4) }];
+  for (let i = 0; i < w * h; i++) { const a = px[i * 4 + 3] > 24 ? 1 : 0; for (let k = 0; k < 3; k++) lv[0].c[i * 4 + k] = px[i * 4 + k] * a; lv[0].c[i * 4 + 3] = a; }
+  while (lv.at(-1).w > 1 && lv.at(-1).h > 1) { const p = lv.at(-1), nw = p.w >> 1, nh = p.h >> 1, c = new Float32Array(nw * nh * 4); for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let k = 0; k < 4; k++) c[(y * nw + x) * 4 + k] = p.c[(2 * y * p.w + 2 * x) * 4 + k] + p.c[(2 * y * p.w + 2 * x + 1) * 4 + k] + p.c[((2 * y + 1) * p.w + 2 * x) * 4 + k] + p.c[((2 * y + 1) * p.w + 2 * x + 1) * 4 + k]; lv.push({ w: nw, h: nh, c }); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (px[i + 3] > 24) continue; for (let l = 1; l < lv.length; l++) { const p = lv[l], j = (Math.min(p.h - 1, y >> l) * p.w + Math.min(p.w - 1, x >> l)) * 4; if (p.c[j + 3] > 0) { for (let k = 0; k < 3; k++) px[i + k] = p.c[j + k] / p.c[j + 3]; break; } } }
+}
+
+/** スカイライン法で詰める */
+function pack(rects, S) {
+  let sky = [[0, 0, S]]; const pos = [];
+  for (const r of [...rects].sort((a, b) => b.h - a.h || b.w - a.w)) {
+    let best = null;
+    for (let i = 0; i < sky.length; i++) { const x = sky[i][0]; if (x + r.w > S) continue; let y = 0, k = i, left = r.w; while (left > 0 && k < sky.length) { y = Math.max(y, sky[k][1]); left -= sky[k][2]; k++; } if (left > 0 || y + r.h > S) continue; if (!best || y < best.y) best = { x, y }; }
+    if (!best) return null;
+    r.x = best.x; r.y = best.y; const ns = []; for (const [x, y, w] of sky) { const a = x, b = x + w, ra = r.x, rb = r.x + r.w; if (b <= ra || a >= rb) { ns.push([x, y, w]); continue; } if (a < ra) ns.push([a, y, ra - a]); if (b > rb) ns.push([rb, y, b - rb]); } ns.push([r.x, r.y + r.h, r.w]); ns.sort((a, b) => a[0] - b[0]); sky = ns;
+  }
+  return rects;
+}
+
+async function build(id, dir) {
+  const { g, acc, img } = readGlb(path.join(dir, CHARS[id].vrm + '.vrm'));
+  const V = g.extensions.VRM; if (V.meta.licenseName !== 'CC0') throw new Error('CC0 ではありません: ' + id);
+  const mats = g.materials.map((m, i) => { const mp = V.materialProperties[i]; return { name: m.name, kind: kindOf(m.name), tex: mp.textureProperties._MainTex, col: mp.vectorProperties._Color || [1, 1, 1, 1], shade: mp.vectorProperties._ShadeColor, blend: m.alphaMode === 'BLEND' && !/HairBack/.test(m.name), order: mp.renderQueue || 0 }; });
+  // --- プリミティブを集める
+  const verts = { pos: [], nor: [], uv: [], jnt: [], wgt: [], mat: [], tri: [[], []] }; const morphs = {}; const names = {};
+  const skin0 = g.skins[0]; const jointNodes = [...new Set(g.skins.flatMap((s) => s.joints))]; let vbase = 0;
+  const uvr = mats.map(() => [9, 9, -9, -9]);
+  for (const nd of g.nodes) {
+    if (nd.mesh == null) continue; const me = g.meshes[nd.mesh], sk = g.skins[nd.skin]; const cache = new Map();
+    for (const pr of me.primitives) {
+      const m = mats[pr.material]; const A = pr.attributes; const idx = acc(pr.indices);
+      const P = cache.get(A.POSITION) || { p: acc(A.POSITION), n: acc(A.NORMAL), u: acc(A.TEXCOORD_0), j: acc(A.JOINTS_0), w: acc(A.WEIGHTS_0) }; cache.set(A.POSITION, P);
+      const map = new Map(); const tl = verts.tri[m.blend ? 1 : 0]; const tn = (pr.extras?.targetNames || me.extras?.targetNames || []);
+      const tg = {}; if (pr.targets) for (const [k, suf] of Object.entries(KEEP_MORPHS)) { const ti = tn.findIndex((t) => t.endsWith('Fcl_' + suf)); if (ti >= 0) { const key = 't' + pr.targets[ti].POSITION; if (!cache.has(key)) cache.set(key, acc(pr.targets[ti].POSITION)); tg[k] = cache.get(key); } }
+      const tris = []; let used = false;
+      for (let t = 0; t < idx.length; t++) {
+        const vi = idx[t]; let ni = map.get(vi);
+        if (ni == null) {
+          ni = vbase++; map.set(vi, ni);
+          verts.pos.push(-P.p[vi * 3], P.p[vi * 3 + 1], -P.p[vi * 3 + 2]); verts.nor.push(-P.n[vi * 3], P.n[vi * 3 + 1], -P.n[vi * 3 + 2]); const u = P.u[vi * 2], v = P.u[vi * 2 + 1]; verts.uv.push(u, v); verts.mat.push(pr.material);
+          const r = uvr[pr.material]; r[0] = Math.min(r[0], u); r[1] = Math.min(r[1], v); r[2] = Math.max(r[2], u); r[3] = Math.max(r[3], v);
+          for (let k = 0; k < 4; k++) { verts.jnt.push(sk.joints[P.j[vi * 4 + k]]); verts.wgt.push(P.w[vi * 4 + k]); }
+          for (const k in tg) { const d = tg[k]; const x = -d[vi * 3], y = d[vi * 3 + 1], z = -d[vi * 3 + 2]; if (Math.abs(x) + Math.abs(y) + Math.abs(z) > 1e-5) (morphs[k] ||= []).push([ni, x, y, z]); }
+        }
+        tris.push(ni);
+      }
+      tl.push({ order: m.order, tris });
+    }
+  }
+  // --- アトラス
+  const byTex = new Map();
+  for (let i = 0; i < mats.length; i++) { const m = mats[i], r = uvr[i]; if (r[2] < r[0]) continue; const key = m.tex + ':' + m.col.map((x) => x.toFixed(3)); let e = byTex.get(key); if (!e) byTex.set(key, e = { m, r: [...r], mats: [] }); else { e.r[0] = Math.min(e.r[0], r[0]); e.r[1] = Math.min(e.r[1], r[1]); e.r[2] = Math.max(e.r[2], r[2]); e.r[3] = Math.max(e.r[3], r[3]); } e.mats.push(i); }
+  const ents = [...byTex.values()]; const PAD = 6;
+  for (const e of ents) { const s = sharp(img(g.textures[e.m.tex].source)).ensureAlpha(); const { data, info } = await s.raw().toBuffer({ resolveWithObject: true }); e.W = info.width; e.H = info.height; e.px = data; e.rep = e.r[0] < -0.01 || e.r[1] < -0.01 || e.r[2] > 1.01 || e.r[3] > 1.01;
+    if (e.rep) e.crop = [Math.floor(e.r[0]) * e.W, Math.floor(e.r[1]) * e.H, (Math.ceil(e.r[2]) - Math.floor(e.r[0])) * e.W, (Math.ceil(e.r[3]) - Math.floor(e.r[1])) * e.H];
+    else { const x0 = Math.max(0, Math.floor(e.r[0] * e.W) - 2), y0 = Math.max(0, Math.floor(e.r[1] * e.H) - 2), x1 = Math.min(e.W, Math.ceil(e.r[2] * e.W) + 2), y1 = Math.min(e.H, Math.ceil(e.r[3] * e.H) + 2); e.crop = [x0, y0, x1 - x0, y1 - y0]; } }
+  let k = 1.15; for (;;) { for (const e of ents) { const s = Math.min(1, SCALE[e.m.kind] * k); e.w = Math.max(8, Math.round(e.crop[2] * s)) + PAD * 2; e.h = Math.max(8, Math.round(e.crop[3] * s)) + PAD * 2; } if (ents.every((e) => e.w <= ATLAS && e.h <= ATLAS) && pack(ents, ATLAS)) break; k *= 0.97; }
+  const comps = []; const rc = RECOLOR[id] || {};
+  for (const e of ents) {
+    const [cx, cy, cw, ch] = e.crop; const buf = Buffer.alloc(cw * ch * 4); const f = rc[e.m.name] || rc[e.m.kind];
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const s = ((((cy + y) % e.H) + e.H) % e.H * e.W + (((cx + x) % e.W) + e.W) % e.W) * 4, d = (y * cw + x) * 4; let c = [e.px[s] / 255 * e.m.col[0], e.px[s + 1] / 255 * e.m.col[1], e.px[s + 2] / 255 * e.m.col[2]]; if (f) c = f(c[0], c[1], c[2], (cx + x) / e.W, (cy + y) / e.H); for (let q = 0; q < 3; q++) buf[d + q] = Math.max(0, Math.min(255, Math.round(c[q] * 255))); buf[d + 3] = e.px[s + 3]; }
+    bleed(buf, cw, ch); const iw = e.w - PAD * 2, ih = e.h - PAD * 2;
+    // アルファと色を別々に縮小して、縁の色が濁らないようにする
+    const rgb = await sharp(buf, { raw: { width: cw, height: ch, channels: 4 } }).removeAlpha().resize(iw, ih, { kernel: 'lanczos3', fit: 'fill' }).raw().toBuffer(); const al = await sharp(buf, { raw: { width: cw, height: ch, channels: 4 } }).extractChannel(3).resize(iw, ih, { kernel: 'cubic', fit: 'fill' }).raw().toBuffer(); const o = Buffer.alloc(iw * ih * 4); for (let i = 0; i < iw * ih; i++) { o[i * 4] = rgb[i * 3]; o[i * 4 + 1] = rgb[i * 3 + 1]; o[i * 4 + 2] = rgb[i * 3 + 2]; o[i * 4 + 3] = al[i]; }
+    comps.push({ input: await sharp(o, { raw: { width: iw, height: ih, channels: 4 } }).extend({ top: PAD, bottom: PAD, left: PAD, right: PAD, extendWith: 'copy' }).png().toBuffer(), left: e.x, top: e.y });
+  }
+  const atlas = sharp({ create: { width: ATLAS, height: ATLAS, channels: 4, background: { r: 128, g: 128, b: 128, alpha: 0 } } }).composite(comps.map((c) => ({ ...c, blend: 'over' })));
+  // sharp の合成は乗算済みアルファを使うため、色とアルファを別々に組む
+  const A8 = Buffer.alloc(ATLAS * ATLAS * 4, 0); for (const c of comps) { const { data, info } = await sharp(c.input).raw().toBuffer({ resolveWithObject: true }); for (let y = 0; y < info.height; y++) data.copy(A8, ((c.top + y) * ATLAS + c.left) * 4, y * info.width * 4, (y + 1) * info.width * 4); }
+  void atlas;
+  await sharp(A8, { raw: { width: ATLAS, height: ATLAS, channels: 4 } }).webp({ quality: 88, alphaQuality: 90, effort: 5, exact: true }).toFile(OUT + id + '.webp');
+  const n = vbase; const uv = new Uint16Array(n * 2);
+  const matEnt = []; for (const e of ents) for (const i of e.mats) matEnt[i] = e;
+  for (let i = 0; i < n; i++) { const e = matEnt[verts.mat[i]]; const u = (verts.uv[i * 2] * e.W - e.crop[0]) / e.crop[2], v = (verts.uv[i * 2 + 1] * e.H - e.crop[1]) / e.crop[3]; uv[i * 2] = Math.round((e.x + PAD + u * (e.w - PAD * 2)) / ATLAS * 65535); uv[i * 2 + 1] = Math.round((e.y + PAD + v * (e.h - PAD * 2)) / ATLAS * 65535); }
+  // --- 骨 (使われている骨とその親だけ残す)
+  const parent = new Array(g.nodes.length).fill(-1); g.nodes.forEach((nd, i) => (nd.children || []).forEach((c) => (parent[c] = i)));
+  const need = new Set(); const up = (i) => { while (i >= 0 && !need.has(i)) { need.add(i); i = parent[i]; } };
+  for (let i = 0; i < n * 4; i++) if (verts.wgt[i] > 0) up(verts.jnt[i]); for (const h of V.humanoid.humanBones) up(h.node); for (const s of V.secondaryAnimation.boneGroups) { const rec = (i) => { up(i); (g.nodes[i].children || []).forEach(rec); }; s.bones.forEach(rec); }
+  const order = []; const visit = (i) => { if (!need.has(i)) return; order.push(i); (g.nodes[i].children || []).forEach(visit); }; g.scenes[g.scene || 0].nodes.forEach(visit);
+  const bi = new Map(order.map((x, i) => [x, i])); if (order.length > 255) throw new Error('骨が多すぎます ' + order.length);
+  const bones = order.map((i) => { const nd = g.nodes[i]; const r = nd.rotation || [0, 0, 0, 1]; if (Math.abs(r[3]) < 0.9999) console.warn('  回転つきの骨', nd.name, r); const t = nd.translation || [0, 0, 0]; return { n: nd.name, p: parent[i] >= 0 ? bi.get(parent[i]) ?? -1 : -1, t: [-t[0], t[1], -t[2]].map((x) => +x.toFixed(6)) }; });
+  const human = {}; for (const h of V.humanoid.humanBones) human[h.bone] = bi.get(h.node);
+  const cg = V.secondaryAnimation.colliderGroups.map((c) => c.colliders.map((k) => ({ b: bi.get(c.node), o: [-k.offset.x, k.offset.y, k.offset.z].map((x) => +x.toFixed(4)), r: +k.radius.toFixed(4) })));
+  const springs = V.secondaryAnimation.boneGroups.map((s) => ({ c: /Bust/.test(s.comment) ? 'bust' : /Skirt/.test(s.comment) ? 'skirt' : /Sleeve/.test(s.comment) ? 'sleeve' : /Coat/i.test(s.comment) ? 'skirt' : 'hair', st: +s.stiffiness.toFixed(3), g: s.gravityPower, d: +s.dragForce.toFixed(3), r: +s.hitRadius.toFixed(4), b: s.bones.map((b) => bi.get(b)).filter((x) => x != null), k: s.colliderGroups }));
+  // --- 書き出し
+  let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < n * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], verts.pos[i]); hi[i % 3] = Math.max(hi[i % 3], verts.pos[i]); }
+  const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), jnt = new Uint8Array(n * 4), wgt = new Uint8Array(n * 4); const PS = 32767 / 2.2;
+  for (let i = 0; i < n; i++) {
+    const kd = mats[verts.mat[i]].kind; for (let c = 0; c < 3; c++) { pos[i * 4 + c] = Math.round((verts.pos[i * 3 + c] - (c === 1 ? 1 : 0)) * PS); nor[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, verts.nor[i * 3 + c])) * 127); }
+    pos[i * 4 + 3] = TYPE[kd]; nor[i * 4 + 3] = Math.round(OUTL[kd] * 127);
+    let w = [0, 1, 2, 3].map((q) => verts.wgt[i * 4 + q]); const s = w.reduce((a, b) => a + b, 0) || 1; w = w.map((x) => Math.round(x / s * 255)); const mx = w.indexOf(Math.max(...w)); w[mx] += 255 - w.reduce((a, b) => a + b, 0); for (let q = 0; q < 4; q++) { wgt[i * 4 + q] = w[q]; jnt[i * 4 + q] = w[q] ? bi.get(verts.jnt[i * 4 + q]) : 0; }
+  }
+  const flat = verts.tri.map((l) => l.sort((a, b) => a.order - b.order).flatMap((x) => x.tris)); const index = new Uint16Array([...flat[0], ...flat[1]]); if (n > 65535) throw new Error('頂点が多すぎます ' + n);
+  const chunks = [], meta = {}; let off = 0; const put = (k, a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); meta[k] = [off, a.length]; chunks.push(b); off += b.length; const pad = (4 - (off % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); off += pad; } };
+  put('pos', pos); put('nor', nor); put('uv', uv); put('jnt', jnt); put('wgt', wgt); put('idx', index);
+  for (const m in morphs) { const L = morphs[m]; const ix = new Uint16Array(L.map((x) => x[0])), d = new Int16Array(L.length * 3); L.forEach((x, i) => { for (let c = 0; c < 3; c++) d[i * 3 + c] = Math.round(x[c + 1] * PS); }); put('mi_' + m, ix); put('md_' + m, d); }
+  const head = Buffer.from(JSON.stringify({ id, src: CHARS[id].vrm, n, solid: flat[0].length, total: index.length, ps: 1 / PS, bones, human, springs, colliders: cg, morphs: Object.keys(morphs), lo, hi, buf: meta })); const pad = Buffer.alloc((4 - ((head.length + 8) % 4)) % 4, 32);
+  const hd = Buffer.alloc(8); hd.write('ECH1'); hd.writeUInt32LE(head.length + pad.length, 4); const file = Buffer.concat([hd, head, pad, ...chunks]); writeFileSync(OUT + id + '.bin', file);
+  console.log(id.padEnd(7), CHARS[id].vrm.padEnd(18), `頂点 ${n} 三角形 ${index.length / 3} 骨 ${bones.length} 高さ ${hi[1].toFixed(2)}m  ${(file.length / 1024).toFixed(0)}KB  アトラス倍率 ${k.toFixed(2)}`, [...new Set(mats.map((m) => m.kind + (m.blend ? '*' : '')))].join(' '));
+}
+const [dir, ...ids] = process.argv.slice(2);
+await Promise.all((ids.length ? ids : Object.keys(CHARS)).map((i) => build(i, dir)));

@@ -1,0 +1,38 @@
+// キャラごとの色替え (髪・服・瞳)。r,g,b は 0〜1、u,v はテクスチャ座標。
+export default ({ ramp, rampL }) => {
+  const lum = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
+  const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // 素体の下着部分 (青白い画素) を黒いショートパンツに変える
+  const shorts = (c1 = '#0c0f1a', c2 = '#2b3350') => { const f = ramp(c1, c2); return (r, g, b) => (b > r - 0.015 && lum(r, g, b) > 0.3 ? f(r, g, b).map((x) => x * 0.8) : [r, g, b]); };
+  // ニットベストだけ染めて白シャツは残す
+  const vest = (f, shirt) => (r, g, b) => { const l = lum(r, g, b); const t = ss(0.34, 0.5, l); return mix(f(l, l, l), shirt ? shirt(r, g, b) : [r, g, b], t); };
+  const iris = (cols) => { const f = rampL(0.02, 0.75, ...cols); return (r, g, b) => f(r, g, b); };
+  return {
+    sora: {
+      hair: rampL(0.02, 0.42, '#27324f', '#6f8fc4', '#dcebff', '#ffffff'),
+      tops: (r, g, b, u, v) => { const l = lum(r, g, b); const white = rampL(0.35, 0.97, '#3b5684', '#a9c2e6', '#fbfdff')(r, g, b); const navy = rampL(0.35, 0.97, '#0d1530', '#1e3566', '#3d63a8')(r, g, b); const t = v < 0.46 ? ss(0.2, 0.36, Math.min(v, 1)) * 0.0 + (v > 0.4 ? 1 : 0) : ss(0.72, 0.76, v); return mix(white, navy, Math.max(t, u < 0.0 ? 1 : 0) * (l > 0 ? 1 : 1)); },
+      bottoms: rampL(0, 0.35, '#0a0f20', '#27365e', '#5673a8'), shoes: rampL(0, 0.6, '#1a120d', '#6b4a30', '#d8b27a'), iris: iris(['#06262e', '#0e7f8c', '#7ff3e4', '#ffffff']),
+    },
+    akane: {
+      hair: rampL(0.02, 0.24, '#3d060f', '#b81d2c', '#ff6a45', '#ffd0a0'), hairback: rampL(0.02, 0.24, '#2c0309', '#8a1420', '#d8402f'),
+      tops: vest(rampL(0.05, 0.4, '#1c0709', '#5e141c', '#a83232'), (r, g, b) => [r, g * 0.97, b * 0.93]), bottoms: rampL(0, 0.4, '#14080a', '#3b1418', '#8a3a30'),
+      body: shorts('#0a0506', '#2c1518'), iris: iris(['#3a0703', '#c4380c', '#ffb636', '#fff3c0']), shoes: rampL(0, 0.6, '#160b08', '#5a2a1c', '#c98b52'),
+    },
+    mio: {
+      hair: rampL(0.02, 0.24, '#0c2a5a', '#2a78cc', '#7fd4f4', '#e8fcff'), hairback: rampL(0.02, 0.24, '#0a2148', '#1f5fae', '#58b4e8'),
+      tops: vest(rampL(0.05, 0.4, '#54749f', '#b9d2ec', '#f6fbff')), bottoms: rampL(0, 0.4, '#10234c', '#2d5ea6', '#8cc4ee'), body: shorts('#0a1226', '#22345c'),
+      iris: iris(['#04214a', '#1467c2', '#66d8ff', '#ffffff']), shoes: rampL(0, 0.6, '#101a30', '#33507f', '#a9c9ea'),
+    },
+    ren: {
+      tops: vest(rampL(0.05, 0.4, '#120a24', '#33205e', '#6d4bb0')), bottoms: rampL(0, 0.35, '#0c0818', '#241a3e', '#54418a'), iris: iris(['#1c0a40', '#6a35c8', '#c79bff', '#ffffff']),
+      acc: (r, g, b) => [Math.min(1, r * 0.95), g * 1.5, b * 0.6], shoes: rampL(0, 0.6, '#0e0a14', '#3a2d4c', '#a48fc2'),
+    },
+    nel: {
+      hair: (r, g, b) => (lum(r, g, b) > 0.55 ? [r, g * 0.93, b * 0.96] : rampL(0.02, 0.36, '#56679c', '#aebfe6', '#eef5ff', '#ffffff')(r, g, b)),
+      tops: (r, g, b, u, v) => { const w = rampL(0.3, 0.97, '#4b6a9e', '#b4d0ee', '#fafdff')(r, g, b), d = rampL(0.3, 0.97, '#0b1c44', '#23539c', '#5aa9e2')(r, g, b); return mix(w, d, v > 0.5 ? ss(0.62, 0.97, v) : ss(0.18, 0.5, v) * 0.25); },
+      body: shorts('#0b1530', '#27406e'), iris: iris(['#062b45', '#1b86b8', '#9df0ff', '#ffffff']), shoes: rampL(0.2, 0.95, '#142a55', '#3f78b8', '#dff2ff'),
+    },
+    nox: { body: (r, g, b) => [r, g, b], iris: iris(['#1a0640', '#6b22d0', '#e07bff', '#ffffff']) },
+  };
+};
