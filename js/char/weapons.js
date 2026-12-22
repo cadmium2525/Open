@@ -3,7 +3,7 @@ import * as T from '../../lib/three.min.js';
 import { G, mat, BLEND, ADD } from '../render/engine.js';
 import { clamp, damp } from '../core/util.js';
 const hex = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
-class Geo { constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
+export class Geo { constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
   /** 断面を z 方向に並べる: secs = [[z, 半幅x, 半厚y, 中心x, 中心y]], shape: 断面 [[x,y]...] */
   loft(secs, shape, col, m, flat = false) { const N = shape.length; const pt = (s, k) => { const q = shape[k % N]; return [(s[3] || 0) + q[0] * s[1], (s[4] || 0) + q[1] * s[2], s[0]]; }; const C = (s) => s[5] || col; for (let a = 0; a < secs.length - 1; a++) for (let k = 0; k < N; k++) { const A = pt(secs[a], k), B = pt(secs[a], k + 1), D = pt(secs[a + 1], k), E = pt(secs[a + 1], k + 1); this.quad(A, B, D, E, C(secs[a]), C(secs[a + 1]), m, flat); } return this; }
   quad(A, B, D, E, c0, c1, m) { const b = this.p.length / 3; const u = [B[0] - A[0] || E[0] - D[0], B[1] - A[1] || E[1] - D[1], B[2] - A[2]], v = [D[0] - A[0], D[1] - A[1], D[2] - A[2]]; let u2 = [B[0] - A[0] + E[0] - D[0], B[1] - A[1] + E[1] - D[1], B[2] - A[2] + E[2] - D[2]], v2 = [D[0] - A[0] + E[0] - B[0], D[1] - A[1] + E[1] - B[1], D[2] - A[2] + E[2] - B[2]]; void u; void v; const n = [u2[1] * v2[2] - u2[2] * v2[1], u2[2] * v2[0] - u2[0] * v2[2], u2[0] * v2[1] - u2[1] * v2[0]]; const l = Math.hypot(...n) || 1; for (const [P, c] of [[A, c0], [B, c0], [D, c1], [E, c1]]) { this.p.push(...P); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.c.push(...c); this.m.push(m); } this.i.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
