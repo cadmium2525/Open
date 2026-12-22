@@ -40,7 +40,7 @@
 |---|---|
 | `js/render/` | 描画エンジン（大気・雲・影・水面反射・ブルーム・被写界深度など）、画質の自動調整 |
 | `js/world/` | 地形・草・木・水・建物 |
-| `js/char/` | キャラクター、モーション、武器 |
+| `js/char/` | キャラクター、モーション、武器。歩き方・走り方の個性は `gait.js` の `STYLES` で変えられます |
 | `js/game/` | 進行、戦闘、敵、ガチャ、セーブ。数値は `data.js` にまとまっています |
 | `js/ui/` | 画面の表示 |
 | `assets/` | 圧縮済みの素材 |
@@ -63,4 +63,5 @@ BGM 8曲と効果音73種は、すべて [cadmium2525/mp4mp3](https://github.com
 | キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化） | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |
 | フォント | しっぽり明朝 B1、Zen 角ゴシック New | SIL OFL 1.1（`licenses/`） |
-| 地形・植物・建物・敵・武器・エフェクト・モーション | このゲームのためにプログラムで生成 | — |
+| 歩き・走りの計算方法 | [gait-motion-lab](https://github.com/na-bey/gait-motion-lab) の式をもとに `js/char/gait.js` として書き直し | MIT（`licenses/gait-motion-lab-MIT.txt`） |
+| 地形・植物・建物・敵・武器・エフェクト・その他のモーション | このゲームのためにプログラムで生成 | — |

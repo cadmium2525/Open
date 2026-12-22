@@ -1,0 +1,85 @@
+// 歩き・走りの生成: 足裏のどこを床に残すかを先に決め、そこへ届くように骨盤と両脚を一緒に動かす。
+// 足裏の転がり・膝角の目標・浮遊中の放物線・骨盤と胸郭の逆回旋などの考え方と式は
+// Gait Motion Lab (MIT License, Copyright (c) 2026 Gait Motion contributors) https://github.com/na-bey/gait-motion-lab を
+// この骨格 (IK リグ) と実時間の計算に合わせて書き直したもの。全文は licenses/gait-motion-lab-MIT.txt
+// 座標: 本人から見て +X 左、+Y 上、+Z 前。長さ m、角度 度。位相 0 = 左足の接地、0.5 = 右足の接地
+import { KI } from './rig.js';
+import { clamp, lerp } from '../core/util.js';
+const { sin, cos, sqrt, acos, atan2, hypot, min, max, abs, PI } = Math; const TAU = PI * 2, R = PI / 180, G9 = 9.80665; const fr = (x) => x - Math.floor(x);
+const ease = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+const softmax = (a, b, r) => max(a, b) + max(r - abs(a - b), 0) ** 2 / (4 * r);
+/** 行き過ぎない 3 次補間。両端の傾きは 0。k = [x0, y0, x1, y1, …] */
+function arc(k, x) { const n = k.length / 2; if (x <= k[0]) return k[1]; if (x >= k[2 * n - 2]) return k[2 * n - 1]; let i = 0; while (k[2 * i + 2] < x) i++; const X = (j) => k[2 * j], Y = (j) => k[2 * j + 1]; const h = X(i + 1) - X(i), s = (x - X(i)) / h; const tan = (j) => { if (j <= 0 || j >= n - 1) return 0; const u = (Y(j) - Y(j - 1)) / (X(j) - X(j - 1)), v = (Y(j + 1) - Y(j)) / (X(j + 1) - X(j)); return u * v > 0 ? (2 * u * v) / (u + v) : 0; }; return lerp(Y(i), Y(i + 1), s * s * (3 - 2 * s)) + h * s * (1 - s) * ((1 - s) * tan(i) - s * tan(i + 1)); }
+
+/** 動きの個性。長さは cm、角度は度。cad: 歩調 / hop: 走りの弾み / post: 立ち姿の癖 [胸, 首, 首の傾き] */
+const BASE = { cad: 1, width: 9, toe: 5, sweep: 1.4, yaw: 5, roll: 3, sway: 2.5, tilt: 3, lean: 4, twist: 5.5, side: 1, lag: 0.03, gaze: 1, arm: 17, bias: 0, elbow: 22, spread: 8, flex: 61, hop: 1, rlean: 0, rarm: 0, relbow: 0, rspread: 0, rback: 0, post: [0, 0, 0] };
+export const STYLES = {
+  sora: { width: 11, toe: 7, roll: 2.1, sway: 2.2, lean: 4.5, twist: 7, arm: 18, elbow: 15, bias: 1.5 }, // 自然体
+  akane: { cad: 0.96, width: 10, roll: 3.8, yaw: 6.5, lean: 6, twist: 8.5, arm: 27, elbow: 30, spread: 11, flex: 65, hop: 1.12, rlean: 2, rarm: 6, post: [-3, -1, 0] }, // 大股で勢いよく
+  mio: { cad: 1.05, width: 6.5, toe: 3, roll: 2.6, sway: 2, lean: 2.5, twist: 3.5, arm: 11, elbow: 30, spread: 7, hop: 0.9, rarm: -7, relbow: 6, rspread: 4, post: [1, 2, 0] }, // 静かな小股
+  ciel: { width: 5, toe: 2, roll: 1.3, yaw: 3.4, sway: 1.3, side: 0.4, lean: 1.2, twist: 2.4, lag: 0, gaze: 0, arm: 8, elbow: 13, spread: 6, flex: 57, hop: 0.72, rlean: 3, rarm: -6, relbow: 12, post: [-2, 0, 0] }, // 無駄がなく揺れない
+  nox: { cad: 0.95, width: 3, toe: 4, sweep: 2.6, roll: 5.4, yaw: 7.5, sway: 3.3, side: 2, lean: 0.8, twist: 5, lag: 0.07, gaze: -2, arm: 14, elbow: 17, spread: 12, hop: 0.86, rlean: -2, rarm: -10, relbow: -30, rspread: 12, rback: 8, post: [-3, -2, 3] }, // 腰で歩く
+  lumiel: { cad: 1.04, width: 6, toe: 3, roll: 3.4, sway: 2.6, lean: 2, twist: 5, arm: 15, elbow: 36, spread: 15, flex: 64, hop: 1.1, rarm: -5, relbow: 6, rspread: 15, post: [-1, 0, 2] }, // 軽やかに弾む
+  ren: { cad: 0.97, width: 10, toe: 6, roll: 1.6, yaw: 4, sway: 1.8, side: 0.6, lean: 2, twist: 4.5, gaze: -1, arm: 13, elbow: 14, spread: 6, hop: 0.86, rlean: 2, post: [-3, -1, 0] }, // 背筋を伸ばして
+  coco: { cad: 1.08, width: 8, toe: 4, roll: 4.4, yaw: 6, sway: 2.6, side: 1.8, lean: 5, twist: 9, arm: 28, elbow: 42, spread: 13, flex: 70, hop: 1.2, rarm: 4, relbow: 8, rspread: 11, post: [0, -2, 0] }, // 元気な小走り
+  nel: { width: 7, toe: 1, roll: 3, sway: 2.8, side: 1.6, lean: 6, twist: 4, lag: 0.07, gaze: 5, arm: 9, elbow: 15, spread: 7, flex: 58, hop: 0.84, rlean: 5, rarm: -14, relbow: -42, rspread: 5, rback: 20, post: [5, 6, -2] }, // 眠そうに少し猫背
+};
+const RUN0 = 2.05, RUN1 = 2.75; // この間で歩きから走りへ移る
+export class Gait {
+  /** g: { l1, l2 大腿・下腿, hw 股関節の左右, hy, hz 骨盤から見た股関節の高さ・前後, hipY, a 足首の高さ, ball, hj 前足部の関節の前後・高さ, s 体格 } */
+  constructor(id, g) { this.g = g; const st = (this.st = { ...BASE, ...STYLES[id] }); this.L = g.l1 + g.l2; this.k = sqrt(this.L / 0.8); this.heel = g.ball * 0.48; this.tip = g.ball * 0.5; this.pose = [new Float64Array(24), new Float64Array(24)]; this.leg = [{ s: 1 }, { s: -1 }]; void st; }
+  /** 速さ → 1 周期の秒数・接地の割合 */
+  timing(v, o = {}) { const k = this.k, c = this.st.cad; const wT = lerp(1.16, 0.93, clamp(v / 1.6)) - max(0, v - 1.6) * 0.16, rT = lerp(0.68, 0.565, clamp((v - 2.6) / 3)) - clamp((v - 5.6) / 2.4) * 0.07; o.run = ease((v - RUN0) / (RUN1 - RUN0)); o.wT = (wT * k) / c; o.rT = (rT * k) / sqrt(c); o.T = lerp(o.wT, o.rT, o.run); o.dbl = lerp(0.17, 0.1, clamp(v / 1.5)); o.end = min(0.44, (lerp(0.86, 1.02, clamp((v - 2.6) / 3)) * this.L) / (v * o.rT)); return o; }
+  // 足裏の転がり。踵 → 前足部 → つま先へ支点を移し、床に残る点は動かさない → [前後, 高さ, つま先の角度]
+  sole(p, f, run, o) { const { a, ball, hj } = this.g; const c = cos(p * R), s = sin(p * R); if (p < 0) { o.z = -this.heel + a * s + this.heel * c; o.y = a * c - this.heel * s; o.toe = p; return o; } const t0 = run ? 35 * ease((p - 14) / 67) : 27 * ease((p - 20) / 50); const toe = lerp(t0, p, ease(f / 0.43)); const ct = cos(toe * R), sn = sin(toe * R); o.z = ball + this.tip - this.tip * ct + hj * sn + (a - hj) * s - ball * c; o.y = hj * ct + this.tip * sn + (a - hj) * c + ball * s; o.toe = toe; return o; }
+  /** 膝をこの角度に曲げたとき、足首の上に来る股関節の高さ */
+  height(l, deg) { const { l1, l2 } = this.g; const x = l.x - l.hx, z = l.z - l.hz; const q = l1 * l1 + l2 * l2 + 2 * l1 * l2 * cos(deg * R) - x * x - z * z; return l.y - l.hy + sqrt(max(q, 0.01)); }
+  pelvis(w, t, run) { const a = t * TAU, S = this.st; let yaw, roll, tilt; if (run) { yaw = -w.yaw * (0.96 * cos(a + 0.52) + 0.31 * cos(3 * a + 0.91)); roll = ((1.85 * cos(a + 0.06) + 0.67 * sin(3 * a - 0.32)) * w.roll) / 2.46; tilt = w.tilt + 3.7 * cos(2 * a + 1.48) + 1.26 * cos(4 * a - 0.39); } else { yaw = -w.yaw * 0.99 * cos(a + 0.17) - 2.9 * w.quick * cos(a + 0.21); roll = ((2.46 * sin(a + 0.43) + 0.55 * sin(3 * a - 0.64)) * w.roll) / 3; tilt = w.tilt + 1.29 * cos(2 * a + 0.15) + 0.35 * cos(4 * a + 0.04); } void S; w.py = yaw; w.pr = roll; w.pt = tilt; w.bx = 0.01 * w.sway * (run ? 0.76 : 0.68) * (sin(a - 0.2) + 0.019 * sin(3 * a - 0.4)); w.bz = -0.0043 * cos(2 * a - 0.56); const hw = this.g.hw, cr = cos(roll * R); for (const l of this.leg) { l.hx = w.bx + l.s * hw * cos(yaw * R) * cr; l.hy = l.s * hw * sin(roll * R); l.hz = w.bz - l.s * hw * sin(yaw * R) * cr; } }
+  walkFoot(w, l, t) { const u = (l.u = fr(l.s > 0 ? t : t - 0.5)), end = w.end; const f = (l.f = max(0, (u - end) / (1 - end))); const { reach, slow, step, push, land } = w; const flat = 0.092 - 0.02 * slow, roll = (0.5 + 0.113 * slow) * 0.5; let p; if (u < flat) p = -(land + 4.25 * reach) * (1 - u / flat) ** 1.83; else if (u < roll) p = 0; else { const m = 0.5 - roll, D = 1 - roll, dl = w.dbl; const at = (i) => (m + dl + i * (1 - end)) / D; p = arc([0, 0, (0.3 * m) / D, 0.014 * push, (0.63 * m) / D, 0.033 * push, (0.83 * m) / D, 0.098 * push, m / D, (0.278 - 0.08 * slow + 0.06 * reach) * push, (m + 0.57 * dl) / D, (0.78 - 0.15 * slow + 0.017 * reach) * push, at(0), 1.22 * push, at(0.112), 1.315 * push, at(0.265), 1.04 * push, at(0.41), 0.56 * push, at(0.55), 0.21 * push, at(0.71), -0.53 * land, at(0.92), -1.17 * (land + 4.25 * reach), 1, -(land + 4.25 * reach)], (u - roll) / D); }
+    const o = this.sole(p, f, false, l); l.p = p; l.yo = l.s * w.toe; const az = l.yo * R; let z = (0.435 + 0.016 * reach) * step - 2 * step * u + 2 * step * arc([0, 0, 0.12, 0.043, 0.28, 0.228, 0.49, 0.535, 0.69, 0.805, 0.85, 0.951, 1, 1], f); z += 0.015 * step * w.quick * ease(f / 0.25) * ease((0.8 - f) / 0.42); l.rx = o.z * sin(az); l.rz = o.z * cos(az); l.x = l.s * (w.width * 0.5 + w.sweep * sin(PI * f) ** 2) + l.rx; l.z = z + l.rz; return l; }
+  walkY(w, t) {
+    const [A, B] = this.leg; const load = 16, bend = 5, ic = 6; for (const l of this.leg) this.walkFoot(w, l, t); this.pelvis(w, t, false); for (const l of this.leg) l.goal = this.height(l, arc([0, ic, 0.23, load, 0.32, 0.96 * load, 0.56, bend + 2, 0.705, bend, 0.85, bend + 2, 1, bend + 8], min(1, l.u / 0.5)));
+    // 支持脚の膝角から骨盤の高さを決め、次の接地の高さへなめらかにつなぐ
+    const lead = A.u < B.u ? A : B; let y = lead.goal; if (lead.u > 0.4075) { const c = 0.5 - lead.u; y = lerp(y, w.strike + 0.07 * c, ease(1 - c / 0.0925)); } if (lead.u < 0.042) y = lerp(min(y, w.strike - 0.07 * lead.u), y, ease(lead.u / 0.042));
+    for (const l of this.leg) if (l.u > 0.41 && l.f < 0.17) { const q = l.u / 0.5; const ramp = ease((q - 0.82) / 0.13) * (1 - ease(l.f / 0.17)); const cap = this.height(l, 4 + 9 * ease((q - 0.87) / 0.21) + 13 * ease((l.u - 0.5) / w.dbl)); y = lerp(y, -softmax(-y, -cap, 0.004), ramp); } for (const l of this.leg) if (!l.f) y = min(y, this.height(l, 4)); return y;
+  }
+  /** 歩き: 骨盤の高さは半周期ぶんを先に求め、周期のままならして急な加速を消す */
+  walk(w, t) {
+    const N = 24, key = Math.round(w.v * 20); let q = (this.yt ||= new Map()).get(key); if (!q) { const a = Array.from({ length: N }, (_, i) => this.walkY(w, (i / N) * 0.5)); const m = a.reduce((x, y) => x + y) / N; q = a.map((_, i) => { let n = 0, d = 0; for (let j = -6; j <= 6; j++) { const g = Math.exp((-j * j) / 9.5); n += g * a[(i + j + N) % N]; d += g; } return m + (n / d - m) * 0.92 - 0.003; }); this.yt.set(key, q); }
+    this.walkY(w, t); const x = fr(t * 2) * N, i = x | 0, z = x - i; const c = (j) => q[(i + j + N) % N]; const y = c(0) + 0.5 * z * (c(1) - c(-1) + z * (2 * c(-1) - 5 * c(0) + 4 * c(1) - c(2) + z * (3 * (c(0) - c(1)) + c(2) - c(-1))));
+    for (const l of this.leg) if (l.f) { const f = l.f, k = w.flex - 3.2 * w.quick; const ph = f + 0.027 * w.quick * w.quick * ease(f / 0.18) * ease((1 - f) / 0.55); const want = y - this.height(l, arc([0, 31, 0.095, k * 0.81, 0.26, k, 0.4, k * 0.9, 0.62, k * 0.55, 0.86, 10, 0.96, 5, 1, 6], ph)); const floor = (0.0155 + 0.002 * ease((f - 0.24) / 0.22) * ease((0.77 - f) / 0.23)) * arc([0, 0, 0.2, 1.28, 0.48, 1, 0.63, 1.03, 0.82, 0.56, 1, 0], f); l.y += softmax(floor, want, 0.0045 * ease(f * 10) * ease((1 - f) * 10) + 1e-7); }
+    w.y = y;
+  }
+  runFoot(w, l, t) { const u = (l.u = fr(l.s > 0 ? t : t - 0.5)), end = w.end, sp = w.sprint; const f = (l.f = max(0, (u - end) / (1 - end))); const land = w.land; const p = arc([0, -land, 0.165 * end, 0, (0.5 - 0.135 * sp) * end, 0, (0.63 - 0.135 * sp) * end, 4 + 4 * sp, (0.81 - 0.045 * sp) * end, 26 + 3 * sp, 0.915 * end, 44, end, w.push + 7, end + 0.139 * (1 - end), w.push + 24, end + 0.3 * (1 - end), w.push + 13, end + 0.5 * (1 - end), 30, end + 0.72 * (1 - end), 4, end + 0.92 * (1 - end), -land - 3, 1, -land], u); const o = this.sole(p, f, true, l); l.p = p; l.yo = l.s * w.toe * 0.72; const az = l.yo * R; let z = 2 * w.step * ((0.327 + 0.042 * ease((w.v - 3.25) / 0.53) + 0.01 * sp) * end - u + arc([0, 0, 0.12, 0.014 + 0.039 * sp, 0.28, 0.115 - 0.01 * sp, 0.48, 0.457, 0.7, 0.793, 0.88, 0.955, 1, 1], f)); z += this.L * 1.15 * (0.063 + 0.0013 * (w.flex - 85)) * ease(f / 0.284) * ease((0.62 - f) / 0.3); l.rx = o.z * sin(az); l.rz = o.z * cos(az); l.x = l.s * (w.width * 0.5 + w.sweep * sin(PI * f) ** 2) + l.rx; l.z = z + l.rz; return l; }
+  run(w, t) {
+    const T = w.T, tc = T * w.end, air = T * 0.5 - tc, dt = fr(t * 2) * 0.5 * T; for (const l of this.leg) this.runFoot(w, l, t); this.pelvis(w, t, true); let y = w.strike; const hop = 0.67 * w.hop * G9; // 接地中は床反力の山、浮遊中は重力だけの放物線
+    if (dt <= tc) y += hop * ((-air * dt) / 2 - (dt * dt) / 2 + (T / 4) * (dt - (tc / PI) * sin((PI * dt) / tc))); else y += hop * 0.5 * (dt - tc) * (T * 0.5 - dt);
+    const fx = w.flex; for (const l of this.leg) if (l.f) { const f = l.f; const res = arc([0, 15, 0.12, 30, 0.33, 0.64 * fx, 0.5, 0.88 * fx, 0.66, 0.78 * fx, 0.83, 40, 0.927, 14, 1, 19], f); const floor = this.L * 0.05 * ease(f / 0.1) * ease((1 - f) / 0.13); l.y += softmax(floor, y - this.height(l, res), 0.0078);
+        // 遊脚の足首は軽く伸ばす。つま先が床に触れない範囲で
+        const k = this.shin(l, y); const want = k + arc([0, 6, 0.33, 9, 0.7, 1, 1, 0], f); const b = ease(f / 0.19) * ease((1 - f) / 0.26); l.p = lerp(l.p, want, b); const o = this.sole(l.p, f, true, (this._o ||= {})); l.toe = o.toe; l.y = max(o.y + floor, l.y); }
+    w.y = y;
+  }
+  /** 脛の前後の傾き (後ろへ流れる = 正) */
+  shin(l, y) { const { l1, l2 } = this.g; const X = l.x - l.hx, Y = l.y - l.hy - y, Z = l.z - l.hz; const h = hypot(X, Y), D = min(hypot(h, Z), l1 + l2 - 1e-4); return (acos(clamp((l2 * l2 + D * D - l1 * l1) / (2 * l2 * D), -1, 1)) - atan2(Z, h)) / R; }
+  set(v, run) {
+    const S = this.st, w = ((this.w ||= [{}, {}])[run ? 1 : 0]), T = (this.tm = this.timing(v, this.tm)); const j = clamp((v - 2.6) / 3), q = clamp((v - 5.6) / 2.4); w.v = v; w.lag = S.lag; w.side = S.side; if (run) { w.T = T.rT; w.end = T.end; w.sprint = ease((v - 6) / 2) * 0.8; w.width = 0.01 * max(5, S.width * 0.75); w.sweep = 0.01 * S.sweep; w.toe = S.toe; w.land = max(1, 10 - 4 * j - 4 * q) + 8.55 - 5.2 * ease((lerp(88, 112, j) - 80) / 27); w.push = 48 + 4 * j; w.flex = lerp(82, 108, j) + 9 * q + 0.38 * (S.flex - 60); w.sway = 0.62 * S.sway; w.roll = 0.82 * S.roll; w.yaw = 0.7 * S.yaw + 2.8 + 1.4 * q; w.tilt = 5 + 2 * j + 3 * q; w.lean = lerp(7, 12.5, j) + 7.5 * q + (S.lean - 4) * 0.46 + S.rlean; w.twist = 0.65 * S.twist + 3.6 + 1.6 * q; w.arm = lerp(24, 34, j) + 9 * q + 0.31 * (S.arm - 16) + S.rarm; w.elbow = lerp(68, 82, j) + 6 * q + 0.18 * (S.elbow - 20) + S.relbow; w.spread = 8 + 0.21 * S.spread + S.rspread; w.gaze = S.gaze * 0.48 + 1; w.hop = S.hop; }
+    else { w.T = T.wT; w.dbl = T.dbl; w.end = 0.5 + T.dbl; w.width = 0.01 * S.width; w.sweep = 0.01 * S.sweep; w.toe = S.toe; const a = clamp(v / 1.3); w.flex = lerp(48, S.flex, a); w.sway = S.sway; w.roll = S.roll * lerp(0.5, 1, a); w.yaw = S.yaw * a; w.tilt = S.tilt; w.lean = S.lean; w.twist = S.twist * a; w.arm = S.arm * a; w.elbow = S.elbow; w.spread = S.spread; w.gaze = S.gaze; }
+    w.step = (v * w.T) / 2; if (!run) { const r = w.step / this.L, vs = v / this.k; w.reach = ease((r - 0.67) / 0.21); w.slow = ease((1.04 - vs) / 0.32); w.quick = ease((r - 0.77) / 0.27) * ease((vs - 1.08) / 0.45); w.land = 15 * (1 - 0.37 * ease((0.66 - r) / 0.098)); w.push = 48 * lerp(0.55, 1, ease(r / 0.6)); }
+    // 接地の瞬間の骨盤の高さ (1 周期ごとに同じ値へ戻す基準)
+    const [A] = this.leg; if (run) this.runFoot(w, A, 0); else this.walkFoot(w, A, 0); this.pelvis(w, 0, run); w.strike = this.height(A, run ? 18.2 : 6); return w;
+  }
+  /** 上半身と結果を姿勢の配列へ。o[0..] は一時置き場 */
+  emit(w, t, run, p) {
+    const g = this.g, s = g.s, S = this.st, a = t * TAU; const tw = w.twist * cos(a - TAU * w.lag); const lean = w.lean + (run ? -3.25 * cos(2 * a + 0.88) : 0.65 * cos(2 * a - 0.92)); const side = -w.side * sin(a - 0.22);
+    const cp = cos(w.pt * R), sp = sin(w.pt * R), oy = g.hy * cp - g.hz * sp, oz = g.hy * sp + g.hz * cp; p[KI.hx] = (w.bx + oy * sin(w.pr * R) - oz * sin(w.py * R)) / s; p[KI.hy] = (w.y - oy - g.hipY) / s; p[KI.hz] = (w.bz - oz) / s; p[KI.hrx] = w.pt; p[KI.hry] = w.py; p[KI.hrz] = w.pr; p[KI.sx] = lean - w.pt + S.post[0]; p[KI.sy] = tw - w.py; p[KI.sz] = side - w.pr; p[KI.nx] = w.gaze + 0.68 * sin(2 * a - 0.56) + S.post[1]; p[KI.ny] = 0; p[KI.nz] = -0.7 * side + S.post[2];
+    for (const l of this.leg) { const L = l.s > 0; p[L ? KI.lfx : KI.rfx] = l.x / s; p[L ? KI.lfy : KI.rfy] = (l.y - g.a - sin(clamp(l.p * R, 0, 1.3)) * 0.115 * s) / s; p[L ? KI.lfz : KI.rfz] = l.z / s; p[L ? KI.lfp : KI.rfp] = l.p; p[L ? KI.lfo : KI.rfo] = l.yo; p[L ? KI.lft : KI.rft] = l.toe - l.p + clamp(l.p, 0, 55) * 0.75;
+      // 腕: 上腕と前腕の振りを別々の位相で決め、手の位置へ直す。肘は振り戻しで遅れて伸びる
+      const b = TAU * l.u, amp = w.arm + l.s * S.bias; let arm, el; if (run) { arm = 19 + S.rback + amp * cos(b + 0.14) + 2.4 * sin(2 * b - 0.25); el = w.elbow - min(14, 0.3 * w.elbow) * cos(b - 0.16) - 4 * sin(2 * b); } else { arm = 4 + 0.08 * w.elbow + amp * cos(b - 0.22) + 0.066 * amp * sin(2 * b - 0.65); el = w.elbow - min(0.43 * w.elbow, 0.59 * amp) * cos(b - 0.55) - 1.1 * sin(2 * b - 0.6); }
+      const th = (arm - lean) * R, ph = (arm - lean - el) * R, [u1, u2] = g.arm; const ou = (w.spread - 1.4 * cos(2 * b)) * R, inn = (run ? 11 : 3) * R; const y = -u1 * cos(th) - u2 * cos(ph), z = -u1 * sin(th) - u2 * sin(ph), x = u1 * sin(ou) + u2 * (sin(ou * 0.5) * cos(ph) - sin(inn) * max(0, -sin(ph))); const m = hypot(y, z) || 1e-3; const P = L ? 'l' : 'r'; p[KI[P + 'a']] = 0; p[KI[P + 'e']] = atan2(y, z) / R; p[KI[P + 'as']] = x / m; p[KI[P + 'r']] = hypot(m, x) / (u1 + u2); p[KI[P + 'ba']] = -20 * l.s; p[KI[P + 'be']] = clamp(atan2(-cos(ph), -sin(ph)) / R + (run ? 58 : 74), -40, 80); p[KI[P + 'c']] = run ? 0.84 : 0.44; }
+    return p;
+  }
+  /** 姿勢 p を位相 t・速さ v の歩き/走りにする。tmp は同じ長さの作業用 */
+  sample(p, tmp, t, v, base) { v = max(v, 0.35); const k = this.timing(v, this.tm ||= {}).run; if (k < 1) { const w = this.set(v, false); this.walk(w, t); p.set(base); this.emit(w, t, false, p); } if (k > 0) { const q = k < 1 ? tmp : p; const w = this.set(v, true); this.run(w, t); q.set(base); this.emit(w, t, true, q); if (q === tmp) for (let i = 0; i < p.length; i++) p[i] += (q[i] - p[i]) * k; } return p; }
+  /** その位相で足が床に着いているか */
+  contact(i, t, v) { const T = this.timing(v, this.tm ||= {}); const u = fr(i ? t - 0.5 : t); return u < (T.run > 0.5 ? T.end : 0.5 + T.dbl); }
+}
