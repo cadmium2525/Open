@@ -52,7 +52,7 @@ function build(f, seed) {
   for (const K of cor) { const n = K.cells.length; K.cells.forEach(([x, z], i) => { if (n > 1 && (i + (K.i & 1)) % 2) return; const s = (i >> 1) % 2 ? 1 : -1; const nx = K.hz ? 0 : -s, nz = K.hz ? -s : 0; F.lights.push({ x: wx(x) + (K.hz ? 0 : s * 2.08), y: 2.6, z: wz(z) + (K.hz ? s * 2.08 : 0), nx, nz, r: K.i, k: 0.8 }); }); }
   // --- 宝箱・壺・罠 ---
   const spot = (R, m = 2.2, e = 1.7) => { for (let k = 0; k < 40; k++) { const x = R.cx + (r() * 2 - 1) * (R.rx - e), z = R.cz + (r() * 2 - 1) * (R.rz - e); if (free(R, x, z, m)) return [x, z]; } return [R.cx, R.cz]; };
-  const wallSpot = (R, e = 1.25) => { for (const p of shuf([...(R.walls || [])])) { const x = p[0] + p[2] * e, z = p[1] + p[3] * e; if (free(R, x, z, 2.4)) return [x, z, Math.atan2(p[2], p[3])]; } const [x, z] = spot(R); return [x, z, Math.atan2(R.cx - x, R.cz - z)]; };
+  const wet = th.feat === 'fall' || th.feat === 'lava'; const wallSpot = (R, e = 1.25) => { for (const p of shuf([...(R.walls || [])])) { if (wet && F.decor?.some((d) => d.v < 0.5 && Math.hypot(d.x - p[0], d.z - p[1]) < 0.1 && d.nx === p[2] && d.nz === p[3])) continue; const x = p[0] + p[2] * e, z = p[1] + p[3] * e; if (free(R, x, z, 2.4)) return [x, z, Math.atan2(p[2], p[3])]; } const [x, z] = spot(R); return [x, z, Math.atan2(R.cx - x, R.cz - z)]; };
   const chest = (R, q, o = {}) => { const [x, z, yaw] = o.at || wallSpot(R); F.chests.push({ x, z, yaw, q, r: R.i, i: F.chests.length, ...o }); };
   const mimic = () => f > 7 && r() < 0.13 + f * 0.0012;
   for (const R of rooms) {

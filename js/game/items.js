@@ -63,7 +63,8 @@ Object.assign(ITEMS, {
   tatk: { n: '力の譜', d: '60秒間、攻撃力が 30% 上がる。', ic: 'score', use: 1, price: 480 }, tdef: { n: '守りの譜', d: '60秒間、受けるダメージが 30% 減る。', ic: 'score', use: 1, price: 480 },
   bomb: { n: '火炎の小瓶', d: 'いちばん近い敵へ投げつけ、周りごと大きなダメージを与える。', ic: 'bomb', use: 1, price: 420, dun: 1 }, chart: { n: '地図の巻物', d: 'この階の地図と宝箱の場所がすべてわかる。', ic: 'scroll', use: 1, price: 380, dun: 1 },
 });
-export const USE = Object.keys(ITEMS).filter((k) => ITEMS[k].use); export const MAXN = 99;
+export const USE = Object.keys(ITEMS).filter((k) => ITEMS[k].use); /** 道具ごとの持てる数。多すぎると「使いどころ」がなくなるので少なめにする */
+const CAP = { heal1: 9, heal2: 4, bell: 2 }; export const capOf = (k) => CAP[k] || 5;
 /** 道具の抽選 */
 export const rollItem = (f, rnd = Math.random) => { const t = rnd(); return t < 0.4 ? 'heal1' : t < 0.5 + Math.min(0.1, f * 0.001) ? 'heal2' : t < 0.66 ? 'bomb' : t < 0.75 ? 'chart' : t < 0.83 ? 'tatk' : t < 0.91 ? 'tdef' : t < 0.97 ? 'drop' : 'bell'; };
 // ---- 加護 (1 回の挑戦のあいだ続く) ----
@@ -79,6 +80,6 @@ export function blessSum(bl) { const o = { guard: 0, step: 0, kill: 0, coin: 0, 
 export function pickBless(bl, n = 3, rnd = Math.random) { const p = Object.keys(BLESS).filter((k) => (bl[k] || 0) < BMAX), o = []; while (o.length < n && p.length) o.push(p.splice(Math.floor(rnd() * p.length), 1)[0]); return o; }
 // ---- 敵の強さ ----
 /** 迷宮の敵。その階にふさわしい装備とレベルで、たおす速さと受ける痛さがほぼ一定になるように決めた */
-export const foeAt = (f) => { const x = f - 1; return { hp: (1 + 0.19 * x + 0.00045 * x * x) * (0.9 + 0.0045 * x), atk: (1 + 0.16 * x + 0.0046 * x * x) * (0.8 + 0.005 * x) * (1.3 + 0.006 * x) }; };
+export const foeAt = (f) => { const x = f - 1; return { hp: (1 + 0.19 * x + 0.00045 * x * x) * (0.9 + 0.0045 * x) * (1 + 0.005 * x), atk: (1 + 0.16 * x + 0.0046 * x * x) * (0.8 + 0.005 * x) * (1.3 + 0.006 * x) * (1 + 0.004 * x) }; };
 /** たおしたときの音の欠片とリラの倍率 */
 export const gainAt = (f) => 1 + (f - 1) * 0.16;

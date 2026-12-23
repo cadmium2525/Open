@@ -1,6 +1,6 @@
 // セーブデータ (端末の localStorage。使えない環境ではその場かぎり)
 import { CHARS, STARTERS, lvCost, MAXLV } from './data.js';
-import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, MAXN, USE } from './items.js';
+import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, capOf, USE } from './items.js';
 const KEY = 'echoria.v1';
 const fresh = () => ({ v: 1, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0 }])), party: [...STARTERS], items: { shard: 0, note: 0, coin: 0 }, g: { p5: 0, p4: 0, lost: false, n: 0, pick: 'ciel', hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 } });
 export const MAXG = 180; // 持てる装備の数
@@ -28,7 +28,7 @@ export class Save {
   /** 分解。着けている物と鍵を付けた物は残す */
   scrap(l) { let n = 0, k = 0; const S = new Set(l.filter((e) => !e.k && !this.owner(e.u)).map((e) => e.u)); this.d.gear = this.d.gear.filter((e) => { if (!S.has(e.u)) return true; n += eqOre(e); k++; return false; }); if (n) this.add({ ore: n }); return { n: k, ore: n }; }
   forge(e, n = 1) { let k = 0; while (k < n && e.e < MAXE) { const q = eqCost(e); if (!this.can(q)) break; this.add({ ore: -q.ore, coin: -q.coin }); e.e++; k++; } if (k) this.write(); return k; }
-  add(o) { for (const k in o) { this.d.items[k] = Math.max(0, (this.d.items[k] || 0) + o[k]); if (USE.includes(k)) this.d.items[k] = Math.min(MAXN, this.d.items[k]); } }
+  add(o) { for (const k in o) { this.d.items[k] = Math.max(0, (this.d.items[k] || 0) + o[k]); if (USE.includes(k)) this.d.items[k] = Math.min(capOf(k), this.d.items[k]); } }
   can(o) { return Object.keys(o).every((k) => (this.d.items[k] || 0) >= o[k]); }
   levelUp(id, n = 1) { let k = 0; const c = this.d.chars[id]; while (k < n && c && c.lv < MAXLV) { const q = lvCost(c.lv); if (!this.can(q)) break; this.add({ note: -q.note, coin: -q.coin }); c.lv++; k++; } if (k) this.write(); return k; }
 }
