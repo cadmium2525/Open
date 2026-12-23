@@ -4,7 +4,7 @@ export const nm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [
 export const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cl = (x) => Math.max(0, Math.min(1, x));
 /** 細かさ (1 = 主、0.5 = ふつうの敵) */
-export const Q = { k: 1 };
+export const Q = { k: 1, g: 1 };
 const qn = (n) => (n > 3 ? Math.max(3, Math.round(n * Q.k)) : n);
 export const lin = (n0, a = 0, b = 1) => { const n = qn(n0); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
 const cat = (p, t) => { const n = p.length - 1, i = Math.max(0, Math.min(n - 1, Math.floor(t * n))), u = t * n - i; const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)]; if (n === 1) return b.map((x, k) => x + (c[k] - x) * u); return b.map((x, k) => { const m0 = i ? (c[k] - a[k]) / 2 : c[k] - x, m1 = i < n - 1 ? (d[k] - x) / 2 : c[k] - x; const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * x + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * c[k] + (u3 - u2) * m1; }); };
