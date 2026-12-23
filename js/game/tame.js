@@ -4,7 +4,7 @@ import { P, COL } from './fx.js';
 import { MK, MMAX, MLV, foeXp, tameRate, tameLv, spName, SK } from './mons.js';
 import { rand, clamp, dampAngle, TAU } from '../core/util.js';
 const v = (x, y, z) => new T.Vector3(x, y, z);
-const WAIT = 22; // 待っていてくれる秒数 (戦っていないあいだだけ減る)
+const WAIT = 22; // 待っていてくれる秒数 (戦っているあいだは、ゆっくり減る)
 export const TAME = {
   /** 敵をたおしたとき */
   onKill(f) { if (f.gone) return; this.gain(foeXp(f)); this.tryTame(f); },
@@ -16,8 +16,8 @@ export const TAME = {
   /** たおした場所に、もう一度あらわれて こちらを見る */
   appear(m, x, z) { const g = this.g, p = g.player; const S = g.world.dun; if (S?.solid?.(x, z)) { x = p.pos.x + Math.sin(p.yaw) * 1.8; z = p.pos.z + Math.cos(p.yaw) * 1.8; } const c = this.make(m, x, z, { ally: 1 }); c.offer = true; c.life = WAIT; c.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); c.born = 0.02; c.jT = 0.9; c.think = (dt) => this.wait(c, dt); this.off = c; this.list.push(c); const q = v(x, c.pos.y, z); g.fx.ground(q, 0.3, 2.2, 0.9, c.cl, 1); g.fx.burst(P.glow, v(x, q.y + 0.5, z), 16, c.cl, { sp: 2.4, up: 1, size: 0.24, life: 1, drag: 2 }); g.fx.burst(P.note, v(x, q.y + 0.6, z), 4, COL.light, { sp: 1, up: 2, size: 0.26, life: 1.4, drag: 1.2 }); g.audio.se('tame1', { vol: 0.8 }); g.ui.toast(`${spName(m.k)}が、なつきたそうに こちらを見ている`); },
   /** 待っているあいだ: こちらを見て、はねたり鳴いたりする */
-  wait(c, dt) { const g = this.g, p = g.player, dx = p.pos.x - c.pos.x, dz = p.pos.z - c.pos.z, d = Math.hypot(dx, dz); c.st = 'chase'; if (c.come) { const R = 1.15 + c.r; if (d > R + 0.15) c.move(dx, dz, clamp((d - R) * 3, 1, 4.6), dt, 8); else c.still(dt); c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 9, dt); return; } c.still(dt); if (d < 16) c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 5, dt); if (p.combatT <= 0) c.life -= dt; if ((c.jT -= dt) <= 0) { c.jT = d < 6 ? rand(0.8, 1.6) : rand(1.4, 2.8); this.hop(c, d < 6 ? 3.6 : 3); if (Math.random() < 0.6) g.fx.emit(P.note, c.pos.x + rand(-0.2, 0.2), c.pos.y + c.h + 0.25, c.pos.z, rand(-0.3, 0.3), 0.9, 0, c.cl, 0.26, 1.4); }
-    if (c.life <= 0 || d > 60) { c.fade = Math.min(1, c.fade + dt * 1.4); if (!c.bye) { c.bye = 1; if (d < 30) g.ui.toast(`${spName(c.mon.k)}は、どこかへ行ってしまった`); g.fx.burst(P.glow, v(c.pos.x, c.pos.y + c.mid, c.pos.z), 10, c.cl, { sp: 1.6, up: 1, size: 0.2, drag: 2 }); } if (c.fade >= 1) { this.drop(c); this.off = null; this.offCd = 40; } } },
+  wait(c, dt) { const g = this.g, p = g.player, dx = p.pos.x - c.pos.x, dz = p.pos.z - c.pos.z, d = Math.hypot(dx, dz); c.st = 'chase'; if (c.come) { const R = 1.15 + c.r; if (d > R + 0.15) c.move(dx, dz, clamp((d - R) * 3, 1, 4.6), dt, 8); else c.still(dt); c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 9, dt); return; } c.still(dt); if (d < 16) c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 5, dt); c.life -= dt * (p.combatT <= 0 ? 1 : 0.3); if ((c.jT -= dt) <= 0) { c.jT = d < 6 ? rand(0.8, 1.6) : rand(1.4, 2.8); this.hop(c, d < 6 ? 3.6 : 3); if (Math.random() < 0.6) g.fx.emit(P.note, c.pos.x + rand(-0.2, 0.2), c.pos.y + c.h + 0.25, c.pos.z, rand(-0.3, 0.3), 0.9, 0, c.cl, 0.26, 1.4); }
+    if (c.life <= 0 || d > (g.dun.on ? 45 : 60)) { c.fade = Math.min(1, c.fade + dt * 1.4); if (!c.bye) { c.bye = 1; if (d < 30) g.ui.toast(`${spName(c.mon.k)}は、どこかへ行ってしまった`); g.fx.burst(P.glow, v(c.pos.x, c.pos.y + c.mid, c.pos.z), 10, c.cl, { sp: 1.6, up: 1, size: 0.2, drag: 2 }); } if (c.fade >= 1) { this.drop(c); this.off = null; this.offCd = 40; } } },
   /** 小さくはねる (飛ぶ種類は くるりとゆれる) */
   hop(c, y = 3.2) { if (c.kind === 'bat' || c.kind === 'wisp') { c.hv0 = 1; c.sq = 0.6; return; } if (c.air) return; c.vel.y = c.kind === 'golem' ? y * 0.7 : y; c.air = true; c.pos.y += 0.04; this.g.audio.se({ slime: 'slime1', mimic: 'jar', golem: 'golem_step', knight: 'step3' }[c.kind], { pos: c.pos, vol: 0.2, rate: 1.1 }); },
   /** 調べるボタン */

@@ -42,7 +42,7 @@ export class Dungeon {
     g.focus.copy(p.pos); try { e.r.compile(e.scene, e.camera); } catch { /* 先読みできなくても遊べる */ } st.update(0.5, p.pos, e.camera); g.foes.wake(p.pos); this.loading = false; g.frame(0.016, true); await sleep(Math.max(0, 900 - (performance.now() - t0))); }
   async ready() { const g = this.g; g.ui.c = {}; g.ui.quest(); await g.ui.floorCard(false); g.busy = false; g.ui.hud.hidden = false; g.ui.show(true); g.setControl(true); g.last = 0; if (this.newCp) { const f = this.newCp; this.newCp = 0; if (f > 1) g.ui.banner(`地下${f}階に到達`, '次からこの階より始められる'); } else g.ui.banner(`地下${this.f}階`, this.sub()); if (!this.d.tip) { this.d.tip = 1; g.fx.after(3.4, () => g.ui.toast('階段を探して、さらに下へ。装備は「持ち物」から着けられます')); } }
   sub() { const k = this.F.kind; return { guard: '番人が階段を守っている', seal: '響晶を灯して、封印を解こう', horde: '大広間に、敵の気配が満ちている', vault: '宝物庫の階', boss: LORDS[this.f / 10 - 1]?.t, rest: '響きの休息所' }[k] || this.th.n; }
-  clear() { const g = this.g; g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); g.fx.jobs.length = 0; for (const f of this.objs) f(); this.npc?.a?.dispose(); this.reset(); }
+  clear() { const g = this.g; g.pals.unoffer(); g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); g.fx.jobs.length = 0; for (const f of this.objs) f(); this.npc?.a?.dispose(); this.reset(); }
   freeTex() { if (this.tex) { const t = this.tex.t; (t.A.dispose(), t.B.dispose()); this.tex = null; } }
   /** 地上へ戻る。keep: この階を覚えておく (続きから始められる) */
   async exit(keep = true) {
