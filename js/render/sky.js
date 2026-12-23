@@ -3,6 +3,7 @@ import * as T from '../../lib/three.min.js';
 import { G, mat } from './engine.js';
 import { ATMOS, FSQ } from './glsl.js';
 import { clamp, lerp, smooth } from '../core/util.js';
+import { COLO } from '../data/world.js';
 
 // --- CPU 側の大気計算 (光の色と環境光を求める) ---
 const BR = [5.6e-6, 12.6e-6, 30.5e-6], BM = 5.5e-6, BO = [0.65e-6, 1.88e-6, 0.085e-6], RP = 6360e3, RA = 6420e3;
@@ -44,7 +45,7 @@ export class Sky {
         oC=vec4(c,5000.); }` });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); g.setDrawRange(0, 3); this.mesh = new T.Mesh(g, this.mSky); this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; eng.scene.add(this.mesh);
     this.ts = new T.WebGLRenderTarget(512, 512, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); G.uTerrShadow.value = this.ts.texture;
-    this.mTS = mat({ vs: FSQ, depthTest: false, depthWrite: false, fs: `in vec2 vUv; void main(){ vec2 p=vUv*2048.-1024.; float h=hgt(p)+1.5; vec3 L=normalize(vec3(uSunDir.x,max(uSunDir.y,.02),uSunDir.z)); float s=1.,t=7.; vec2 dxz=L.xz; for(int i=0;i<56;i++){ vec2 q=p+dxz*t; if(abs(q.x)>1023.||abs(q.y)>1023.) break; float y=h+L.y*t; if(y>545.) break; s=min(s,.5+.5*(y-hgt(q))/(t*.045+1.)); if(s<=0.) break; t*=1.085; t+=2.; } s=sat(s); oC=vec4(s*s*(3.-2.*s)); }` });
+    this.mTS = mat({ vs: FSQ, depthTest: false, depthWrite: false, u: { uBd: { value: new T.Vector4(COLO.x, COLO.z, COLO.y + 21.6, 0) } }, fs: `in vec2 vUv; uniform vec4 uBd; void main(){ vec2 p=vUv*2048.-1024.; float h=hgt(p)+1.5; vec3 L=normalize(vec3(uSunDir.x,max(uSunDir.y,.02),uSunDir.z)); float s=1.,t=7.; vec2 dxz=L.xz; for(int i=0;i<56;i++){ vec2 q=p+dxz*t; if(abs(q.x)>1023.||abs(q.y)>1023.) break; float y=h+L.y*t; if(y>545.) break; s=min(s,.5+.5*(y-hgt(q))/(t*.045+1.)); if(s<=0.) break; t*=1.085; t+=2.; } s=sat(s); s=s*s*(3.-2.*s); { vec2 c=p-uBd.xy; float r=length(c); vec2 q=L.xz; float ql=length(q); q/=ql; float b=-dot(c,q),e=dot(c,c)-1600.; float D=b*b-e; if(D>0.&&r>42.){ float t0=b-sqrt(D); if(t0>0.) s*=mix(1.,smoothstep(-1.5,2.5,h+t0*L.y/ql-uBd.z),smoothstep(42.,46.,r)*smoothstep(0.,60.,D)); } } oC=vec4(s); }` });
     this.sunR = new T.Vector3(); this.moonR = new T.Vector3(); this._ts = 0; this._tick = 0; eng.pre.push(Object.assign((r, cam, dt) => this.draw(r, cam, dt), { sky: 1 })); this.setCloudRes();
   }
   setCloudRes() { const n = this.e.q.cloud; if (this.cr === n) return; this.cr = n; this.cl?.forEach((c) => c.dispose()); this.cl = [0, 1, 2].map(() => new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter })); this.tile = 0; this.nt = n / 128; this.need = true; }

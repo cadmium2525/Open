@@ -7,11 +7,12 @@ import { Grass } from './grass.js';
 import { Water } from './water.js';
 import { Foliage } from './foliage.js';
 import { Props } from './props.js';
+import { Site } from '../colo/site.js';
 export class World {
   constructor(eng, sky) { this.e = eng; this.sky = sky; }
-  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); return this; }
-  ground(x, z, y = 1e3, step = 0.55) { return this.dun ? this.dun.ground(x, z) : this.props.ground(x, z, y, step); }
-  collide(p, r) { return this.dun ? this.dun.collide(p, r) : this.fol.collide(p, r); }
+  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); this.site = new Site(e, hf, this.fol, this.props.base); tick?.(); await y(); return this; }
+  ground(x, z, y = 1e3, step = 0.55) { return this.dun ? this.dun.ground(x, z) : Math.max(this.props.ground(x, z, y, step), this.site.ground(x, z, y, step)); }
+  collide(p, r) { return this.dun ? this.dun.collide(p, r) : this.fol.collide(p, r) | this.site.collide(p, r); }
   waterAt(x, z) { return this.dun ? -Infinity : this.hf.water(x, z); }
   /** 屋外の物をひとまとめにする (迷宮の中では丸ごと隠す) */
   wrap() { const s = this.e.scene; this.out = new T.Object3D(); for (const c of [...s.children]) if (c !== this.sky.mesh) this.out.add(c); s.add(this.out); }

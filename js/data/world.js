@@ -24,6 +24,8 @@ export const TOWERS = [
 export const ARENA = { id: 'arena', name: '沈黙の庭', x: -560, z: -480, r: 46 };
 /** 残響迷宮の入口 (rot: 門の正面の向き) */
 export const GATE = { id: 'dun', name: '残響迷宮の門', x: 34, z: 573, rot: -1.82 };
+/** コロシアム: 湖へ向かう道のそば (a: 正面の門の向き、東の道を向く) */
+export const COLO = { id: 'colo', name: 'コロシアム', x: -52, z: 382, y: 16, a: Math.PI / 2 };
 export const CAMPS = [
   { id: 'c1', x: 44, z: 456, lv: 1, mobs: [['slime_water', 3]] },
   { id: 'c2', x: -120, z: 380, lv: 2, mobs: [['slime_wind', 2], ['slime_fire', 1]] },
