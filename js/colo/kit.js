@@ -66,7 +66,7 @@ const FS = ORN + FIRE + HALL + `in vec3 vP,vN; in vec2 vU; in vec4 vM; uniform s
   c+=emi/max(uExposure,.4)+hal; oC=vec4(fog(c,vP),d); }`;
 const SAND = ORN + FIRE + `in vec3 vP; uniform sampler2DArray uAlb,uNrm; uniform sampler2D uSc; vec4 tx(vec2 p,float l){ vec4 a=texture(uAlb,vec3(p,l)); a.rgb*=a.rgb; return a; }
  void main(){ vec3 L=loc(vP); vec2 p=L.xz; float r=length(p); vec3 V=uCam-vP; float d=length(V); V/=d; float nr=1.-smoothstep(8.,34.,d); vec4 t=tx(p*.27,3.),t2=tx(p*.071+.3,3.); float b0=texture(uNoise,p*.021).r,b1=texture(uNoise,p*.085+.4).g; float lum=mix(t.r,t2.r,.4); vec3 rn=texture(uNrm,vec3(p*.27,3.)).xyz*2.-1.; vec2 nd=rn.xy*.55;
-  vec3 a=vec3(.70,.565,.385)*(.50+lum*1.05); a*=mix(vec3(.86,.83,.78),vec3(1.08,1.06,1.03),smoothstep(.3,.7,b0)); a=mix(a,a*vec3(.86,.81,.74),smoothstep(.45,.85,b1)*.5);
+  vec3 a=vec3(.60,.468,.305)*(.50+lum*1.05); a*=mix(vec3(.86,.83,.78),vec3(1.08,1.06,1.03),smoothstep(.3,.7,b0)); a=mix(a,a*vec3(.86,.81,.74),smoothstep(.45,.85,b1)*.5);
   // くまででならした筋 (外側ほどはっきり)
   float wb=(b1-.5)*.7; float rk=sin((r+wb)*17.); float kq=smoothstep(7.,14.,r)*smoothstep(.35,.6,b0+.12)*nr; nd+=normalize(p+1e-3)*cos((r+wb)*17.)*.22*kq; a*=1.+rk*.045*kq;
   vec4 sc=texture(uSc,p/36.+.5); vec2 e1=vec2(1./512.,0.); float hx=texture(uSc,p/36.+.5+e1).r-texture(uSc,p/36.+.5-e1).r,hz=texture(uSc,p/36.+.5+e1.yx).r-texture(uSc,p/36.+.5-e1.yx).r; nd+=vec2(hx,hz)*2.6*nr; a*=1.-sat(sc.r*.75)*.34; 

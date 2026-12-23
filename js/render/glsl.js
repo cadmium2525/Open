@@ -5,7 +5,7 @@ export const HEAD = `precision highp float; precision highp int; precision highp
 `;
 /** 共通ユニフォーム + 高さ・影・霧・環境光 */
 export const COMMON = `
-uniform float uTime, uExposure, uCloudCover, uNight, uWet;
+uniform float uTime, uExposure, uCloudCover, uNight, uWet, uCov;
 uniform vec3 uCam, uSunDir, uSunCol, uAmbUp, uAmbHor, uAmbDn, uPlayer, uFogTint;
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
