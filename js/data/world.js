@@ -22,6 +22,8 @@ export const TOWERS = [
   { id: 'tn', name: '白嶺の響塔', x: 150, z: -452, el: 'ice', lv: 9, wave: [['slime_ice', 2], ['wisp_ice', 2], ['golem_ice', 2]] },
 ];
 export const ARENA = { id: 'arena', name: '沈黙の庭', x: -560, z: -480, r: 46 };
+/** 残響迷宮の入口 (rot: 門の正面の向き) */
+export const GATE = { id: 'dun', name: '残響迷宮の門', x: 34, z: 573, rot: -1.82 };
 export const CAMPS = [
   { id: 'c1', x: 44, z: 456, lv: 1, mobs: [['slime_water', 3]] },
   { id: 'c2', x: -120, z: 380, lv: 2, mobs: [['slime_wind', 2], ['slime_fire', 1]] },
@@ -57,6 +59,7 @@ export const RUINS = [
   { x: 6, z: 540, r: 16, kind: 'plaza', rot: 0 }, { x: 24, z: 296, r: 13, kind: 'gate', rot: 0.1 }, { x: -640, z: 60, r: 22, kind: 'tower', rot: 0.4 }, { x: 650, z: -70, r: 22, kind: 'tower', rot: -0.7 }, { x: 150, z: -452, r: 22, kind: 'tower', rot: 1.2 },
   { x: -560, z: -480, r: 48, kind: 'arena', rot: 0 }, { x: -300, z: 420, r: 12, kind: 'columns', rot: 0.8 }, { x: 330, z: 440, r: 14, kind: 'columns', rot: 2.1 }, { x: 470, z: 126, r: 11, kind: 'gate', rot: 1.3 }, { x: -470, z: 196, r: 11, kind: 'gate', rot: 1.7 },
   { x: -420, z: 640, r: 13, kind: 'columns', rot: 0.2 }, { x: 96, z: -314, r: 12, kind: 'gate', rot: 0.2 }, { x: 250, z: -60, r: 12, kind: 'columns', rot: 0.5 }, { x: -430, z: -330, r: 12, kind: 'gate', rot: 0.8 }, { x: 0, z: 96, r: 20, kind: 'shrine', rot: 0 },
+  { x: 34, z: 573, r: 9, kind: 'dun', rot: -1.82 },
 ];
 // 宝箱 (q: 0 普通 1 貴重 2 豪華)
 export const CHESTS = [

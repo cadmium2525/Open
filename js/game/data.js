@@ -44,6 +44,7 @@ export const statAt = (id, lv, con = 0) => { const b = CHARS[id].base, k = 1 + (
 export const FOES = {
   slime: { n: 'スライム', hp: 150, atk: 105, sp: 2.6, r: 0.55, h: 0.9, note: [1, 2], coin: 30, en: 3 }, wisp: { n: 'ウィスプ', hp: 125, atk: 118, sp: 3.4, r: 0.5, h: 1.7, note: [1, 3], coin: 40, en: 4 },
   golem: { n: '遺跡守', hp: 640, atk: 235, sp: 2.1, r: 1.0, h: 2.9, note: [4, 7], coin: 140, en: 10 }, boss: { n: '沈黙の主 ノクターン', hp: 6200, atk: 290, sp: 3.0, r: 2.3, h: 6.5, note: [40, 40], coin: 3000, en: 20 },
+  bat: { n: '影コウモリ', hp: 105, atk: 100, sp: 4.2, r: 0.5, h: 2.1, note: [1, 2], coin: 35, en: 3 }, knight: { n: '鎧騎士', hp: 430, atk: 170, sp: 2.5, r: 0.6, h: 2.0, note: [3, 5], coin: 110, en: 8 }, mimic: { n: 'ミミック', hp: 520, atk: 180, sp: 2.4, r: 0.75, h: 1.2, note: [5, 8], coin: 400, en: 10 },
 };
 export const foeLv = (lv) => ({ hp: 1 + (lv - 1) * 0.24 + (lv - 1) ** 2 * 0.012, atk: 1 + (lv - 1) * 0.13 });
 export const QUESTS = [

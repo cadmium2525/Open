@@ -1,7 +1,7 @@
 // 入力: タッチ (仮想スティック・カメラ・ピンチ)、キーボード+マウス、ゲームパッド
 import { clamp } from './util.js';
-const KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }; const ACT = { Space: 'jump', KeyJ: 'attack', KeyK: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'skill', KeyQ: 'burst', KeyF: 'act', Digit1: 'sw0', Digit2: 'sw1', Digit3: 'sw2', KeyM: 'map', Escape: 'menu', KeyC: 'party', KeyG: 'gacha' };
-const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'skill', 5: 'act', 7: 'burst', 8: 'map', 9: 'menu', 12: 'sw0', 13: 'sw1', 14: 'sw2', 15: 'sw2' };
+const KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }; const ACT = { Space: 'jump', KeyJ: 'attack', KeyK: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'skill', KeyQ: 'burst', KeyF: 'act', Digit1: 'sw0', Digit2: 'sw1', Digit3: 'sw2', KeyM: 'map', Escape: 'menu', KeyC: 'party', KeyG: 'gacha', KeyB: 'bag', KeyI: 'bag', KeyR: 'item' };
+const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'skill', 4: 'item', 5: 'act', 7: 'burst', 8: 'map', 9: 'menu', 12: 'sw0', 13: 'sw1', 14: 'sw2', 15: 'sw2' };
 export class Input {
   constructor(el, stick) {
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 }; this.zoom = 0; this.q = []; this.held = {}; this.keys = {}; this.on = false; this.t = new Map(); this.stick = stick; this.sens = 1; this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; this.pinch = 0; this.el = el;

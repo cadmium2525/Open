@@ -1,4 +1,6 @@
 // 地形・建物・木をまとめた「歩ける世界」
+import * as T from '../../lib/three.min.js';
+import { G } from '../render/engine.js';
 import { HeightField } from './heightfield.js';
 import { Terrain } from './terrain.js';
 import { Grass } from './grass.js';
@@ -8,8 +10,13 @@ import { Props } from './props.js';
 export class World {
   constructor(eng, sky) { this.e = eng; this.sky = sky; }
   async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); return this; }
-  ground(x, z, y = 1e3, step = 0.55) { return this.props.ground(x, z, y, step); }
-  collide(p, r) { return this.fol.collide(p, r); }
-  waterAt(x, z) { return this.hf.water(x, z); }
-  region(x, z) { const d = Math.hypot(x + 560, z + 480); if (d < 190) return 'corrupt'; const m = (c) => this.hf.mask(x, z, c, true); if (m(2) > 0.4) return 'snow'; if (m(0) > 0.4) return 'sakura'; if (m(1) > 0.4) return 'autumn'; const h = this.hf.h(x, z); if (h < 6 && Math.hypot(x, z - 90) > 262) return 'coast'; return 'field'; }
+  ground(x, z, y = 1e3, step = 0.55) { return this.dun ? this.dun.ground(x, z) : this.props.ground(x, z, y, step); }
+  collide(p, r) { return this.dun ? this.dun.collide(p, r) : this.fol.collide(p, r); }
+  waterAt(x, z) { return this.dun ? -Infinity : this.hf.water(x, z); }
+  /** 屋外の物をひとまとめにする (迷宮の中では丸ごと隠す) */
+  wrap() { const s = this.e.scene; this.out = new T.Object3D(); for (const c of [...s.children]) this.out.add(c); s.add(this.out); }
+  /** 迷宮の階に入る / 屋外へ戻る */
+  enter(st) { const e = this.e; if (!this.dun) { this._sv = { hf: this.hf, uHeight: G.uHeight.value, uTerrShadow: G.uTerrShadow.value, uSkyLUT: G.uSkyLUT.value, fog: G.uFog.value.clone(), tint: G.uFogTint.value.clone() }; const tx = (n, v) => { const t = new T.DataTexture(new Uint8Array(n * n).fill(v), n, n, T.RedFormat); t.needsUpdate = true; return t; }; this._flat ||= tx(1024, 0); this._lit ||= tx(4, 255); this.hf = { h: (x, z) => this.dun.h(x, z), normal: (x, z, o) => o.set(0, 1, 0), mask: () => 0, water: () => -Infinity }; G.uHeight.value = this._flat; G.uTerrShadow.value = this._lit; this.out.visible = false; e.indoor = true; } this.dun = st; st.env(1); }
+  leave() { if (!this.dun) return; const v = this._sv; this.dun = null; this.hf = v.hf; for (const k of ['uHeight', 'uTerrShadow', 'uSkyLUT']) G[k].value = v[k]; G.uFog.value.copy(v.fog); G.uFogTint.value.copy(v.tint); this.out.visible = true; this.e.indoor = false; }
+  region(x, z) { if (this.dun) return 'dungeon';  const d = Math.hypot(x + 560, z + 480); if (d < 190) return 'corrupt'; const m = (c) => this.hf.mask(x, z, c, true); if (m(2) > 0.4) return 'snow'; if (m(0) > 0.4) return 'sakura'; if (m(1) > 0.4) return 'autumn'; const h = this.hf.h(x, z); if (h < 6 && Math.hypot(x, z - 90) > 262) return 'coast'; return 'field'; }
 }
