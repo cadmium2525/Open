@@ -14,17 +14,17 @@ function arc(k, x, m0 = 0, m1 = 0) { const n = k.length / 2; if (x <= k[0]) retu
 /** 1 周ぶんの表 q を位置 x (0〜1) でなめらかに読む */
 function loop(q, x) { const N = q.length; x = fr(x) * N; const i = x | 0, z = x - i, c = (j) => q[(i + j + N) % N]; return c(0) + 0.5 * z * (c(1) - c(-1) + z * (2 * c(-1) - 5 * c(0) + 4 * c(1) - c(2) + z * (3 * (c(0) - c(1)) + c(2) - c(-1)))); }
 
-/** 動きの個性。長さは cm、角度は度。cad: 歩調 / hop: 走りの弾み / post: 立ち姿の癖 [胸, 首, 首の傾き, 腕の開き (スカートに手が埋まらない広さ)] */
-const BASE = { cad: 1, width: 9, toe: 5, sweep: 1.4, yaw: 5, roll: 3, sway: 2.5, tilt: 3, lean: 4, twist: 5.5, side: 1, lag: 0.03, gaze: 1, arm: 17, bias: 0, elbow: 22, spread: 8, flex: 61, hop: 1, rlean: 0, rarm: 0, relbow: 0, rspread: 0, rback: 0, post: [0, 0, 0] };
+/** 動きの個性。長さは cm、角度は度。cad: 歩調 / hop: 走りの弾み / post: 立ち姿の癖 [胸, 首, 首の傾き, 腕の開き (スカートに手が埋まらない広さ)] / head: 1 = 腰は振っても頭は揺らさない */
+const BASE = { cad: 1, width: 9, toe: 5, sweep: 1.4, yaw: 5, roll: 3, sway: 2.5, tilt: 3, lean: 4, twist: 5.5, side: 1, lag: 0.03, gaze: 1, arm: 17, bias: 0, elbow: 22, spread: 8, flex: 61, hop: 1, rlean: 0, rarm: 0, relbow: 0, rspread: 0, rback: 0, head: 0, post: [0, 0, 0] };
 export const STYLES = {
   sora: { width: 11, toe: 7, roll: 2.1, sway: 2.2, lean: 4.5, twist: 7, arm: 18, elbow: 15, bias: 1.5 }, // 自然体
   akane: { cad: 0.96, width: 10, roll: 3.8, yaw: 6.5, lean: 6, twist: 8.5, arm: 27, elbow: 30, spread: 19, flex: 65, hop: 1.12, rlean: 2, rarm: 6, rspread: 8, post: [-3, -1, 0, 0.23] }, // 大股で勢いよく
   mio: { cad: 1.05, width: 6.5, toe: 3, roll: 2.6, sway: 2, lean: 2.5, twist: 3.5, arm: 11, elbow: 30, spread: 19, hop: 0.9, rarm: -7, relbow: 6, rspread: 12, post: [1, 2, 0, 0.23] }, // 静かな小股
   ciel: { width: 5, toe: 2, roll: 1.3, yaw: 3.4, sway: 1.3, side: 0.4, lean: 1.2, twist: 2.4, lag: 0, gaze: 0, arm: 8, elbow: 13, spread: 14, flex: 57, hop: 0.72, rlean: 3, rarm: -6, relbow: 12, rspread: 4, post: [-2, 0, 0, 0.22] }, // 無駄がなく揺れない
-  nox: { cad: 0.95, width: 3, toe: 4, sweep: 2.6, roll: 5.4, yaw: 7.5, sway: 3.3, side: 2, lean: 0.8, twist: 5, lag: 0.07, gaze: -2, arm: 14, elbow: 17, spread: 12, hop: 0.86, rlean: -2, rarm: -10, relbow: -30, rspread: 12, rback: 8, post: [-3, -2, 3] }, // 腰で歩く
+  nox: { cad: 0.95, width: 3, toe: 4, sweep: 2.6, roll: 5.4, yaw: 7.5, sway: 3.3, side: 2, lean: 0.8, twist: 5, lag: 0.07, gaze: -2, arm: 14, elbow: 17, spread: 12, hop: 0.86, rlean: -2, rarm: -10, relbow: -30, rspread: 12, rback: 8, head: 1, post: [-3, -2, 3] }, // 腰で歩く (頭は揺らさない)
   lumiel: { cad: 1.04, width: 6, toe: 3, roll: 3.4, sway: 2.6, lean: 2, twist: 5, arm: 15, elbow: 36, spread: 24, flex: 64, hop: 1.1, rarm: -5, relbow: 6, rspread: 22, post: [-1, 0, 2, 0.35] }, // 軽やかに弾む
   ren: { cad: 0.97, width: 10, toe: 6, roll: 1.6, yaw: 4, sway: 1.8, side: 0.6, lean: 2, twist: 4.5, gaze: -1, arm: 13, elbow: 14, spread: 6, hop: 0.86, rlean: 2, post: [-3, -1, 0] }, // 背筋を伸ばして
-  coco: { cad: 1.08, width: 8, toe: 4, roll: 4.4, yaw: 6, sway: 2.6, side: 1.8, lean: 5, twist: 9, arm: 28, elbow: 42, spread: 23, flex: 70, hop: 1.2, rarm: 4, relbow: 8, rspread: 18, post: [0, -2, 0, 0.35] }, // 元気な小走り
+  coco: { cad: 1.08, width: 8, toe: 4, roll: 4.4, yaw: 6, sway: 2.6, side: 1.8, lean: 5, twist: 9, arm: 28, elbow: 42, spread: 25, flex: 70, hop: 1.2, rarm: 4, relbow: 8, rspread: 19, head: 1, post: [0, -2, 0, 0.35] }, // 元気な小走り
   nel: { width: 7, toe: 1, roll: 3, sway: 2.8, side: 1.6, lean: 6, twist: 4, lag: 0.07, gaze: 5, arm: 9, elbow: 15, spread: 20, flex: 58, hop: 0.84, rlean: 5, rarm: -14, relbow: -42, rspread: 13, rback: 20, post: [5, 6, -2, 0.41] }, // 眠そうに少し猫背
 };
 const RUN0 = 2.05, RUN1 = 2.75; // この間で歩きから走りへ移る
@@ -92,10 +92,12 @@ export class Gait {
   }
   /** 走りの背骨の横の曲げ。骨盤の傾き・ひねり・前傾で頭が横へ振れるぶんを、骨盤から頭まで積み上げて求め、背骨で少しずつ打ち消す */
   steady(w, tw, lean) { const q = this.g.sp, n = q.length - 1; let u = -sin(w.pr * R) + sin(w.pt * R) * sin(w.py * R), x = q[0] * u, d = 0; for (let k = 1; k <= n; k++) { u += (((lean - w.pt) * R) / n) * sin(lerp(w.py, tw, k / n) * R); x += q[k] * u; d += (q[k] * k) / n; } return (x + 0.15 * w.bx - 0.0035 * this.st.side * clamp(w.bx / (0.01 * w.sway), -1, 1)) / d / R; }
+  /** 腰をよく振るキャラ用。背骨の骨の前後のずれと、腰の骨そのものの横の動き hx も入れて、頭の横の動きを腰の振りの k 倍に収める曲げを求める */
+  still(w, tw, lean, hx, k = 0.8) { const q = this.g.sv, n = q.length - 1; let u = -sin(w.pr * R) + sin(w.pt * R) * sin(w.py * R), x = hx + q[0][0] * u + q[0][1] * sin(w.py * R), d = 0; for (let i = 1; i <= n; i++) { const a = sin(lerp(w.py, tw, i / n) * R); u += (((lean - w.pt) * R) / n) * a; x += q[i][0] * u + q[i][1] * a; d += (q[i][0] * i) / n; } return (x - k * w.bx) / d / R; }
   /** 上半身と結果を姿勢の配列へ。o[0..] は一時置き場 */
   emit(w, t, run, p) {
     const g = this.g, s = g.s, S = this.st, a = t * TAU; const tw = w.twist * cos(a - TAU * w.lag); const lean = w.lean + (run ? -3.25 * cos(2 * a + 0.88) : 0.65 * cos(2 * a - 0.92)); const side = -w.side * sin(a - 0.22);
-    const cp = cos(w.pt * R), sp = sin(w.pt * R), oy = g.hy * cp - g.hz * sp, oz = g.hy * sp + g.hz * cp; p[KI.hx] = (w.bx + oy * sin(w.pr * R) - oz * sin(w.py * R)) / s; p[KI.hy] = (w.y - oy - g.hipY) / s; p[KI.hz] = (w.bz - oz) / s; p[KI.hrx] = w.pt; p[KI.hry] = w.py; p[KI.hrz] = w.pr; p[KI.sx] = lean - w.pt + S.post[0]; p[KI.sy] = tw - w.py; p[KI.sz] = run ? this.steady(w, tw, lean + S.post[0]) : side - w.pr; p[KI.nx] = w.gaze + 0.68 * sin(2 * a - 0.56) + S.post[1]; p[KI.ny] = 0; p[KI.nz] = -0.7 * (w.pr + p[KI.sz]) + S.post[2];
+    const cp = cos(w.pt * R), sp = sin(w.pt * R), oy = g.hy * cp - g.hz * sp, oz = g.hy * sp + g.hz * cp; p[KI.hx] = (w.bx + oy * sin(w.pr * R) - oz * sin(w.py * R)) / s; p[KI.hy] = (w.y - oy - g.hipY) / s; p[KI.hz] = (w.bz - oz) / s; p[KI.hrx] = w.pt; p[KI.hry] = w.py; p[KI.hrz] = w.pr; p[KI.sx] = lean - w.pt + S.post[0]; p[KI.sy] = tw - w.py; p[KI.sz] = S.head ? this.still(w, tw, lean + S.post[0], p[KI.hx] * s) : run ? this.steady(w, tw, lean + S.post[0]) : side - w.pr; p[KI.nx] = w.gaze + 0.68 * sin(2 * a - 0.56) + S.post[1]; p[KI.ny] = 0; p[KI.nz] = -0.7 * (w.pr + p[KI.sz]) + S.post[2];
     for (const l of this.leg) { const L = l.s > 0; p[L ? KI.lfx : KI.rfx] = l.x / s; p[L ? KI.lfy : KI.rfy] = (l.y - g.a - sin(clamp(l.p * R, 0, 1.3)) * 0.115 * s) / s; p[L ? KI.lfz : KI.rfz] = l.z / s; p[L ? KI.lfp : KI.rfp] = l.p; p[L ? KI.lfo : KI.rfo] = l.yo; p[L ? KI.lft : KI.rft] = l.toe - l.p + clamp(l.p, 0, 55) * 0.75;
       // 腕: 上腕と前腕の振りを別々の位相で決め、手の位置へ直す。肘は振り戻しで遅れて伸びる
       const b = TAU * l.u, amp = w.arm + l.s * S.bias; let arm, el; if (run) { arm = 19 + S.rback + amp * cos(b + 0.14) + 2.4 * sin(2 * b - 0.25); el = w.elbow - min(14, 0.3 * w.elbow) * cos(b - 0.16) - 4 * sin(2 * b); } else { arm = 4 + 0.08 * w.elbow + amp * cos(b - 0.22) + 0.066 * amp * sin(2 * b - 0.65); el = w.elbow - min(0.43 * w.elbow, 0.59 * amp) * cos(b - 0.55) - 1.1 * sin(2 * b - 0.6); }
