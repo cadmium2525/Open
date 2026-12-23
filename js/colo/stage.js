@@ -12,7 +12,7 @@ export const MOOD = { E: ['#3f6fb5', 10.2], D: ['#2f8f6d', 11.4], C: ['#1f93b8',
 export class ArenaStage {
   constructor(g) {
     this.g = g; const e = (this.e = g.eng), K = (this.K = kit(e, g.world.props.base)), u = (this.u = K.mk()), M = (this.M = K.mats(u)); this.open = true; this.cov = 0.85; this.root = new T.Object3D(); e.scene.add(this.root); this.casts = []; const add = (geo, m, o = 10, cast) => { const x = new T.Mesh(geo, m); x.renderOrder = o; x.frustumCulled = false; this.root.add(x); if (cast) { e.cast(x, K.dep); this.casts.push(x); } return x; };
-    add(K.bowl(), M.stone, 11, 1); add(K.cloth(), M.stone, 13, 1); this.sail = add(K.sails(), M.stone, 13); add(K.masts(), M.stone, 14); add(K.braz(), M.stone, 12, 1); add(K.sand(), M.sand, 10); this.fl = add(K.flames(), M.flame, 950); this.gr = [0, 1].map((i) => { const m = add(K.grille(), M.stone, 12); m.rotation.y = i * Math.PI; return m; }); this.gate = [0, 0]; this.gv = [0, 0];
+    add(K.bowl(), M.stone, 11, 1); add(K.cloth(), M.stone, 13); this.sail = add(K.sails(), M.stone, 13); add(K.masts(), M.stone, 14); add(K.braz(), M.stone, 12, 1); add(K.sand(), M.sand, 10); this.fl = add(K.flames(), M.flame, 950); this.gr = [0, 1].map((i) => { const m = add(K.grille(), M.stone, 12); m.rotation.y = i * Math.PI; return m; }); this.gate = [0, 0]; this.gv = [0, 0];
     this.cw = crowdMeshes(crowd(FILL[e.qk] ?? 0.7), M.crowd); for (const m of this.cw) this.root.add(m); this.cheer = 0.12; this.want = 0.12; this.clap = 0; this.wv = 0; this.wa = 0; this._scuff(); this.rank('E');
   }
   /** 砂についた跡: 動くたびに筆を置き、ゆっくりならされていく */
