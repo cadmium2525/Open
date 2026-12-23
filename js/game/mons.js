@@ -145,7 +145,6 @@ export const tameLv = (lv) => Math.max(1, Math.min(30, Math.round(lv <= 10 ? lv 
 // ---------------- 道具 ----------------
 Object.assign(ITEMS, {
   fruit1: { n: '響きの実', d: 'モンスターに食べさせると、経験値が 200 入る。', ic: 'fruit', xp: 200, price: 320 }, fruit2: { n: '響きの大実', d: 'モンスターに食べさせると、経験値が 1200 入る。', ic: 'fruit', xp: 1200, price: 1700 }, fruit3: { n: '黄金の響き実', d: 'モンスターに食べさせると、経験値が 7000 入る。', ic: 'fruit', xp: 7000, price: 9000 },
-  lure: { n: 'なつき笛', d: '3分間、たおしたモンスターが2倍なつきやすくなる。', ic: 'flute', use: 1, price: 1200 },
 });
 export const FRUITS = ['fruit1', 'fruit2', 'fruit3'];
 // ---------------- 階級とレート ----------------

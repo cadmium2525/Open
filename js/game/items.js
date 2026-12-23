@@ -62,9 +62,10 @@ Object.assign(ITEMS, {
   bell: { n: '蘇生の鈴', d: '力尽きた仲間を、体力 60% で起き上がらせる。', ic: 'bell', use: 1, price: 1500 }, drop: { n: '元素のしずく', d: '全員のエネルギーを満タンにする。', ic: 'dropx', use: 1, price: 700 },
   tatk: { n: '力の譜', d: '60秒間、攻撃力が 30% 上がる。', ic: 'score', use: 1, price: 480 }, tdef: { n: '守りの譜', d: '60秒間、受けるダメージが 30% 減る。', ic: 'score', use: 1, price: 480 },
   bomb: { n: '火炎の小瓶', d: 'いちばん近い敵へ投げつけ、周りごと大きなダメージを与える。', ic: 'bomb', use: 1, price: 420, dun: 1 }, chart: { n: '地図の巻物', d: 'この階の地図と宝箱の場所がすべてわかる。', ic: 'scroll', use: 1, price: 380, dun: 1 },
+  lure: { n: 'なつき笛', d: '3分間、たおしたモンスターが2倍なつきやすくなる。', ic: 'flute', use: 1, price: 800 },
 });
 export const USE = Object.keys(ITEMS).filter((k) => ITEMS[k].use); /** 道具ごとの持てる数。多すぎると「使いどころ」がなくなるので少なめにする */
-const CAP = { heal1: 9, heal2: 4, bell: 2 }; export const capOf = (k) => CAP[k] || 5;
+const CAP = { heal1: 9, heal2: 4, bell: 2, fruit1: 999, fruit2: 999, fruit3: 999 }; export const capOf = (k) => CAP[k] || 5;
 /** 道具の抽選 */
 export const rollItem = (f, rnd = Math.random) => { const t = rnd(); return t < 0.4 ? 'heal1' : t < 0.5 + Math.min(0.1, f * 0.001) ? 'heal2' : t < 0.66 ? 'bomb' : t < 0.75 ? 'chart' : t < 0.83 ? 'tatk' : t < 0.91 ? 'tdef' : t < 0.97 ? 'drop' : 'bell'; };
 // ---- 加護 (1 回の挑戦のあいだ続く) ----

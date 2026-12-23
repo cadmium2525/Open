@@ -1,9 +1,9 @@
 // 音の再生。BGM と SE はすべて「かなでる」(github.com/cadmium2525/mp4mp3) で制作したもの
 import { clamp, rand } from './util.js';
 const BASE = new URL('../../assets/audio/', import.meta.url).href;
-const LOOP = { title: 101.05, day: 80, night: 58.18, sakura: 48, snow: 54.86, battle: 52.6, boss: 49.23, gacha: 41.74, dungeon: 68.57, deep: 66.67, lord: 46.83, finale: 60.76 };
-const VOL = { day: 0.62, night: 0.75, sakura: 0.68, snow: 0.75, battle: 0.62, boss: 0.62, title: 0.8, gacha: 0.72, dungeon: 0.74, deep: 0.78, lord: 0.62, finale: 0.64 };
-const SEV = { step1: 0.35, step2: 0.35, step3: 0.35, ui_tap: 0.5, text: 0.25, amb_wind: 0.3, amb_sea: 0.5, amb_bug: 0.22, sword1: 0.55, sword2: 0.55, spear1: 0.55, sword3: 0.6, jump: 0.5, coin: 0.5, golem_step: 0.5, wisp: 0.4, slime1: 0.5, slime2: 0.5, charge: 0.55, cast1: 0.35, el_light: 0.6, el_water: 0.6, bat: 0.4, door: 0.7, spike: 0.5, jar: 0.6, equip: 0.6, forge: 0.6, potion: 0.6, bless: 0.6, stairs: 0.8, unlock: 0.65, mimic: 0.6 };
+const LOOP = { title: 101.05, day: 80, night: 58.18, sakura: 48, snow: 54.86, battle: 52.6, boss: 49.23, gacha: 41.74, dungeon: 68.57, deep: 66.67, lord: 46.83, finale: 60.76, colo: 71.11, duel: 50.53, champ: 46.27 };
+const VOL = { day: 0.62, night: 0.75, sakura: 0.68, snow: 0.75, battle: 0.62, boss: 0.62, title: 0.8, gacha: 0.72, dungeon: 0.74, deep: 0.78, lord: 0.62, finale: 0.64, colo: 0.74, duel: 0.6, champ: 0.6 };
+const SEV = { step1: 0.35, step2: 0.35, step3: 0.35, ui_tap: 0.5, text: 0.25, amb_wind: 0.3, amb_sea: 0.5, amb_bug: 0.22, sword1: 0.55, sword2: 0.55, spear1: 0.55, sword3: 0.6, jump: 0.5, coin: 0.5, golem_step: 0.5, wisp: 0.4, slime1: 0.5, slime2: 0.5, charge: 0.55, cast1: 0.35, el_light: 0.6, el_water: 0.6, bat: 0.4, door: 0.7, spike: 0.5, jar: 0.6, equip: 0.6, forge: 0.6, potion: 0.6, bless: 0.6, stairs: 0.8, unlock: 0.65, mimic: 0.6, tame1: 0.55, tame2: 0.6, tame3: 0.75, amb_crowd: 0.5, cheer: 0.7, gong: 0.7, count: 0.6, trump: 0.6, gbreak: 0.75, pdodge: 0.6, win: 0.7, lose: 0.6, rankup: 0.8 };
 export class Audio {
   constructor() { this.buf = new Map(); this.bgm = null; this.vol = { bgm: 0.8, se: 0.9 }; this.last = {}; this.loops = {}; this.ear = null; this.duck = 1; }
   /** 最初のタップで呼ぶ (iPhone はタップの中でしか音を始められない) */

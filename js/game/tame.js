@@ -40,6 +40,8 @@ export const TAME = {
   /** 連れて歩く 1 体にする */
   adopt(c) { const g = this.g, m = c.mon; c.offer = false; c.come = 0; c.fade = 0; c.born = Math.max(c.born, 0.02); c.think = (dt) => this.follow(c, dt); c.onKo = () => { this.koT[m.u] = 18; this.hpK[m.u] = 0; g.ui.toast(`${m.nm}は、すこし休むようだ`); g.audio.se('down', { vol: 0.35 }); }; c.bond(); c.hp = Math.max(1, Math.round(c.max * (this.hpK[m.u] ?? 1))); this.cur = c; },
   // ---------------- 入れ替え ----------------
+  /** キーボードの 4〜6 と N */
+  keys(I) { for (let i = 0; i < MMAX; i++) if (I.take('mn' + i)) this.swapTo(i); if (I.take('mon')) this.g.openMenu('mon'); },
   /** 左の丸いアイコン。連れている子をタップすると、くわしい画面 */
   swapTo(i) { const g = this.g, id = g.player.cur.id, l = g.save.mons(id), D = this.d; if (this.scene || g.busy || !g.control) return; if (i >= l.length || i === (D.act[id] || 0)) { g.openMenu('mon', { id }); return; } D.act[id] = i; g.audio.se('swap', { rate: 1.15 }); const m = l[i]; if (this.koT[m.u] > 0) g.ui.toast(`${m.nm}は休んでいる（あと${Math.ceil(this.koT[m.u])}秒）`); this.sync(); const c = this.cur; if (c && c.mon === m) { g.ui.toastBuff(m.nm, '#ffe9b8'); if (g.player.combatT > 0) { c.tk = 0; c.atT = 0.1; } } },
   /** なつき笛 */

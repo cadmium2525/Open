@@ -1,6 +1,6 @@
 // 入力: タッチ (仮想スティック・カメラ・ピンチ)、キーボード+マウス、ゲームパッド
 import { clamp } from './util.js';
-const KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }; const ACT = { Space: 'jump', KeyJ: 'attack', KeyK: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'skill', KeyQ: 'burst', KeyF: 'act', Digit1: 'sw0', Digit2: 'sw1', Digit3: 'sw2', KeyM: 'map', Escape: 'menu', KeyC: 'party', KeyG: 'gacha', KeyB: 'bag', KeyI: 'bag', KeyR: 'item' };
+const KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }; const ACT = { Space: 'jump', KeyJ: 'attack', KeyK: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'skill', KeyQ: 'burst', KeyF: 'act', Digit1: 'sw0', Digit2: 'sw1', Digit3: 'sw2', Digit4: 'mn0', Digit5: 'mn1', Digit6: 'mn2', KeyN: 'mon', KeyM: 'map', Escape: 'menu', KeyC: 'party', KeyG: 'gacha', KeyB: 'bag', KeyI: 'bag', KeyR: 'item' };
 const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'skill', 4: 'item', 5: 'act', 7: 'burst', 8: 'map', 9: 'menu', 12: 'sw0', 13: 'sw1', 14: 'sw2', 15: 'sw2' };
 export class Input {
   constructor(el, stick) {
