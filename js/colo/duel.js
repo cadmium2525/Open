@@ -11,7 +11,7 @@ const FLY = { bat: 1, wisp: 1 }; const V3 = T.Vector3, v = (x, y, z) => new V3(x
 const DG = 27, SR = 24;
 /** 試合での体格差のならし (どの種類でも勝ち上がれるように)。レベルごとの体力と攻撃の倍率 */
 const BLV = [8, 15, 22, 30, 38, 48];
-export const BAL = { slime: [1.18, 1.06, 1.05, 1.24, 1.24, 1.25], bat: [1.3, 1.14, 1.2, 1.07, 0.99, 0.99], wisp: [0.94, 1.0, 1.13, 1.15, 1.14, 1.15], knight: [0.88, 0.83, 0.87, 0.85, 0.94, 0.93], golem: [0.93, 1.02, 0.98, 1.0, 1.0, 1.0], mimic: [1.07, 1.18, 1.0, 0.94, 0.94, 0.93] };
+export const BAL = { slime: [1.12, 1.05, 1.03, 1.25, 1.24, 1.25], bat: [1.3, 1.18, 1.24, 1.09, 0.99, 0.99], wisp: [0.92, 1.04, 1.2, 1.17, 1.14, 1.15], knight: [0.85, 0.83, 0.86, 0.85, 0.96, 0.93], golem: [0.99, 1.05, 0.92, 1.0, 0.99, 0.98], mimic: [1.19, 1.18, 0.99, 0.92, 0.95, 0.94] };
 const even = (k, l) => { const b = BAL[k]; let i = 0; while (i < 4 && l > BLV[i + 1]) i++; return lerp(b[i], b[i + 1], clamp((l - BLV[i]) / (BLV[i + 1] - BLV[i]))); };
 /** 近づいて使う技か、離れて使う技か */
 const melee = (S) => (S.rg || 9) < 6.2 && !S.proj;
@@ -21,7 +21,7 @@ export class Duel {
   /** A: { m, gear }  B: { m, gear, mul 強さの倍率, ai 腕前 0〜1, look } */
   constructor(co, A, B, o = {}) {
     this.co = co; this.g = co.g; this.arena = { x: 0, z: 0, r: AR, round: 1 }; this.scale = 1; this.ai = B.ai; this.t = 0; this.limit = o.limit ?? 120; this.on = false; this.end = null; this.cine = null; this.ts = 1; this.shake = 0; this.log = { hit: 0, got: 0, pd: 0, br: 0, max: 0 };
-    const me = (this.me = new Pal(this, A.m, 0, 8.6, { gear: A.gear, side: 0, wk: A.wk ?? 1 })), op = (this.op = new Pal(this, B.m, 0, -8.6, { gear: B.gear, side: 1, wk: lerp(1.75, 0.95, B.ai), look: B.look })); this.list = [me, op]; me.opp = me.tgt = op; op.opp = op.tgt = me; for (const q of this.list) { const b = even(q.kind, q.lv); q.mul = b; q.max = q.hp = Math.round(q.max * b); } op.mul *= B.mul; op.max = op.hp = Math.round(op.max * (B.hpm ?? 1)); me.yaw = Math.PI; op.yaw = 0; me.sta = op.sta = 100; me.stT = op.stT = 0; me.born = op.born = 1; this.fool = 0;
+    const me = (this.me = new Pal(this, A.m, 0, 8.6, { gear: A.gear, side: 0, wk: A.wk ?? 1 })), op = (this.op = new Pal(this, B.m, 0, -8.6, { gear: B.gear, side: 1, wk: lerp(1.75, 0.95, B.ai), look: B.look })); this.list = [me, op]; me.opp = me.tgt = op; op.opp = op.tgt = me; const bl = Math.min(me.lv, op.lv), qk = lerp(0.6, 1, clamp((bl - 4) / 22)); /* 技のそろわない序盤は、体力を減らして短く決着させる */ for (const q of this.list) { const b = even(q.kind, q.lv); q.mul = b; q.max = q.hp = Math.round(q.max * b * qk); } op.mul *= B.mul; op.max = op.hp = Math.round(op.max * (B.hpm ?? 1)); me.yaw = Math.PI; op.yaw = 0; me.sta = op.sta = 100; me.stT = op.stT = 0; me.born = op.born = 1; this.fool = 0;
     me.think = (dt) => this.user(dt); op.think = (dt) => this.brain(op, me, this.ai, dt); if (A.bot !== undefined) me.think = (dt) => this.brain(me, op, A.bot, dt); this.bot = A.bot;
     for (const q of this.list) { q.onUlt = (S) => this.ult(q, S); q.onKo = () => this.ko(q); q.onEvade = (s) => this.evaded(q, s); q.onSkill = () => this.co.st.roar(0.3, 0.6); q.stp = 0; } this.br = { }; this.buf = null; this.bd = 0; this.cam = { a: 0, off: 0, p: 0, idle: 9, L: 6, pos: v(0, 3, 16), look: v(0, 1, 0), f: 50, x: 0 };
   }
