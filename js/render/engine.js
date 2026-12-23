@@ -92,7 +92,7 @@ export class Engine {
     this._shReady = true; this.shIndex = -1;
   }
   render(dt, focus) {
-    const r = this.r, cam = this.camera; r.info.reset(); this.frame++; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); G.uCam.value.setFromMatrixPosition(cam.matrixWorld); this.scene.updateMatrixWorld(); if (!this.indoor) for (const f of this.pre) f(r, cam, dt);
+    const r = this.r, cam = this.camera; r.info.reset(); this.frame++; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); G.uCam.value.setFromMatrixPosition(cam.matrixWorld); this.scene.updateMatrixWorld(); for (const f of this.pre) if (!this.indoor || (this.openAir && f.sky)) f(r, cam, dt);
     this._shadow(focus); r.setRenderTarget(this.rt); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, cam);
     G.uPrevVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const E = G.uExposure.value; const set = (m, t, w, h) => { m.uniforms.t.value = t.texture; m.uniforms.px?.value.set(1 / w, 1 / h); return m; };
     const hw = this.half.width, hh = this.half.height; [this.half, this.hist] = [this.hist, this.half]; this.pass(set(this.mDown0, this.rt, this.rw, this.rh), this.hist); G.uHist.value = this.hist.texture; const H = this.hist;

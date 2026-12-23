@@ -1,0 +1,83 @@
+// コロシアムの 1 対 1: 自分の操作・相手の頭脳・カメラ・勝ち負け
+import * as T from '../../lib/three.min.js';
+import { G } from '../render/engine.js';
+import { Pal } from '../game/pals.js';
+import { SK } from '../game/mons.js';
+import { P, COL } from '../game/fx.js';
+import { AR } from './stage.js';
+import { rand, clamp, damp, lerp, pick, TAU, wrapAngle, easeOut, easeInOut } from '../core/util.js';
+const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z);
+/** 回避で使うスタミナ・戻る速さ */
+const DG = 27, SR = 24;
+/** 近づいて使う技か、離れて使う技か */
+const melee = (S) => (S.rg || 9) < 6.2 && !S.proj;
+/** 相手の攻撃が届く範囲 (よけるかどうかの目安) */
+const reach = (S) => ({ guard: 0, heal: 0, buff: 0, orbit: 2.6, warp: 3, wave: S.R }[S.ty] ?? (S.rg || 3) + 1.2);
+export class Duel {
+  /** A: { m, gear }  B: { m, gear, mul 強さの倍率, ai 腕前 0〜1, look } */
+  constructor(co, A, B, o = {}) {
+    this.co = co; this.g = co.g; this.arena = { x: 0, z: 0, r: AR, round: 1 }; this.scale = 1; this.ai = B.ai; this.t = 0; this.limit = o.limit ?? 120; this.on = false; this.end = null; this.cine = null; this.ts = 1; this.shake = 0; this.log = { hit: 0, got: 0, pd: 0, br: 0, max: 0 };
+    const me = (this.me = new Pal(this, A.m, 0, 8.6, { gear: A.gear, side: 0, wk: A.wk ?? 1 })), op = (this.op = new Pal(this, B.m, 0, -8.6, { gear: B.gear, side: 1, wk: lerp(1.75, 0.95, B.ai), look: B.look })); this.list = [me, op]; me.opp = me.tgt = op; op.opp = op.tgt = me; me.mul = 1; op.mul = B.mul; op.max = op.hp = Math.round(op.max * (B.hpm ?? 1)); me.yaw = Math.PI; op.yaw = 0; me.sta = op.sta = 100; me.stT = op.stT = 0; me.born = op.born = 1; this.fool = 0;
+    me.think = (dt) => this.user(dt); op.think = (dt) => this.brain(op, me, this.ai, dt); if (A.bot !== undefined) me.think = (dt) => this.brain(me, op, A.bot, dt); this.bot = A.bot;
+    for (const q of this.list) { q.onUlt = (S) => this.ult(q, S); q.onKo = () => this.ko(q); q.onEvade = (s) => this.evaded(q, s); q.onSkill = () => this.co.st.roar(0.3, 0.6); q.stp = 0; } this.br = { }; this.buf = null; this.bd = 0; this.cam = { a: 0, off: 0, p: 0, idle: 9, L: 6, pos: v(0, 3, 16), look: v(0, 1, 0), f: 50, x: 0 };
+  }
+  get mates() { return [this.me, this.op]; }
+  dispose() { for (const q of this.list) q.dispose(); this.g.combat.clear(); this.list = []; }
+  // ---------------- 毎フレーム ----------------
+  update(dt) {
+    const g = this.g, { me, op } = this; if (this.on && !this.end) { this.t += dt; if (this.t >= this.limit) this.timeup(); } this.fool = Math.max(0, this.fool - dt); const C = this.cine; if (C) { C.t += dt; if (C.t > C.L) this.cine = null; }
+    if (this.on) this.control(dt); for (const q of this.list) { const o = q === me ? op : me; let k = 1; if (C && C.who !== q) k = 0.04; if (q === op && this.wt > 0) k = Math.min(k, 0.22); q.stT = Math.max(0, q.stT - dt); if (q.stT <= 0 && !(q.dgT > 0)) q.sta = Math.min(100, q.sta + SR * dt * (q.stunT > 0 ? 0.4 : 1)); if (q.brk > 0 && q.brk < 100 && !(q.stunT > 0) && (q.brT = (q.brT || 0) + dt) > 2.2) q.brk = Math.min(100, q.brk + dt * 7); const h0 = q.hp, b0 = q.brk; q.update(dt * k); this.steps(q); void o; if (q.hp < h0) { q.brT = 0; const d = h0 - q.hp; this.hits(q, d, b0); } } this.wt = Math.max(0, (this.wt || 0) - dt);
+  }
+  /** 足もとの砂 */
+  steps(q) { const s = Math.hypot(q.pos.x - (q.lx ?? q.pos.x), q.pos.z - (q.lz ?? q.pos.z)); const st = this.co.st; if (q.pos.y < 0.08) { q.stp += s; const L = q.kind === 'golem' ? 0.8 : q.kind === 'knight' ? 0.55 : 0.42; if (q.kind !== 'bat' && q.kind !== 'wisp' && q.stp > L) { q.stp = 0; q.sd = -(q.sd || 1); const w = q.kind === 'slime' || q.kind === 'mimic' ? 0 : q.r * 0.42 * q.sd; st.scuff(q.pos.x + Math.cos(q.yaw) * w, q.pos.z - Math.sin(q.yaw) * w, q.kind === 'slime' ? q.r * 0.75 : q.r * 0.5, q.kind === 'golem' ? 0.34 : 0.2); } if (q.up0 && q.pos.y < 0.05) { st.scuff(q.pos.x, q.pos.z, q.r * 1.15, 0.24); } q.up0 = 0; } else if (q.pos.y > 0.5) q.up0 = 1; q.lx = q.pos.x; q.lz = q.pos.z; }
+  hits(q, d) { const k = d / q.max; this.co.st.roar(clamp(0.22 + k * 4.5, 0, 0.95), 0.5 + k * 5); const L = this.log; if (q === this.me) L.got += d; else { L.hit += d; L.max = Math.max(L.max, d); } if (q === this.me && k > 0.02) this.hurt = Math.min(1, 0.35 + k * 4); if (q.brk <= 0 && !q.brk0) { q.brk0 = 1; if (q !== this.me) L.br++; this.g.audio.se('gbreak', { vol: 0.8 }); this.co.st.roar(1, 1.6); } if (q.brk > 0) q.brk0 = 0; }
+  /** 奥義: 時を止めて、使う者へ寄る */
+  ult(q, S) { this.cine = { who: q, t: 0, L: 1.05 }; this.g.ui.cutin?.(q, S); this.co.st.roar(1, 3); this.g.eng.look.radial = 0.6; q.stun0 = 0; }
+  evaded(q, src) { if (q !== this.me || this.pdT > 0 || !(this.dgA < 0.36)) return; this.pdT = 0.9; this.log.pd++; this.wt = 0.85; q.gauge = Math.min(100, q.gauge + 14); q.sta = Math.min(100, q.sta + DG); q.bfT = Math.max(q.bfT, 3); q.bfA = Math.max(q.bfT > 3 ? q.bfA : 0, 0.3); q.bfD = q.bfT > 3 ? q.bfD : 0; const g = this.g; g.audio.se('pdodge', { vol: 0.9 }); g.eng.look.radial = 0.5; g.ui.toastBuff('ジャスト回避', '#9fe6ff'); this.co.st.roar(0.7, 1); void src; }
+  ko(q) { if (this.end) return; const win = q === this.op; this.end = { win, t: 0, who: q, ko: 1 }; const w = win ? this.me : this.op; w.inv = 99; w.act = null; w.orb = null; this.on = false; this.g.combat.clear(); this.g.eng.look.flash.set(1, 1, 1, 0.55); this.g.cam.shake(0.8); this.co.st.roar(1, 7); this.co.finish(win, 1); }
+  timeup() { if (this.end) return; const a = this.me.hp / this.me.max, b = this.op.hp / this.op.max, win = a >= b; this.end = { win, t: 0, who: win ? this.op : this.me }; for (const q of this.list) { q.inv = 99; q.act = null; q.orb = null; } this.on = false; this.g.combat.clear(); this.co.st.roar(0.9, 5); this.co.finish(win, 0); }
+  // ---------------- 自分の操作 ----------------
+  control(dt) {
+    const I = this.g.input, me = this.me; this.pdT = Math.max(0, (this.pdT || 0) - dt); this.dgA = (this.dgA ?? 9) + dt; if (this.bot !== undefined) return; for (const k of ['attack', 'sk0', 'sk1', 'sk2', 'burst']) if (I.take(k)) this.buf = { k, t: 0.42 }; if (I.take('skill')) this.buf = { k: 'sk0', t: 0.42 }; if (I.take('dodge') || I.take('jump')) this.bd = 0.24; if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null; if (!this.buf && I.heldFor('attack') > 0.16) this.buf = { k: 'attack', t: 0.1 }; this.bd = Math.max(0, this.bd - dt);
+    if (this.bd > 0) { const a = me.act, ok = !(me.stunT > 0) && !(me.dgT > 0) && !a?.S.ult && !(a?.up && a.S.ty === 'drop') && !me.dead; if (ok) { this.bd = 0; if (me.sta < DG) { this.no('スタミナが足りません'); return; } const [x, z] = this.stick(); let dx = x, dz = z; if (Math.hypot(x, z) < 0.2) { dx = me.pos.x - this.op.pos.x; dz = me.pos.z - this.op.pos.z; } if (a && !a.rel && !a.on && !a.up && SK[a.id].d) me.cds[a.id] = Math.min(me.cds[a.id] || 0, 1.2); this.roll(me, dx, dz); } }
+  }
+  no(t) { if ((this.nt || 0) > G.uTime.value) return; this.nt = G.uTime.value + 0.7; this.g.audio.se('ui_err', { vol: 0.5 }); void t; this.g.ui.duelNo?.(t); }
+  roll(q, dx, dz) { q.sta -= DG; q.stT = 0.55; q.fade = 0; if (q === this.me) this.dgA = 0; q.dodge(dx, dz, 0.3); }
+  /** スティックの向き (カメラから見た向き → 世界) */
+  stick() { const m = this.g.input.move, a = this.cam.a, s = Math.sin(a), c = Math.cos(a); return [c * m.x + s * m.y, -s * m.x + c * m.y]; }
+  idOf(q, k) { return k === 'attack' ? q.basic : k === 'burst' ? q.ult : q.skills[+k[2]]; }
+  start(q, id) { const S = SK[id], o = q.opp; return q.use(id, { near: S.rg ? (melee(S) ? Math.max(0.2, S.rg * 0.8 - q.r - o.r) : S.rg) : 0 }); }
+  user(dt) {
+    const me = this.me, op = this.op, b = this.buf; if (!this.on) { me.still(dt); me.st = 'chase'; if (op) me.aim(4, dt); return; }
+    if (b) { const id = this.idOf(me, b.k); if (id && me.ready(id)) { if (this.start(me, id)) { this.buf = null; return; } } else if (b.k !== 'attack' && !b.w) { b.w = 1; if (!id) this.no('まだ覚えていません'); else if (b.k === 'burst' && me.gauge < 100) this.no('奥義ゲージがたまっていません'); } }
+    this.walk(me, ...this.stick(), dt, 1.32); }
+  /** 歩く。相手が近いときは、相手を見たまま動く */
+  walk(q, x, z, dt, k) { const L = Math.min(1, Math.hypot(x, z)), o = q.opp; q.st = 'chase'; if (L < 0.12) { q.still(dt); q.aim(9, dt); return; } q.move(x, z, q.K.sp * k * L * (q.gdT > 0 ? 0.6 : 1), dt, 11); const D = Math.hypot(o.pos.x - q.pos.x, o.pos.z - q.pos.z), look = Math.atan2(o.pos.x - q.pos.x, o.pos.z - q.pos.z), go = Math.atan2(x, z), df = Math.abs(wrapAngle(go - look)); const lk = D < 7.5 || df > 1.9 ? look : go; q.yaw += wrapAngle(lk - q.yaw) * (1 - Math.exp(-10 * dt)); if (Math.cos(go - q.yaw) < -0.35) q.wr *= -1; }
+  // ---------------- 相手の頭脳 ----------------
+  /** s: 腕前 0〜1。低いほど、気づくのが遅く、よけず、間をあけ、技の選び方も気まぐれ */
+  brain(q, o, s, dt) {
+    if (!this.on) { q.still(dt); q.st = 'chase'; q.aim(4, dt); return; } const B = (q.B ||= { w: rand(0.8, 1.6) * lerp(1.5, 0.7, s), dir: Math.random() < 0.5 ? 1 : -1, dT: 1, seen: null, rt: 0 }); const D = Math.hypot(o.pos.x - q.pos.x, o.pos.z - q.pos.z), d = D - q.r - o.r; B.w -= dt; B.dT -= dt; if (B.dT <= 0) { B.dT = rand(0.9, 2.4); B.dir = Math.random() < 0.5 ? 1 : -1; B.lz = Math.random() < lerp(0.5, 0, s * 1.4); }
+    if (this.react(q, o, s, dt, D)) return;
+    if (B.w <= 0) { const id = this.choose(q, o, s, d); if (id && this.start(q, id)) { const S = SK[id]; B.w = lerp(1.9, 0.12, s ** 0.8) * rand(0.65, 1.35) * (S.d ? 1.15 : 0.85) + (o.stunT > 0 ? 0 : lerp(0.35, 0.06, s)); return; } B.w = 0.12; }
+    // 間合いを保ちながら回りこむ
+    const R = q.K.rg + q.r * 0.5, far = q.K.rg > 5; const dx = (o.pos.x - q.pos.x) / (D || 1), dz = (o.pos.z - q.pos.z) / (D || 1); let a = 0, b = 0; const need = B.w > 0.5 && !far ? R + 1.6 * s : R; if (D > need + 0.8) a = 1; else if (D < need - 1.1) a = far ? -1 : -0.55 * s; b = B.dir * lerp(0.25, 0.85, s) * (D < 11 ? 1 : 0.3); const er = Math.hypot(q.pos.x, q.pos.z); if (er > AR - 2.4 && a <= 0) { const cx = -q.pos.x / er, cz = -q.pos.z / er; const side = Math.sign(cx * -dz + cz * dx) || 1; b = side; a = Math.max(a, 0.15); B.dir = side; B.dT = 1; } if (B.lz) { a *= 0.25; b *= 0.15; }
+    this.walk(q, dx * a - dz * b, dz * a + dx * b, dt, lerp(0.72, 1.28, s) * (a > 0 && D > 7 ? 1.12 : 1)); }
+  /** 相手の攻撃に気づいて、よけるか守る */
+  react(q, o, s, dt, D) { const B = q.B, A = o.act; const key = A ? A : null; if (key !== B.seen) { B.seen = key; if (A) { const S = A.S; B.rt = lerp(0.62, 0.13, s) * rand(0.8, 1.25); B.on = reach(S) > 0 && D < reach(S) + 2.2 && Math.random() < lerp(0.02, S.d ? 0.86 : 0.5, s ** 1.15); if (S.ty === 'pillar' || S.ty === 'rain') B.rt += (S.w || 0.3) + 0.12; } else B.on = false; } if (B.on) { if ((B.rt -= dt) <= 0) { B.on = false; return this.avoid(q, o, s); } }
+    // 飛んでくる弾
+    for (const w of this.g.combat.shots) { if (w.vs !== q || w._ai) continue; const x = q.pos.x - w.pos.x, z = q.pos.z - w.pos.z, dd = Math.hypot(x, z); if (dd < 2.9 && x * w.vel.x + z * w.vel.z > 0) { w._ai = 1; if (Math.random() < lerp(0, 0.62, s)) return this.avoid(q, o, s); } } return false; }
+  avoid(q, o, s) { const gd = q.skills.find((i) => SK[i].ty === 'guard' && q.ready(i)); if (gd && Math.random() < 0.45 * s) return q.use(gd); if (q.sta < DG) return false; const dx = q.pos.x - o.pos.x, dz = q.pos.z - o.pos.z, L = Math.hypot(dx, dz) || 1; const er = Math.hypot(q.pos.x, q.pos.z); let sd = Math.random() < 0.5 ? 1 : -1; const bk = rand(-0.25, 0.7); let x = (-dz / L) * sd + (dx / L) * bk, z = (dx / L) * sd + (dz / L) * bk; if (er > AR - 3.4 && x * q.pos.x + z * q.pos.z > 0) { x = (dz / L) * sd - (dx / L) * 0.2; z = (-dx / L) * sd - (dz / L) * 0.2; } this.roll(q, x, z); q.B.w = Math.min(q.B.w, lerp(0.7, 0.1, s)); return true; }
+  choose(q, o, s, d) { const L = [q.basic, ...q.skills, q.ult].filter((id) => id && q.ready(id)); let b = null, bs = -1; for (const id of L) { const S = SK[id]; let w = id === q.basic ? 1 : lerp(0.62, 1.5, s); const ap = melee(S) ? 3.2 : 0.8; const over = d - ((S.rg || 99) - (melee(S) ? 0 : 0.5)); if (S.rg && over > ap) w *= lerp(0.55, 0.02, s); else if (S.rg && over > 0) w *= 0.75; if (S.ty === 'heal') w = q.hp / q.max < 0.55 ? 2.6 : 0.02; if (S.ty === 'guard') w = o.act && d < 4 ? 0.9 * s : S.regen && q.hp / q.max < 0.6 ? 1.2 : 0.06; if (S.ty === 'buff' || S.ty === 'orbit') w = q.bfT > 0 || q.orb ? 0.01 : d > 4.5 ? 1.5 : 0.5; if (S.ty === 'warp') w = d < 3 ? 1.6 : 0.15; if (S.ult) w = d < (S.rg || 9) ? 0.5 + 3.5 * s : 0.2; if (o.stunT > 0.5 && S.k) w *= 1 + S.k * 0.6 * s; if (o.inv > 0.1 || o.dgT > 0) w *= lerp(1, 0.4, s); if (o.gdT > 0 && S.k) w *= lerp(1, 0.25, s); w *= 1 + rand(-1, 1) * lerp(0.95, 0.35, s); if (w > bs) { bs = w; b = id; } } if (bs < lerp(0.06, 0.4, s)) return null; return b; }
+  // ---------------- カメラ ----------------
+  /** 自分のモンスターの後ろから、相手をいつも画面に入れて追う */
+  view(dt, cam) {
+    const { me, op, cam: K, g } = this, port = cam.c.aspect < 1, I = g.input; if (I.look.x || I.look.y) { K.off = clamp(K.off - I.look.x * 0.0042 * cam.sens, -2.6, 2.6); K.p = clamp(K.p + I.look.y * 0.003 * cam.sens, -0.25, 0.7); K.idle = 0; } else K.idle += dt; I.look.x = I.look.y = 0; if (K.idle > 1.1) { K.off = damp(K.off, 0, 1.8, dt); K.p = damp(K.p, 0, 1.2, dt); }
+    const dx = me.pos.x - op.pos.x, dz = me.pos.z - op.pos.z, D = Math.hypot(dx, dz), want = D > 0.4 ? Math.atan2(dx, dz) : K.a; const near = clamp((D - 1.2) / 3.4, 0.12, 1); K.a0 ??= want; if (!K.go) { K.a0 = want; } K.a0 += wrapAngle(want - K.a0) * (1 - Math.exp(-dt * 4.2 * near)); K.a = K.a0 + K.off;
+    const big = Math.max(me.h, op.h), H = this.mh = damp(this.mh ?? me.h, me.h, 4, dt); const L = (port ? 5.6 : 4.1) + me.r * 1.5 + H * 0.55 + clamp(D - 4, 0, 14) * (port ? 0.2 : 0.13); K.L = K.go ? damp(K.L, L, 3, dt) : L; const up = (port ? 1.7 : 1.05) + H * 0.6 + clamp(D - 3, 0, 12) * 0.045 + K.p * 5 + (me.r + op.r > D - 0.8 ? 0.3 : 0); K.u = K.go ? damp(K.u, up, 3, dt) : up;
+    const sd = port ? 0.35 : 0.95 + me.r * 0.4, s = Math.sin(K.a), c = Math.cos(K.a); const mx = (K.mx = K.go ? damp(K.mx, me.pos.x, 12, dt) : me.pos.x), mz = (K.mz = K.go ? damp(K.mz, me.pos.z, 12, dt) : me.pos.z), my = (K.my = K.go ? damp(K.my, me.pos.y * 0.35, 6, dt) : 0); let x = mx + s * K.L + c * sd, z = mz + c * K.L - s * sd, y = my + K.u; const er = Math.hypot(x, z), RM = 16.9; if (er > RM) { const ex = er - RM; x *= RM / er; z *= RM / er; y += Math.min(ex * 0.42, 2.2); }
+    const w = clamp(0.62 - D * 0.012, 0.42, 0.62), ox = (K.ox = K.go ? damp(K.ox, op.pos.x, 9, dt) : op.pos.x), oz = (K.oz = K.go ? damp(K.oz, op.pos.z, 9, dt) : op.pos.z); K.lx = lerp(mx, ox, w); K.lz = lerp(mz, oz, w); const ly = lerp(H * 0.62 + my, Math.min(op.h, big) * 0.55 + Math.max(0, op.pos.y) * 0.2, 0.5) + (port ? -0.35 : 0.1); K.ly = K.go ? damp(K.ly, ly, 6, dt) : ly; K.go = 1; K.pos.set(x, Math.max(0.5, y), z); K.look.set(K.lx, K.ly, K.lz); let f = port ? 60 : 50;
+    // 奥義の寄り
+    const C = this.cine; if (C) { const q = C.who, u = C.t / C.L, w2 = easeInOut(clamp(u / 0.12)) * easeInOut(clamp((1 - u) / 0.22)); const a = q.yaw + (q === me ? 0.7 : -0.7) - u * 0.35, R = 2.2 + q.r * 1.9 + q.h * 0.75, ch = q.mid + q.pos.y; const p2 = v(q.pos.x + Math.sin(a) * R * (port ? 1.35 : 1), ch + 0.35 + q.h * 0.1, q.pos.z + Math.cos(a) * R * (port ? 1.35 : 1)); const r2 = Math.hypot(p2.x, p2.z); if (r2 > 17) { p2.x *= 17 / r2; p2.z *= 17 / r2; } K.pos.lerp(p2, w2); K.look.lerp(v(q.pos.x, ch, q.pos.z), w2); f = lerp(f, 42, w2); }
+    K.f = f; cam.yaw = Math.atan2(K.pos.x - K.look.x, K.pos.z - K.look.z); return K; }
+}
+export { DG, pick, TAU, easeOut, COL, P };

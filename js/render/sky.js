@@ -45,7 +45,7 @@ export class Sky {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); g.setDrawRange(0, 3); this.mesh = new T.Mesh(g, this.mSky); this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; eng.scene.add(this.mesh);
     this.ts = new T.WebGLRenderTarget(512, 512, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); G.uTerrShadow.value = this.ts.texture;
     this.mTS = mat({ vs: FSQ, depthTest: false, depthWrite: false, fs: `in vec2 vUv; void main(){ vec2 p=vUv*2048.-1024.; float h=hgt(p)+1.5; vec3 L=normalize(vec3(uSunDir.x,max(uSunDir.y,.02),uSunDir.z)); float s=1.,t=7.; vec2 dxz=L.xz; for(int i=0;i<56;i++){ vec2 q=p+dxz*t; if(abs(q.x)>1023.||abs(q.y)>1023.) break; float y=h+L.y*t; if(y>545.) break; s=min(s,.5+.5*(y-hgt(q))/(t*.045+1.)); if(s<=0.) break; t*=1.085; t+=2.; } s=sat(s); oC=vec4(s*s*(3.-2.*s)); }` });
-    this.sunR = new T.Vector3(); this.moonR = new T.Vector3(); this._ts = 0; this._tick = 0; eng.pre.push((r, cam, dt) => this.draw(r, cam, dt)); this.setCloudRes();
+    this.sunR = new T.Vector3(); this.moonR = new T.Vector3(); this._ts = 0; this._tick = 0; eng.pre.push(Object.assign((r, cam, dt) => this.draw(r, cam, dt), { sky: 1 })); this.setCloudRes();
   }
   setCloudRes() { const n = this.e.q.cloud; if (this.cr === n) return; this.cr = n; this.cl?.forEach((c) => c.dispose()); this.cl = [0, 1, 2].map(() => new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter })); this.tile = 0; this.nt = n / 128; this.need = true; }
   /** 時刻 (0〜24) から光を決める */
