@@ -1,11 +1,13 @@
 // セーブデータ (端末の localStorage。使えない環境ではその場かぎり)
 import { CHARS, STARTERS, lvCost, MAXLV } from './data.js';
+import { makeMon, makeMg, addXp, MMAX, cleanName } from './mons.js';
 import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, capOf, USE } from './items.js';
 const KEY = 'echoria.v1';
-const fresh = () => ({ v: 1, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0 }])), party: [...STARTERS], items: { shard: 0, note: 0, coin: 0 }, g: { p5: 0, p4: 0, lost: false, n: 0, pick: 'ciel', hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 } });
+const fresh = () => ({ v: 1, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0 }])), party: [...STARTERS], items: { shard: 0, note: 0, coin: 0 }, g: { p5: 0, p4: 0, lost: false, n: 0, pick: 'ciel', hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
+export const MAXMG = 120; // 持てるモンスター装備の数
 export const MAXG = 180; // 持てる装備の数
 export class Save {
-  constructor() { this.d = fresh(); this.had = false; try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; } } } catch { /* 読めないときは最初から */ } }
+  constructor() { this.d = fresh(); this.had = false; try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg }, mon: { ...f.mon, ...d.mon, col: { ...f.mon.col, ...d.mon?.col } } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; } } } catch { /* 読めないときは最初から */ } }
   write() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); return true; } catch { return false; } }
   reset() { const o = this.d.opt; this.d = fresh(); this.d.opt = o; this.write(); }
   char(id) { return this.d.chars[id] || { lv: 1, con: 0 }; } has(id) { return !!this.d.chars[id]; }
@@ -28,6 +30,26 @@ export class Save {
   /** 分解。着けている物と鍵を付けた物は残す */
   scrap(l) { let n = 0, k = 0; const S = new Set(l.filter((e) => !e.k && !this.owner(e.u)).map((e) => e.u)); this.d.gear = this.d.gear.filter((e) => { if (!S.has(e.u)) return true; n += eqOre(e); k++; return false; }); if (n) this.add({ ore: n }); return { n: k, ore: n }; }
   forge(e, n = 1) { let k = 0; while (k < n && e.e < MAXE) { const q = eqCost(e); if (!this.can(q)) break; this.add({ ore: -q.ore, coin: -q.coin }); e.e++; k++; } if (k) this.write(); return k; }
+  // --- モンスター ---
+  mons(id) { return (this.d.mon.list[id] ||= []); }
+  /** u のモンスターと、連れている人 */
+  mon(u) { const L = this.d.mon.list; for (const id in L) { const m = L[id].find((q) => q.u === u); if (m) return { m, id, i: L[id].indexOf(m) }; } return null; }
+  newMon(k, lv) { return makeMon(k, lv, this.d.mon.uid++); }
+  /** 迎える。いっぱいなら false */
+  addMon(id, m) { const l = this.mons(id); if (l.length >= MMAX) return false; l.push(m); this.d.mon.got++; this.d.mon.seen[m.k] = 1; if (l.length === 1) this.d.mon.act[id] = 0; return true; }
+  /** 手放す。着けていた装備は持ち物へもどる */
+  freeMon(u) { const o = this.mon(u); if (!o) return; const l = this.mons(o.id), D = this.d.mon; l.splice(o.i, 1); if (D.act[o.id] >= l.length) D.act[o.id] = Math.max(0, l.length - 1); else if (D.act[o.id] > o.i) D.act[o.id]--; }
+  /** ほかの人へ預ける。いっぱいなら、相手の u2 と入れ替える */
+  handMon(u, to, u2) { const o = this.mon(u); if (!o || o.id === to) return false; const a = this.mons(o.id), b = this.mons(to); if (u2) { const j = b.findIndex((m) => m.u === u2); if (j < 0) return false; [a[o.i], b[j]] = [b[j], a[o.i]]; return true; } if (b.length >= MMAX) return false; const D = this.d.mon, keep = a[D.act[o.id] || 0]; b.push(a.splice(o.i, 1)[0]); D.act[o.id] = Math.max(0, a.indexOf(keep)); return true; }
+  nameMon(u, n) { const o = this.mon(u); n = cleanName(n); if (!o || !n) return false; o.m.nm = n; return true; }
+  mg(u) { return u ? this.d.mon.gear.find((e) => e.u === u) || null : null; }
+  mgWorn(m) { return (m.eq || []).map((u) => this.mg(u)); }
+  mgOwner(u) { const L = this.d.mon.list; for (const id in L) for (const m of L[id]) if (m.eq.includes(u)) return m; return null; }
+  newMg(f, r, o) { const D = this.d.mon, e = makeMg(f, r, D.uid++, o); if (r <= D.auto || D.gear.length >= MAXMG) { e.ore = eqOre(e); this.add({ ore: e.ore }); return e; } e.nw = 1; D.gear.push(e); return e; }
+  wearMg(m, s, e) { const old = m.eq[s]; if (e) { if (e.s !== s + 10) return false; const o = this.mgOwner(e.u); if (o === m) return false; if (o) o.eq[s] = old; e.nw = 0; } m.eq[s] = e ? e.u : 0; return true; }
+  scrapMg(l) { let n = 0, k = 0; const S = new Set(l.filter((e) => !e.k && !this.mgOwner(e.u)).map((e) => e.u)), D = this.d.mon; D.gear = D.gear.filter((e) => { if (!S.has(e.u)) return true; n += eqOre(e); k++; return false; }); if (n) this.add({ ore: n }); return { n: k, ore: n }; }
+  /** 経験値。戻り値 { up, sk } */
+  monXp(m, n) { return addXp(m, n); }
   add(o) { for (const k in o) { this.d.items[k] = Math.max(0, (this.d.items[k] || 0) + o[k]); if (USE.includes(k)) this.d.items[k] = Math.min(capOf(k), this.d.items[k]); } }
   can(o) { return Object.keys(o).every((k) => (this.d.items[k] || 0) >= o[k]); }
   levelUp(id, n = 1) { let k = 0; const c = this.d.chars[id]; while (k < n && c && c.lv < MAXLV) { const q = lvCost(c.lv); if (!this.can(q)) break; this.add({ note: -q.note, coin: -q.coin }); c.lv++; k++; } if (k) this.write(); return k; }
