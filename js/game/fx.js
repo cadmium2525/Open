@@ -4,7 +4,7 @@ import { G, mat, ADD } from '../render/engine.js';
 import { rand, clamp, TAU } from '../core/util.js';
 import { GLYPH } from '../world/props.js';
 const V3 = T.Vector3; const PM = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, blendEquation: T.AddEquation, blendEquationAlpha: T.AddEquation };
-export const P = { glow: 0, spark: 1, smoke: 2, petal: 3, shard: 4, note: 5, ring: 6, star: 7, flame: 8, drop: 9 };
+export const P = { glow: 0, spark: 1, smoke: 2, petal: 3, shard: 4, note: 5, ring: 6, star: 7, flame: 8, drop: 9, orb: 10 };
 export const COL = { fire: [1, 0.36, 0.09], water: [0.16, 0.52, 1], wind: [0.25, 1, 0.66], thunder: [0.66, 0.34, 1], ice: [0.5, 0.88, 1], light: [1, 0.82, 0.4], phys: [1, 0.92, 0.8], dark: [0.6, 0.14, 1], heal: [0.35, 1, 0.6], white: [1, 1, 1] };
 const SPR = `vec4 spr(int ty,vec2 p,vec3 c,float k,float rn){ float r=length(p); float a=0.; vec3 o=c;
  if(ty==0){ a=exp(-r*r*5.5)-.004; o=mix(c,vec3(1.),exp(-r*r*26.)*.85); return vec4(o*max(a,0.)*1.5,0.); }
@@ -16,6 +16,7 @@ const SPR = `vec4 spr(int ty,vec2 p,vec3 c,float k,float rn){ float r=length(p);
  if(ty==6){ a=smoothstep(.12,.0,abs(r-.84)); return vec4(c*a*1.8,0.); }
  if(ty==7){ vec2 q=abs(p); float s=exp(-min(q.x,q.y)*22.)*smoothstep(1.,.0,max(q.x,q.y)); float s2=exp(-r*r*18.); return vec4(mix(c,vec3(1.),.6)*(s*1.5+s2*2.),0.); }
  if(ty==8){ float n=texture(uNoise,p*.3+vec2(rn,rn-uTime*.7)).r; float d=r*(1.+.45*p.y)+n*.7-.35; a=smoothstep(.75,.1,d); o=mix(c,vec3(1.,.70,.28),smoothstep(.40,.0,d)); return vec4(o*a*1.35,a*.12); }
+ if(ty==10){ float an=atan(p.y,p.x)*.31831; float n=texture(uNoise,vec2(an+uTime*.3+rn,r*.55-uTime*.8)).r,n2=texture(uNoise,vec2(an-uTime*.45,r*.5+uTime*.4+rn)).g; float R=.50+.035*(n-.5); float body=smoothstep(R,R-.05,r),core=exp(-r*r*46.)*1.25; float sw=smoothstep(.42,.78,n2),rim=smoothstep(.10,.0,abs(r-R+.05)); vec3 b=c*(.22+.35*sw+.55*r*r/(R*R)); o=(b+mix(c,vec3(1.),.45)*(rim*.95+sw*.18)+vec3(1.)*core*1.5+vec3(1.)*exp(-dot(p-vec2(-.17,.19),p-vec2(-.17,.19))*190.)*.7)*body; float h=max(exp(-r*r*3.6)-.027,0.)*(1.-body); return vec4(o+c*h*(.42+.45*smoothstep(.5,.8,n)),body*.92); }
  a=smoothstep(.5,.42,length(p*vec2(1.5,.55))); return vec4(mix(c,vec3(1.),.4)*a,a*.35); }`;
 export class FX {
   constructor(eng, world) {
