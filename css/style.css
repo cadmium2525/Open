@@ -82,3 +82,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 @media (orientation:portrait){.ban b{font-size:1.7rem;letter-spacing:.2em;margin-right:-.2em}.ban span{font-size:.76rem;letter-spacing:.14em}.ban:after{width:12rem}.toast{white-space:normal;width:max-content;max-width:86vw;text-wrap:balance;text-align:center}}
 .dlg p,.dlg .tx{text-wrap:balance}
 @media (orientation:portrait){#hud .boss{top:calc(8.3rem + var(--st));width:auto;left:calc(1rem + var(--sl));right:calc(1rem + var(--sr));transform:none}#hud:has(.boss:not([hidden])) .pt{top:calc(12.2rem + var(--st))}#hud .toast,.toast{top:37%}}
+
+/* 装備の★・加護の色 */
+.gti s{position:absolute;left:0;right:0;bottom:.1rem;text-align:center;text-decoration:none;font:700 .42rem/1 var(--gothic);letter-spacing:-.02em;color:#ffe9a8;text-shadow:0 0 2px #000,0 0 3px #000}.gti>.ic{margin-top:-.28rem}.gti.r0>.ic,.gti.bl>.ic{margin-top:0}.gti b{bottom:.5rem}.gti u:not(.nw){bottom:auto;top:.16rem}
+.gti.bl{border-color:var(--bc);color:var(--bc);background:radial-gradient(circle,color-mix(in srgb,var(--bc) 30%,#141d45),#10183a)}
+.bls button{border-color:color-mix(in srgb,var(--bc) 65%,transparent);background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--bc) 34%,#1a2454),#121b42 75%)}
+.bls button .em{display:grid;place-items:center;width:4.1rem;height:4.1rem;min-height:0;border-radius:50%;color:var(--bc);border:1.5px solid var(--bc);box-shadow:0 0 0 .22rem rgba(10,14,36,.6),0 0 0 .28rem color-mix(in srgb,var(--bc) 45%,transparent),0 0 1.4rem color-mix(in srgb,var(--bc) 40%,transparent);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--bc) 32%,#10183a),#0c1230);margin:.1rem 0 .3rem}.bls button .em .ic{width:2.3rem;height:2.3rem;filter:drop-shadow(0 0 .4rem var(--bc))}
+@media (orientation:portrait){.bls button .em{grid-row:1/4;grid-column:1;width:3.3rem;height:3.3rem;margin:0}.bls button .em .ic{width:1.8rem;height:1.8rem}}

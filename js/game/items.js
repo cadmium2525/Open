@@ -24,7 +24,7 @@ const PRE = ['苔むした', '琥珀の', '水鏡の', '氷晶の', '紅蓮の',
 const NOUN = { sword: ['鉄剣', '長剣', '奏剣', '宝剣', '聖剣'], claymore: ['大鉈', '大剣', '轟剣', '断罪剣', '神断ち'], spear: ['木槍', '長槍', '旋律槍', '戦乙女の槍', '天穿ち'], bow: ['短弓', '長弓', '響弓', '疾風弓', '星落とし'], catalyst: ['譜面', '魔導書', '共鳴球', '賢者の書', '創世の譜'], 1: ['旅装', '革鎧', '奏者の衣', '騎士の鎧', '神衣'], 2: ['銅の指輪', '銀の指輪', '金の指輪', '宝玉の指輪', '王の指輪'], 3: ['木札', '鈴飾り', '護符', '聖印', '天使の羽'] };
 export const WT = Object.keys(WEAPON_N);
 export const eqName = (e) => PRE[Math.min(9, Math.floor((e.l - 1) / 10))] + NOUN[e.s ? e.s : e.w][e.r - 1];
-export const eqIcon = (e) => (e.s ? SLOTS[e.s].ic : e.w);
+export const eqIcon = (e) => (e.s ? ['', 'a', 'r', 'c'][e.s] + e.r : e.w);
 /** セーブを小さくするため、値は 4 桁に丸める */
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 const RM = [0, 0.72, 0.86, 1, 1.18, 1.4], LK = (l) => 0.6 + l * 0.0075;
@@ -69,10 +69,10 @@ const CAP = { heal1: 9, heal2: 4, bell: 2 }; export const capOf = (k) => CAP[k] 
 export const rollItem = (f, rnd = Math.random) => { const t = rnd(); return t < 0.4 ? 'heal1' : t < 0.5 + Math.min(0.1, f * 0.001) ? 'heal2' : t < 0.66 ? 'bomb' : t < 0.75 ? 'chart' : t < 0.83 ? 'tatk' : t < 0.91 ? 'tdef' : t < 0.97 ? 'drop' : 'bell'; };
 // ---- 加護 (1 回の挑戦のあいだ続く) ----
 export const BLESS = {
-  atk: { n: '力強き拍', d: '攻撃力 +12%', ic: 'sword', x: { atkp: 0.12 } }, hp: { n: '深き息吹', d: '体力 +14%', ic: 'heart', x: { hpp: 0.14 } }, crit: { n: '鋭き音色', d: '会心率 +6%', ic: 'crit', x: { cr: 0.06 } }, cd: { n: '烈しき強音', d: '会心ダメージ +20%', ic: 'crit', x: { cd: 0.2 } },
-  el: { n: '元素の和音', d: '元素ダメージ +15%', ic: 'gacha', x: { eld: 0.15 } }, na: { n: '軽やかな連打', d: '通常攻撃 +18%', ic: 'swords', x: { nad: 0.18 } }, sk: { n: '技巧の独奏', d: '技の威力 +18%', ic: 'ray', x: { skd: 0.18 } }, en: { n: '満ちる余韻', d: 'エネルギー回復 +25%', ic: 'dropx', x: { en: 0.25 } },
-  cdr: { n: '急速な旋律', d: '待ち時間 -10%', ic: 'clock', x: { cdr: 0.1 } }, def: { n: '堅き休符', d: '受けるダメージ -8%', ic: 'shield', guard: 0.08 }, regen: { n: '癒しの前奏', d: '階段を下りるたび、体力が 15% 回復', ic: 'heart', step: 0.15 }, drain: { n: '命の収穫', d: '敵をたおすと体力が 2% 回復', ic: 'heart', kill: 0.02 },
-  rich: { n: '黄金の調べ', d: '手に入るリラ +35%', ic: 'coin', coin: 0.35 }, luck: { n: '幸運の鈴音', d: '良い装備が出やすくなる', ic: 'star', luck: 0.35 }, react: { n: '共鳴増幅', d: '元素反応のダメージ +30%', ic: 'gacha', react: 0.3 }, wind: { n: '風のステップ', d: 'スタミナの減り -25%', ic: 'wind', sta: 0.25 },
+  atk: { n: '力強き拍', d: '攻撃力 +12%', ic: 'sword', x: { atkp: 0.12 } }, hp: { t: 'd', n: '深き息吹', d: '体力 +14%', ic: 'heart', x: { hpp: 0.14 } }, crit: { n: '鋭き音色', d: '会心率 +6%', ic: 'crit', x: { cr: 0.06 } }, cd: { n: '烈しき強音', d: '会心ダメージ +20%', ic: 'crit', x: { cd: 0.2 } },
+  el: { t: 'e', n: '元素の和音', d: '元素ダメージ +15%', ic: 'gacha', x: { eld: 0.15 } }, na: { n: '軽やかな連打', d: '通常攻撃 +18%', ic: 'swords', x: { nad: 0.18 } }, sk: { t: 'e', n: '技巧の独奏', d: '技の威力 +18%', ic: 'ray', x: { skd: 0.18 } }, en: { t: 'e', n: '満ちる余韻', d: 'エネルギー回復 +25%', ic: 'dropx', x: { en: 0.25 } },
+  cdr: { t: 'e', n: '急速な旋律', d: '待ち時間 -10%', ic: 'clock', x: { cdr: 0.1 } }, def: { t: 'd', n: '堅き休符', d: '受けるダメージ -8%', ic: 'shield', guard: 0.08 }, regen: { t: 'd', n: '癒しの前奏', d: '階段を下りるたび、体力が 15% 回復', ic: 'heart', step: 0.15 }, drain: { t: 'd', n: '命の収穫', d: '敵をたおすと体力が 2% 回復', ic: 'heart', kill: 0.02 },
+  rich: { t: 'u', n: '黄金の調べ', d: '手に入るリラ +35%', ic: 'coin', coin: 0.35 }, luck: { t: 'u', n: '幸運の鈴音', d: '良い装備が出やすくなる', ic: 'star', luck: 0.35 }, react: { t: 'e', n: '共鳴増幅', d: '元素反応のダメージ +30%', ic: 'gacha', react: 0.3 }, wind: { t: 'u', n: '風のステップ', d: 'スタミナの減り -25%', ic: 'wind', sta: 0.25 },
 };
 export const BMAX = 5;
 /** 加護 { atk: 2, ... } → 上乗せの割合にまとめる */
