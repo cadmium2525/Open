@@ -16,7 +16,8 @@ float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); re
 vec2 hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // カメラと操作キャラのあいだに入った物を網目状に透かす
-bool occl(vec3 p,vec2 fc){ vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c); if(L>13.) return false; c/=L; vec3 f=p-uCam; float a=dot(f,c); if(a<0.||a>L-.75) return false; return ign(fc)<.94*smoothstep(1.15,.5,length(f-c*a)); }
+float occA(vec3 p){ vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c); if(L>13.) return 0.; c/=L; vec3 f=p-uCam; float a=dot(f,c); if(a<0.||a>L-.75) return 0.; return smoothstep(.86,.50,length(f-c*a)); }
+bool occl(vec3 p,vec2 fc){ float a=occA(p); return a>0.&&ign(fc)<a*1.02; }
 float hgt(vec2 xz){ vec2 t=(xz+1024.)*.5-.5; ivec2 i=ivec2(floor(t)); vec2 f=t-vec2(i); ivec2 m=ivec2(1023);
   float a=texelFetch(uHeight,clamp(i,ivec2(0),m),0).r,b=texelFetch(uHeight,clamp(i+ivec2(1,0),ivec2(0),m),0).r,c=texelFetch(uHeight,clamp(i+ivec2(0,1),ivec2(0),m),0).r,d=texelFetch(uHeight,clamp(i+ivec2(1,1),ivec2(0),m),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
