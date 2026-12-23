@@ -15,15 +15,15 @@ export const THEMES = [
 /** 10 階ごとの主。hp は「その階のふつうの敵の何倍か」 */
 export const LORDS = [
   { n: '苔の大王 モスロード', t: '前庭を呑みこんだ王', foe: ['slime_wind', 3.0], hp: 13, atk: 1.0, spd: 1.15, minions: ['slime_water', 2], say: 'ぷるる…… ゴゴゴゴ……', sp: ['rain', 'ring'], say2: 'ぷるるる！ ゴゴゴッ！！' },
-  { n: '琥珀の巨兵 アンブロス', t: '坑道を守りつづける石の番人', foe: ['golem_fire', 1.75], hp: 3.4, atk: 0.95, spd: 1.15, minions: ['bat_fire', 2], say: '……侵入者…… 排除……', sp: ['cross', 'ring'], say2: '……出力…… 全開……' },
-  { n: '水鏡の騎士 レヴェリエ', t: '映った姿と戦いつづける騎士', foe: ['knight_water', 1.45], hp: 6.2, atk: 1.0, spd: 1.15, minions: ['wisp_water', 2], say: 'お前も、水面に沈むがいい。', sp: ['fan', 'ring', 'cross'], say2: '水鏡よ、砕けて刃となれ。' },
-  { n: '氷晶の司祭 グラシエル', t: '終わらない冬を祈る者', foe: ['wisp_ice', 2.6], hp: 14, atk: 1.0, spd: 1.2, minions: ['slime_ice', 3], say: '静かに…… 凍りなさい……', sp: ['rain', 'home', 'ring'], say2: '吹雪よ…… すべてを閉ざせ……' },
+  { n: '琥珀の巨兵 アンブロス', t: '坑道を守りつづける石の番人', foe: ['golem_fire', 1.75], mdl: 'ambros', hp: 3.4, atk: 0.95, spd: 1.15, minions: ['bat_fire', 2], say: '……侵入者…… 排除……', sp: ['cross', 'ring'], say2: '……出力…… 全開……' },
+  { n: '水鏡の騎士 レヴェリエ', t: '映った姿と戦いつづける騎士', foe: ['knight_water', 1.45], mdl: 'reverie', hp: 6.2, atk: 1.0, spd: 1.15, minions: ['wisp_water', 2], say: 'お前も、水面に沈むがいい。', sp: ['fan', 'ring', 'cross'], say2: '水鏡よ、砕けて刃となれ。' },
+  { n: '氷晶の司祭 グラシエル', t: '終わらない冬を祈る者', foe: ['wisp_ice', 2.6], mdl: 'glaciel', hp: 14, atk: 1.0, spd: 1.2, minions: ['slime_ice', 3], say: '静かに…… 凍りなさい……', sp: ['rain', 'home', 'ring'], say2: '吹雪よ…… すべてを閉ざせ……' },
   { n: '紅蓮の写し身 ノクターン', t: '炉の火に落ちた、沈黙の影', foe: ['boss', 0.85, [1.0, 0.3, 0.06]], hp: 1.0, atk: 0.8, spd: 1.05, minions: ['slime_fire', 2], say: '音を…… 燃やせ……', sp: ['fan', 'rain'], say2: '燃えろ…… 燃えろ……！' },
-  { n: '双雷の機兵 ギア＆ボルト', t: '止まることを忘れた二つの機関', foe: ['golem_thunder', 1.45], pair: 1, hp: 2.6, atk: 0.9, spd: 1.25, minions: null, say: '出力…… 最大……', sp: ['cross', 'home'], say2: '警告…… 限界突破……' },
-  { n: '花葬の剣聖 サクヤ', t: '散る花の数だけ剣を振るう', foe: ['knight_wind', 1.35], hp: 6.8, atk: 1.05, spd: 1.4, minions: ['knight_wind', 1], say: 'ひとひらの間に、終わらせましょう。', sp: ['fan', 'cross', 'rain'], say2: '花吹雪に、紛れなさい。' },
-  { n: '貪欲な宝物庫 グリモワ', t: '書庫の知識をすべて飲みこんだ箱', foe: ['mimic_light', 2.4], hp: 8.5, atk: 1.05, spd: 1.2, minions: ['wisp_light', 2], say: '知恵ヲ…… ヨコセ……', sp: ['home', 'rain', 'ring'], say2: 'マダ…… 足リナイ……！' },
-  { n: '天宮の守護者 アルバ', t: '空へつづく扉の、最後の番人', foe: ['knight_light', 1.7], hp: 8.5, atk: 1.05, spd: 1.3, minions: ['golem_light', 1], say: 'ここより先は、音のない場所。引き返しなさい。', sp: ['cross', 'home', 'fan', 'ring'], say2: 'その覚悟…… 光で量ろう。' },
-  { n: '終止符の王 フィーネ', t: 'すべての音の終わり', foe: ['boss', 1.12, [1.0, 0.12, 0.7]], hp: 1.6, atk: 1.0, spd: 1.25, minions: ['knight_thunder', 2], say: 'これで…… 最後の一音だ。', sp: ['home', 'cross', 'fan', 'rain'], say2: 'まだ歌うのか…… ならば、終わらせよう。' },
+  { n: '双雷の機兵 ギア＆ボルト', t: '止まることを忘れた二つの機関', foe: ['golem_thunder', 1.45], mdl: 'machine', pair: 1, hp: 2.6, atk: 0.9, spd: 1.25, minions: null, say: '出力…… 最大……', sp: ['cross', 'home'], say2: '警告…… 限界突破……' },
+  { n: '花葬の剣聖 サクヤ', t: '散る花の数だけ剣を振るう', foe: ['knight_wind', 1.35, [1.0, 0.36, 0.52]], mdl: 'sakuya', hp: 6.8, atk: 1.05, spd: 1.4, minions: ['knight_wind', 1], say: 'ひとひらの間に、終わらせましょう。', sp: ['fan', 'cross', 'rain'], say2: '花吹雪に、紛れなさい。' },
+  { n: '貪欲な宝物庫 グリモワ', t: '書庫の知識をすべて飲みこんだ箱', foe: ['mimic_light', 2.4], mdl: 'grimoire', hp: 8.5, atk: 1.05, spd: 1.2, minions: ['wisp_light', 2], say: '知恵ヲ…… ヨコセ……', sp: ['home', 'rain', 'ring'], say2: 'マダ…… 足リナイ……！' },
+  { n: '天宮の守護者 アルバ', t: '空へつづく扉の、最後の番人', foe: ['knight_light', 1.7], mdl: 'alba', hp: 8.5, atk: 1.05, spd: 1.3, minions: ['golem_light', 1], say: 'ここより先は、音のない場所。引き返しなさい。', sp: ['cross', 'home', 'fan', 'ring'], say2: 'その覚悟…… 光で量ろう。' },
+  { n: '終止符の王 フィーネ', t: 'すべての音の終わり', foe: ['boss', 1.12, [1.0, 0.12, 0.7]], mdl: 'fine', hp: 1.6, atk: 1.0, spd: 1.25, minions: ['knight_thunder', 2], say: 'これで…… 最後の一音だ。', sp: ['home', 'cross', 'fan', 'rain'], say2: 'まだ歌うのか…… ならば、終わらせよう。' },
 ];
 export const themeOf = (f) => Math.min(9, Math.floor((f - 1) / 10));
 /** 階の種類 */
