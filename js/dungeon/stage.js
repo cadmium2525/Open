@@ -118,7 +118,9 @@ export class Stage {
   h(x, z) { const s = this.solid(x, z); if (s === 1 || s === 3) return 40; return this.ground(x, z); }
   ground(x, z) { const c = this.cell(x, z); if (c === 200 || c === 201) { const s = c === 200 ? this.F.up : this.F.down; const t = (x - s.x) * s.dx + (z - s.z) * s.dz; const k = Math.max(0, Math.floor((t - 0.7) / 0.42) + 1) * 0.27; return c === 200 ? k : -k; } return 0; }
   ceil(x, z) { const c = this.cell(x, z); if (c < 0) return 40; if (c < 100) return ceilAt(this.F.rooms[c], x, z); if (c >= 200) return c === 200 ? 4.6 + this.ground(x, z) : 4.4; return 4.7; }
-  collide(p, r) {
+  // コマ落ちしたときに速い突進が壁を抜けないよう、前の位置から細かく刻んで当てる
+  collide(p, r) { let hit = false; const lx = p._lx, lz = p._lz; if (lx !== undefined) { const dx = p.x - lx, dz = p.z - lz, d = Math.hypot(dx, dz); if (d > 0.3 && d < 4) { const n = Math.ceil(d / 0.25); p.x = lx; p.z = lz; for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; if (this.hit(p, r)) hit = true; } } else hit = this.hit(p, r); } else hit = this.hit(p, r); p._lx = p.x; p._lz = p.z; return hit; }
+  hit(p, r) {
     const F = this.F; let hit = false; const box = (x0, z0, x1, z1) => { const cx = clamp(p.x, x0, x1), cz = clamp(p.z, z0, z1); let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz); if (d >= r) return; hit = true; if (d > 1e-5) { p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r; } else { const a = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], k = a.indexOf(Math.min(...a)); if (k === 0) p.x = x0 - r; else if (k === 1) p.x = x1 + r; else if (k === 2) p.z = z0 - r; else p.z = z1 + r; } };
     for (let it = 0; it < 2; it++) { const a = Math.floor((p.x - F.ox) / C), b = Math.floor((p.z - F.oz) / C); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const x = a + i, z = b + j; if (x >= 0 && z >= 0 && x < F.W && z < F.D && F.id[z * F.W + x] >= 0) continue; const m = 0.34; box(F.ox + x * C - m, F.oz + z * C - m, F.ox + (x + 1) * C + m, F.oz + (z + 1) * C + m); }
       for (const q of this.jam) if (Math.abs(q[0] - p.x) < 4 && Math.abs(q[1] - p.z) < 4) box(q[0], q[1], q[2], q[3]); for (const q of this.bars.values()) if (q.on) box(...q.box); }
