@@ -90,6 +90,7 @@ export const SK = {
   e_none: { n: 'おたけび', d: '気合いを入れ、10秒のあいだ攻撃力と守りを高める。', ic: 'note', ty: 'buff', cd: 18, w: 0.45, dur: 10, atk: 0.2, red: 0.18 },
 };
 const LEARN = [1, 4, 8, 13, 19, 26, 34]; // 覚えるレベル
+export const LEARNLV = LEARN;
 export const ULV = 10; // 奥義を覚えるレベル
 /** その種類が覚える技 [レベル, 技の名前] */
 export const learnset = (k) => { const { kind, el } = split(k), c = { slime: 's', bat: 'b', wisp: 'w', knight: 'k', golem: 'g', mimic: 'm' }[kind]; const o = [1, 2, 3, 4, 5, 6].map((i) => c + i); o.splice(3, 0, 'e_' + (el || 'none')); return [...o.map((s, i) => [LEARN[i], s]), [ULV, c + '9']].sort((a, b) => a[0] - b[0]); };
@@ -155,8 +156,8 @@ export const RANKS = [
 const lerpT = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0]); return T.at(-1)[1]; };
 /** レートに見合う相手のレベル・腕前 (0〜1)・能力の倍率・装備の段階 */
 export const rateLv = (r) => Math.round(lerpT([[1000, 2], [1100, 5], [1220, 10], [1360, 16], [1520, 23], [1700, 31], [1900, 39], [2120, 47], [2400, 50]], r));
-export const rateAi = (r) => lerpT([[1000, 0.04], [1100, 0.14], [1220, 0.26], [1360, 0.38], [1520, 0.52], [1700, 0.66], [1900, 0.8], [2120, 0.92], [2400, 1]], r);
-export const rateMul = (r) => lerpT([[1000, 0.66], [1100, 0.76], [1220, 0.84], [1360, 0.91], [1520, 0.97], [1700, 1.02], [1900, 1.08], [2120, 1.15], [2500, 1.4]], r);
+export const rateAi = (r) => lerpT([[1000, 0.04], [1100, 0.13], [1220, 0.24], [1360, 0.35], [1520, 0.47], [1700, 0.58], [1900, 0.7], [2120, 0.78], [2400, 0.95]], r);
+export const rateMul = (r) => lerpT([[1000, 0.68], [1100, 0.77], [1220, 0.84], [1360, 0.9], [1520, 0.95], [1700, 0.98], [1900, 1.02], [2120, 1.04], [2500, 1.35]], r);
 export const rateGear = (r) => lerpT([[1000, 0], [1150, 0], [1220, 0.6], [1360, 1.4], [1520, 2.2], [1700, 3], [1900, 3.9], [2120, 4.7], [2300, 5]], r);
 /** 勝ち負けでのレートの動き */
 export function rateGain(m, ro, win) { const e = 1 / (1 + 10 ** ((ro - m.rt) / 400)), K = (m.w + m.l < 8 ? 74 : 52) * (win && m.st >= 2 ? 1.3 : 1); return win ? Math.max(8, Math.round(K * (1 - e))) : -Math.max(4, Math.round(K * e * 0.55)); }
