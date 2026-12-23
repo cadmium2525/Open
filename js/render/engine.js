@@ -61,7 +61,7 @@ export class Engine {
       void main(){ vec2 c=vUv-.5; float r2=dot(c,c); vec4 s=texture(t,vUv); vec3 col=s.rgb;
         if(uD.z>.001){ vec3 a=vec3(0); float w=0.; for(int i=0;i<8;i++){ float f=float(i)/8.; a+=texture(tH,vUv-c*f*uD.z*.22).rgb*(1.-f*.5); w+=1.-f*.5; } col=mix(col,a/w,sat(r2*5.*uD.z+uD.z*.25)); }
         if(uD.x>.001){ float coc=sat((abs(s.a-uD.y)/uD.y-.25)*uD.x)*step(uD.y*.6,s.a); vec3 a=vec3(0); float w=.001; for(int i=0;i<16;i++){ float f=sqrt((float(i)+.5)/16.),th=float(i)*2.39996; vec2 o=vec2(cos(th),sin(th))*f*.017*coc*vec2(px.x/px.y,1.); vec4 q=texture(tH,vUv+o); float k=sat((abs(q.a-uD.y)/uD.y-.2)*uD.x*2.); vec3 qc=q.rgb*(1.+max(max(q.r,q.g),q.b)*.4); a+=qc*k; w+=k*(1.+max(max(q.r,q.g),q.b)*.4); } col=mix(col,a/w,sat(coc*2.)); }
-        float ca=r2*.0035; vec2 sh=c*ca*6.; if(uL.w>.001){ col.r=mix(col.r,texture(t,vUv+sh).r,uL.w); col.b=mix(col.b,texture(t,vUv-sh).b,uL.w); }
+        float ca=r2*.0035; vec2 sh=c*ca*3.2; if(uL.w>.001){ col.r=mix(col.r,texture(t,vUv+sh).r,uL.w); col.b=mix(col.b,texture(t,vUv-sh).b,uL.w); }
         if(uAO>0.) col*=mix(1.,texture(tAO,vUv).r,uAO*smoothstep(3.5,.6,max(col.r,max(col.g,col.b))*uE)); col*=uE;
         col+=texture(tB,vUv).rgb*uBl; if(uRy>0.) col+=texture(tR,vUv).rgb*uRy; col*=uTint;
         col=max(col,0.); float lm=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(lm),col,uL.x); col=max(col,0.); col=vec3(gt(col.r),gt(col.g),gt(col.b)); col=sat(col); col=pow(col,vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),uL.y);

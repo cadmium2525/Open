@@ -9,7 +9,7 @@ import { prof, arcPts, ceilAt, buildVault, bakeVault } from './vault.js';
 const V3 = T.Vector3; const DW = 1.55, DS = 2.45, DR = 1.75, DT = 0.5; // 扉口: 半幅・アーチの始まる高さ・アーチの高さ・厚みの半分
 const LMR = 2, OCR = 4; // 灯りの地図と遮りの地図の細かさ (1m あたり)
 
-/** 面をためて 1 つの形にする。m: [層, 乱数, 陰り, 種類] 種類 0 石 / 1 光る窓 / 2 滝 / 3 溶岩 / 4 天井 (灯りは頂点ごと) / 5 結晶 / 6 床の紋章 / 7 淡い光の壁 / 8 葉 / 9 光源 / 10 雪 / 11 花びら / 12 ばら窓 / 13 旗 / 14 ろうそく */
+/** 面をためて 1 つの形にする。m: [層, 乱数, 陰り, 種類] 種類 0 石 / 1 光る窓 / 2 滝 / 3 溶岩 / 4 天井 (灯りは頂点ごと) / 5 結晶 / 6 床の紋章 / 7 淡い光の壁 / 8 葉 / 9 光源 / 10 雪 / 11 花びら / 12 ばら窓 / 13 旗 / 14 ろうそく / 15 泉の水面 */
 class GB { constructor(r) { this.r = r; this.p = []; this.n = []; this.u = []; this.m = []; this.i = []; this.k = 0; this.T = null; }
   at(x, z, nx, nz) { this.T = [x, z, nx, nz]; return this; } // 壁の座標 (u 横, y 高さ, d 手前) を使う
   W(u, y, d) { const t = this.T; return [t[0] + t[3] * u + t[2] * d, y, t[1] - t[2] * u + t[3] * d]; }
@@ -78,6 +78,9 @@ const FS = LIT + ROSE + `in vec3 vP,vN,vL; in vec2 vU; in vec4 vM; uniform sampl
   else if(K==5){ float f=pow(1.-nv,2.2); vec3 R=reflect(-V,N); vec3 ic=mix(uEmi,vec3(1.),.12); c=ic*(.16+.40*vU.y+.75*f+.18*sin(uTime*1.2+rn*20.))*uMx.z+li*ic*.35+sp*.8+ic*.5*pow(sat(dot(R,normalize(vec3(.3,.8,.2)))),14.); }
   else if(K==9){ c=mix(uLmp,vec3(1.),.18+.35*nv*nv)*(.95+1.5*nv*nv)*(1.+.06*sin(uTime*9.+rn*40.)); }
   else if(K==7){ float s=vU.y; c=mix(uFogC*.5,uEmi*1.1+.12,pow(1.-s,2.2))*1.1; }
+  else if(K==15){ // 癒しの泉: 底の敷石が揺れて見え、注ぐ水から輪が広がる
+   float r=length(vU); float w1=texture(uNoise,vP.xz*.16+uTime*.013).r,w2=texture(uNoise,vP.xz*.27-uTime*.019).g; float e=abs(r-.80); float rp=sin(r*24.-uTime*7.*sign(r-.80))*exp(-e*2.6); vec2 g=vec2(w1-.5,w2-.5)*.34+vU/max(r,.05)*rp*.09; vec3 n2=normalize(vec3(g.x,1.,g.y)); vec2 bu=(vP.xz-V.xz/max(V.y,.2)*.22)*.42+g*.16; vec4 bt=texture(uTA,vec3(bu,0.)); vec2 cq=vP.xz*2.1+g*1.5; float cs=1.; vec2 ci=cq; for(int m=0;m<3;m++){ float tt=uTime*.5*(1.-3.5/float(m+1)); ci=cq+vec2(cos(tt-ci.x)+sin(tt+ci.y),sin(tt-ci.y)+cos(tt+ci.x)); cs+=1./length(vec2(1.)/vec2(sin(ci.x+tt),cos(ci.y+tt))*.55); } cs=pow(sat(cs/4.6),4.); vec3 hc=vec3(.10,.85,.62);
+   vec3 bo=(uBase*bt.r*1.6+.03)*(li+hc*.35)*vec3(.35,.85,.74)+hc*(.05+.13*exp(-r*1.1)+cs*.42); vec3 R=reflect(-V,n2); vec3 rf=refl(vP,normalize(vec3(R.x,max(R.y,.04),R.z)),li*.30,.5); float fr=.03+.97*pow(1.-sat(dot(n2,V)),5.); c=mix(bo,rf,fr); float fo=smoothstep(.16,.02,e+(w2-.5)*.18)*.55+smoothstep(.10,.0,1.79-r+(w1-.5)*.1)*.18; c=mix(c,li*.7+hc*.45,sat(fo)); }
   // 上のほうは暗がりに溶けこませる
   if(K!=4&&K!=12) c*=mix(1.,.45,smoothstep(6.,13.,vP.y)*step(float(uTh),7.5));
   oC=vec4(max(fog(c,vP),0.),d); }`;
@@ -152,7 +155,7 @@ export class Stage {
         const d = deco.get(`${wx.toFixed(1)},${wz.toFixed(1)}`); this._wall(g, H, d, F.rooms[id]);
       }
     }
-    if (this.fg.i.length) { const geo = this.fg.build(); this.geos.push(geo); const m = mat({ ...BLEND, side: T.DoubleSide, u: this.u, vs: VS, fs: LIT + FALL }); this.mats.push(m); const q = new T.Mesh(geo, m); q.renderOrder = 920; q.frustumCulled = false; this.root.add(q); }
+    if (this.fg.i.length) this.water(this.fg);
     for (const k of ['up', 'down']) this._stairs(gb(k === 'up' ? 200 : 201), F[k], k === 'up');
     for (const [x, z, r, ys] of F.cols) this._column(gb(this.cell(x + 0.01, z + 0.01)), x, z, r, ys); for (const R of F.rooms) this._room(gb(R.i), R);
     for (const L of F.lights) this._fixture(gb(L.r), L); for (const p of F.props) this._prop(gb(p.r), p); for (const c of this.chands) this._chand(gb(c.r), c); for (const w of this.roses) this._rose(gb(w.R.i), w);
@@ -181,6 +184,10 @@ export class Stage {
     else if (f === 'window') win(1.0, 0.95, 2.55, 1);
     else if (f === 'crystal') { const n = 5 + (r() * 6 | 0), u0 = -1 + r() * 2, y0 = r() < 0.6 ? 0.1 : 1 + r() * 1.5; for (let i = 0; i < n; i++) g.shard(g.W(u0 + (r() - 0.5) * 1.3, y0 + r() * 0.9, -0.02), [g.T[2] * (0.5 + r()) + g.T[3] * (r() - 0.5) * 1.4, 0.2 + r() * 0.9, g.T[3] * (0.5 + r()) - g.T[2] * (r() - 0.5) * 1.4], 0.5 + r() * 1.2, 0.07 + r() * 0.12); }
   }
+  /** 落ちる水の面をまとめて 1 枚に */
+  water(g) { const geo = g.build(); this.geos.push(geo); if (!this.fm) this.mats.push((this.fm = mat({ ...BLEND, side: T.DoubleSide, u: this.u, vs: VS, fs: LIT + FALL }))); const q = new T.Mesh(geo, this.fm); q.renderOrder = 920; q.frustumCulled = false; this.root.add(q); return q; }
+  /** 噴水の皿からこぼれる水と、泉の水面 */
+  fountain(x, z, r0, y0, r1, y1, R) { const g = new GB(this.r), N = 9; for (let i = 0; i < N; i++) { const a = ((i + 0.5) / N) * TAU, h = (Math.PI / N) * (0.62 + this.r() * 0.3), v = this.r(); const P = [[r0 - 0.16, y0 + 0.012, -0.12], [r0, y0 + 0.005, -0.03], [r0 + 0.03, y0 - 0.05, 0.05]]; for (let k = 1; k <= 5; k++) { const d = (y0 - 0.05 - y1) * (k / 5) ** 1.7; P.push([r0 + 0.03 + (r1 - r0 - 0.03) * Math.sqrt(k / 5), y0 - 0.05 - d, Math.sqrt((2 * (d + 0.03)) / 9.8)]); } const S = 3; for (let k = 0; k < P.length - 1; k++) for (let s = 0; s < S; s++) { const u0 = -1 + (2 * s) / S, u1 = -1 + (2 * (s + 1)) / S, A = P[k], B = P[k + 1]; const W = (q, u) => [x + Math.sin(a + h * u) * q[0], q[1], z + Math.cos(a + h * u) * q[0]]; g.q(W(B, u0), W(B, u1), W(A, u1), W(A, u0), [[u0, B[2]], [u1, B[2]], [u1, A[2]], [u0, A[2]]], 0.22, { v, k: 2, ao: 1 }); } } this.water(g); const p = new GB(this.r); for (const [q, y] of [[R, y1], [r0 - 0.03, y0 - 0.004]]) for (let i = 0; i < 28; i++) { const a = (i / 28) * TAU, b = ((i + 1) / 28) * TAU; const C = (t) => [x + Math.sin(t) * q, y, z + Math.cos(t) * q], U = (t) => [Math.sin(t) * q, Math.cos(t) * q]; p.q([x, y, z], C(a), C(b), [x, y, z], [[0, 0], U(a), U(b), [0, 0]], 3, { k: 15, n: [0, 1, 0] }); } const geo = p.build(); this.geos.push(geo); return this.add(new T.Mesh(geo, this.mat)); }
   /** 壁の吐水口から水盤へ落ちる水 (k 2) と溶岩 (k 3)。落ちる面は uv.y に「落ちはじめてからの秒数」を入れ、模様を時間で動かすと自然に加速する */
   _cascade(g, w, k) { const W2 = w + 0.62, D0 = 1.12, top = 3.12, wy = 0.6, F = this.fg; g.b(-w - 0.34, w + 0.34, top - 0.3, top - 0.05, 0, 0.46, 3, {}); g.b(-w - 0.2, w + 0.2, top - 0.46, top - 0.3, 0, 0.3, 2, { s: 1.4 }); for (const q of [-1, 1]) g.b(q > 0 ? w : -w - 0.3, q > 0 ? w + 0.3 : -w, top - 0.05, top + 0.42, 0, 0.36, 3, {}); g.b(-w - 0.4, w + 0.4, top + 0.42, top + 0.62, 0, 0.44, 3, {}); g.f(-w, w, top - 0.05, top + 0.42, 0.02, 3, { ao: 0.05 }); g.f(-w - 0.15, w + 0.15, 0.62, top - 0.46, 0.012, 1, { ao: 0.42 });
     // 水盤
