@@ -70,6 +70,8 @@ export class Staff {
   hop(p, mv) { const R = this.on, F = this._f; if (!R || !F) return; const L = Math.hypot(F.T.x, F.T.z) || 1, tx = F.T.x / L, tz = F.T.z / L, n = Math.round(F.t), by = R.L === this && n > 0 && F.t > n - 0.2 && F.t < n + 0.14 && F.t < 5.2, s = Math.abs(mv.x) > 0.3 ? Math.sign(mv.x) * R.dir : by ? 1 : 0, f = s ? 6 : R.v * 0.8; p.gl.set(tx * R.dir * f - tz * s * 8.5, 0, tz * R.dir * f + tx * s * 8.5); p.vel.set(0, by && s > 0 ? 15 : 6.6, 0); p.yaw = Math.atan2(p.gl.x, p.gl.z); this.off(p, s ? 2.6 : 0.75); }
   /** 先にある、降りられる島 (通りすぎるつもりの島だけ) */
   ahead() { const R = this.on; if (!R || R.L !== this) return null; let o = null; for (const b of this.br) { const d = (b.js - R.s) * R.dir; if ((R.dir > 0 ? b.k === 'a' && b.i < 6 && this.open > b.i + 0.5 : b.k === 'g') && d > 0 && d < 95 && (!o || d < o.d)) o = { i: b.i, I: b.I, d }; } return o; }
+  /** 線も音符も、まとめて出す・かくす (王との戦いのあいだは、床の予告とまぎれないように) */
+  show(on) { for (const m of [this.m, this.nm, ...this.br.map((b) => b.m)]) m.visible = on; }
   off(p, cd = 1) { this.on = null; this.cd = cd; }
   update(dt) { this.u.uOp.value = this.open; const R = this.on; this.glow = damp(this.glow, R ? 1 : 0, 4, dt); if (R) this.u.uAt.value.x = R.s + (R.L.s0 || 0); this.u.uAt.value.y = this.glow; }
 }

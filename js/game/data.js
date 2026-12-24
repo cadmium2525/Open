@@ -43,7 +43,7 @@ export const artList = (id, c) => ARTS[id].map((st, i) => ({ open: c.lv >= ART_L
 export const artsOf = (id, c) => { const o = {}; ARTS[id].forEach((st, i) => { if (c.lv < ART_LV[i]) return; const p = c.art?.[i] || 0; for (const j of c.con > i ? [0, 1] : [p]) { const k = st[j][0]; o[k] = (o[k] || 0) + ART[k][0]; } }); return o; };
 /** star: レア度 / base: [HP, 攻撃, 防御] / sk・bu: 倍率 */
 /** 会話だけに出る者 */
-export const GUEST = { unison: { n: 'ユニゾン', t: 'ひとつ声の王', el: 'light' } };
+export const GUEST = { unison: { n: 'ユニゾン', t: 'ひとつ声の王', el: 'water' } };
 export const CHARS = {
   sora: { n: 'ソラ', t: '蒼穹の奏者', star: 4, el: 'wind', wp: 'sword', fem: false, base: [1120, 26, 62], look: { a: '#c9d8ea', b: '#e8c065', g: '#8dffa6', s: 1 }, cape: { col: '#234a8f', in: '#0e1f42', trim: '#ece2cb' }, pose: 'v_cool', voice: 0,
     sk: { n: '笛の小鳥', d: '横笛を吹き、風の小鳥を六羽はなつ。小鳥は敵を追いかけてつつく。', cd: 7, k: 2.4, kind: 'birds' }, bu: { n: '五線のうねり', d: '風でできた五線譜の大波を、正面へ続けざまに放つ。最後の一枚は敵を高く打ち上げる。', en: 60, k: 2.5, kind: 'waves', pose: 'buA' }, line: '風が呼んでる。行こう、音のある世界へ。', bio: '音を失った世界で、ただひとり風の歌を聴くことができる笛吹き。村に残された最後の楽譜を手に、眠った鐘の塔を鳴らしに行く。' },
