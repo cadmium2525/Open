@@ -33,7 +33,7 @@ export const MOOD = { i3: { h: 22.7 }, i4: { h: 16.9, w: 0.12 }, i5: { h: 16, w:
   /* 目を覚ましたあと */ i5_: { h: 17.5, w: 0.2, wind: 0.5 }, i6_: { h: 7.1, w: 0.08 } };
 /** 道の音叉。島の座標 [u, v] */
 const wp = (i, u, v) => ({ id: 's' + i, isle: 'i' + i, name: ISLES[i - 1].name, x: ISLES[i - 1].x + u, z: ISLES[i - 1].z + v, sky: 1 });
-export const SKYWP = [wp(1, 44, 23), wp(2, -49, -10), wp(3, -45, -7), wp(4, 3.4, 50), wp(5, 51, 10), wp(6, 0, 27)];
+export const SKYWP = [wp(1, 44, 23), wp(2, -49, -10), wp(3, -42, -9), wp(4, 3.4, 50), wp(5, 51, 10), wp(6, 0, 27)];
 /** 空のモンスターのすみか [島, u, v, Lv, [種類, 数]…] */
 const nest = (id, i, u, v, lv, ...mobs) => { const I = ISLES[i - 1], f = I.flat.find((q) => Math.hypot(q[0] - u, q[1] - v) < q[2]); return { id, isle: I.id, sky: 1, x: I.x + u, z: I.z + v, y: I.y + (f ? f[3] : 4), lv, mobs }; };
 export const SKYNESTS = [
@@ -77,11 +77,27 @@ export function under(I, k, a) {
   d *= 1 + sk * Math.cos(a - I.seed) * k; d += w * am * (n1 * 13 + Math.pow(Math.max(0, rg), 3) * 13 * (0.35 + q) + Math.pow(Math.max(0, r2), 3) * 4.2 - 3); return Math.max(0.4 * sm(0, 0.02, q), d);
 }
 /** らせんの五線の中心線。t: -1.5 歌の木 → 島 1 = 1 → … → 島 6 = 6 */
-export const ST0 = -1.5, ST1 = 5.86;
+export const ST0 = -1.5, ST1 = 5.66;
 export function staffAt(t, o = [0, 0, 0]) {
   const e = Math.max(0, t - 5), a = (-36 + (Math.min(5, t) - 1) * 72 + e * 110) * D, g = Math.max(0, 1 - t) / 2.5; let r = CEN.r + (62 - CEN.r) * sm(0.05, 1, e), y, x = CEN.x, z = CEN.z; if (t < 1) { r = CEN.r * (1 - 0.94 * sm(0.1, 1.02, g)); z += 26 * sm(0.35, 1, g); }
   if (t <= 1) y = ISLES[0].y + 3.5 - 128 * (g * 0.5 + sm(0, 1.35, g) * 0.72); else if (t <= 5) { const i = Math.min(3, Math.floor(t - 1)), f = t - 1 - i; y = ISLES[i].y + (ISLES[i + 1].y - ISLES[i].y) * (f * 0.5 + sm(0, 1, f) * 0.5) + 3.5; } else y = ISLES[4].y + 3.5 + (ISLES[5].y - ISLES[4].y) * (e * 0.45 + sm(0, 1, e) * 0.55);
   o[0] = x + Math.sin(a) * r; o[1] = y; o[2] = z + Math.cos(a) * r; return o;
+}
+/**
+ * 五線の枝。a: 帯から島へ降りる枝 [帯を離れる t, 降り口 u, v, 向き(度), ふちを越えるための盛り上がり] / g: 島の乗り場から帯へ昇る枝 [帯に合わさる t, 乗り場 u, v, 向き(度)]
+ * 向きは 0 = 南、90 = 東。帯は島のふちの外を通るので、かならずこの枝で乗り降りする
+ */
+export const DOCK = [
+  { a: [0.72, 34, -37, 5, 2.5], g: [1.22, 46, -26, 58] }, { a: [1.73, -48, -26, 25, 5], g: [2.2, -36, -43, 126] }, { a: [2.9, -48, -3.5, 92, 6.5], g: [3.28, -52, -19, 205] },
+  { a: [3.84, 0, 53, 180, 3], g: [4.21, -12, 53, 268] }, { a: [4.74, 56, 6, 270, 3], g: [5.17, 54, 20, 342] }, { a: [ST1, 0, 42, 180, 4] },
+];
+/** 枝の中心線 (raw: 点・tw: 0 立った五線 → 1 寝た帯・w: 幅)。top(u, v): 島の地面の高さ */
+export function dockLine(n, k, top, N = 90) {
+  const I = ISLES[n - 1], [t, u, v, deg, bu = 0] = DOCK[n - 1][k], q = staffAt(t), r = staffAt(t - 0.01), L = [], gy = I.y + top(u, v), E = [I.x + u, gy + (k === 'g' ? 1.75 : 0.25), I.z + v], up = k === 'g';
+  const T = [q[0] - r[0], q[1] - r[1], q[2] - r[2]], tl = Math.hypot(...T), d = Math.hypot(q[0] - E[0], q[2] - E[2]), H = [Math.sin(deg * D), Math.cos(deg * D)], m = d * 1.12, mt = T.map((x) => (x / tl) * m), my = up ? d * 0.34 : -d * 0.16;
+  const [A, B, MA, MB] = up ? [E, q, [H[0] * m, my, H[1] * m], mt] : [q, E, mt, [H[0] * m, my, H[1] * m]];
+  for (let i = 0; i <= N; i++) { const s = i / N, s2 = s * s, s3 = s2 * s, a = 2 * s3 - 3 * s2 + 1, b = s3 - 2 * s2 + s, c = 3 * s2 - 2 * s3, e = s3 - s2, p = [0, 1, 2].map((j) => A[j] * a + MA[j] * b + B[j] * c + MB[j] * e); p[1] += bu * 6.75 * s * s * (1 - s); L.push({ p, tw: up ? sm(0.06, 0.8, s) : 1, w: up ? 0.24 + 0.76 * sm(0.05, 0.9, s) : 1 - 0.55 * sm(0.35, 1, s) }); }
+  return L;
 }
 /** 湖から島 1 へ水が昇る所 */
 export const RISE = { x: -61, z: 257, r: 5, y0: 16, y1: 176 };

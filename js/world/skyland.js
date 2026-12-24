@@ -4,7 +4,7 @@ import { mat, BLEND, ADD } from '../render/engine.js';
 import { Kit, crv, note, KC, IV, BR, NV } from './kit.js';
 import { PAL, rock } from './foliage.js';
 import { gimmicks } from './skygim.js';
-import { ISLES, RISE, noise } from '../data/sky.js';
+import { ISLES, RISE, DOCK, noise } from '../data/sky.js';
 import { rng, clamp, damp, TAU } from '../core/util.js';
 const V3 = T.Vector3, V4 = T.Vector4, sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
@@ -53,7 +53,7 @@ export class Skyland {
     this.is = is; this.e = is.e; this.w = is.w; this.shm = this.w.props.shm; this.upd = []; this.lifts = []; this.bounce = []; this.S = {}; this.t = 0;
     const P = PAL.uPal.value, set = (v, a, b, bk) => { P[v * 2].set(...a); P[v * 2 + 1].set(...b); PAL.uBk.value[v].set(...bk); const I = ISLES[v - 1]; PAL.uGt.value[v].set(...I.ta).lerp(new V3(...I.tb), 0.5); };
     set(1, [0.03, 0.17, 0.11], [0.17, 0.46, 0.25], [0.46, 0.4, 0.34]); set(2, [0.52, 0.27, 0.40], [0.98, 0.76, 0.74], [0.62, 0.56, 0.52]); set(3, [0.02, 0.055, 0.17], [0.09, 0.3, 0.5], [0.2, 0.22, 0.36]); set(4, [0.32, 0.13, 0.02], [0.95, 0.66, 0.12], [0.42, 0.32, 0.24]); set(5, [0.05, 0.022, 0.03], [0.24, 0.07, 0.06], [0.17, 0.13, 0.14]); set(6, [0.6, 0.6, 0.62], [1.05, 1.04, 1.0], [0.82, 0.8, 0.78]);
-    for (const o of is.list) { const s = (this.S[o.I.id] = { o, F: o.F, I: o.I, awk: { value: 1 }, go: 1, ms: [], far: [], R: rng(o.I.seed * 7 + 1) }); s.y = (u, v) => o.F.top(o.I.x + u, o.I.z + v) - o.I.y; s.m = mat({ u: { ...o.F.u, uAlb: o.u.uAlb, uNrm: o.u.uNrm, uTone: o.u.uTone, uAwk: s.awk }, vs: VS, fs: FS, side: T.DoubleSide }); this['_' + o.I.id](s); this._bits(s); } gimmicks(this);
+    for (const o of is.list) { const s = (this.S[o.I.id] = { o, F: o.F, I: o.I, awk: { value: 1 }, go: 1, ms: [], far: [], R: rng(o.I.seed * 7 + 1) }); s.y = (u, v) => o.F.top(o.I.x + u, o.I.z + v) - o.I.y; s.m = mat({ u: { ...o.F.u, uAlb: o.u.uAlb, uNrm: o.u.uNrm, uTone: o.u.uTone, uAwk: s.awk }, vs: VS, fs: FS, side: T.DoubleSide }); this['_' + o.I.id](s); this._bits(s); this._gate(s); } gimmicks(this);
     this._rise();
   }
   /** 部品を 1 つの形にまとめて置く。o.far: 遠くからも見せる */
@@ -63,9 +63,18 @@ export class Skyland {
   scatter(s, L, ok = () => true) {
     const { I, F, R } = s, out = [], pl = (s.pl ||= []); for (const [t, n, a, b, gap] of L) for (let i = 0, k = 0; i < n && k < n * 60; k++) { const an = R() * TAU, r = Math.sqrt(R()) * I.R * 0.95, u = sin(an) * r, v = cos(an) * r, x = I.x + u, z = I.z + v; if (F.k(x, z) > 0.93 || F.mask(x, z, 1) > 0.06 || F.mask(x, z, 3) > 0.25 || F.water(x, z) > -1e8 || F.normal(x, z).y < (t % 10 > 5 ? 0.6 : 0.8)) continue; if (I.flat.some(([p, q, w]) => Math.hypot(u - p, v - q) < w * (t % 10 > 4 ? 0.62 : 0.85)) || !ok(u, v)) continue; if (I.path.some((P) => P.some((p, j) => j && seg(u, v, P[j - 1], p) < I.pw + (t % 10 < 5 ? 1.6 : 0.8)))) continue; const sc = a + (b - a) * R(); if (pl.some((q) => Math.hypot(q[0] - u, q[1] - v) < gap * sc + q[2])) continue; pl.push([u, v, gap * 0.4 * sc]); out.push([x, F.top(x, z), z, sc, R(), t]); i++; } (s.trees ||= []).push(...out);
   }
+  /** 五線の乗り場: 石の円い台に、真鍮のト音記号。ここから五線が、楽譜のように右へのびていく */
+  _gate(s) {
+    const i = ISLES.indexOf(s.I) + 1, q = this.is.staff.gate(i); if (!q) return; const { I } = s, K = new Kit(91), dx = sin(q.yaw), dz = cos(q.yaw), ry = Math.atan2(-dz, dx), c = I.rk.map((x) => clamp(x * 0.62, 0.3, 0.72)), hx = '#' + c.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+    K.paint(hx, 2).at(0, -0.9, 0).lathe([[0, 2.35], [0.85, 2.2], [0.98, 2.12], [1.0, 1.98], [1.14, 1.94], [1.2, 1.86], [1.2, 0.01]], 34, 0, 1); K.paint(BR, 4).at(0, 0.305, 0).lathe([[0, 1.72], [0.03, 1.7], [0.03, 1.56], [0, 1.54]], 40); K.paint(KC[ISLES.indexOf(I) % 6], 3).at(0, 0.312, 0).lathe([[0, 1.36], [0.012, 1.35], [0.012, 1.22], [0, 1.21]], 40).lathe([[0, 0.62], [0.012, 0.61], [0.012, 0.5], [0, 0.49]], 30);
+    // ト音記号: 線の太さが、筆で書いたように変わる
+    const G = 0.43, X = -1.28, Y = 1.36, cl = [[0.12, -0.5], [-0.5, -0.15], [-0.36, 0.58], [0.32, 0.84], [0.98, 0.36], [1.02, -0.5], [0.4, -1.06], [-0.5, -0.98], [-1.24, -0.3], [-1.22, 0.75], [-0.55, 1.85], [0.28, 2.85], [0.62, 3.9], [0.36, 4.75], [-0.04, 4.8], [-0.32, 3.95], [-0.1, 2.6], [0.16, 1.0], [0.46, -1.0], [0.6, -2.0], [0.32, -2.62], [-0.22, -2.6], [-0.42, -2.2]].map(([a, b]) => { const u = X + a * G; return [u * cos(ry), Y + b * G, -u * sin(ry)]; });
+    K.paint(BR, 4).at(0, 0, 0).tube(crv(cl, 120), (t) => 0.036 + 0.05 * Math.pow(Math.abs(sin(t * 8.2 + 0.5)), 1.5) * (t > 0.72 ? 0.35 : 1), 9); { const e = cl.at(-1); K.ball(e[0], e[1], e[2], 0.13); const f = [X * cos(ry), 0.3, -X * sin(ry)]; K.at(f[0], 0.28, f[2]).lathe([[0, 0.34], [0.1, 0.32], [0.16, 0.16], [0.3, 0.09]], 14); }
+    this.add(s, K, { x: q.x - I.x, y: q.y - I.y, z: q.z - I.z, far: 420 }); this.is.plats.push([q.x, q.z, 1.9, q.y + 0.3]);
+  }
   /** ふちに浮く小岩 */
   _bits(s) {
-    const { I, R } = s; if (s.trees) this.w.fol.addSky(I, s.trees); const src = [rock(3, 2), rock(8, 2)], n = I.id === 'i6' ? 9 : 6, L = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R() * 0.7, r = s.F.rim(a > PI ? a - TAU : a) + 4 + R() * 9, sc = 0.7 + R() * 2.1; L.push({ x: I.x + sin(a) * r, z: I.z + cos(a) * r, y: I.y - 3 - R() * 9, sc, p: R() * 9, k: R() < 0.5 ? 0 : 1 }); }
+    const { I, R } = s; if (s.trees) { /* 乗り場と降り口のまわりはあけておく */ const D = DOCK[ISLES.indexOf(I)], cl = [D.g && [D.g[1], D.g[2], 4.2], [D.a[1], D.a[2], 3]].filter(Boolean); s.trees = s.trees.filter((t) => cl.every(([u, v, r]) => Math.hypot(t[0] - I.x - u, t[2] - I.z - v) > r)); this.w.fol.addSky(I, s.trees); } const src = [rock(3, 2), rock(8, 2)], n = I.id === 'i6' ? 9 : 6, L = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R() * 0.7, r = s.F.rim(a > PI ? a - TAU : a) + 4 + R() * 9, sc = 0.7 + R() * 2.1; L.push({ x: I.x + sin(a) * r, z: I.z + cos(a) * r, y: I.y - 3 - R() * 9, sc, p: R() * 9, k: R() < 0.5 ? 0 : 1 }); }
     const K = new Kit(5); for (const l of L) { const g = src[l.k], P = g.attributes.position.array, N = g.attributes.normal.array, X = g.index.array, M = K.p.length / 3; const a = l.p, sn = sin(a), cs = cos(a), c = I.rk.map((q) => q * 0.4); for (let i = 0; i < P.length; i += 3) { const x = P[i] * l.sc, y = P[i + 1] * l.sc, z = P[i + 2] * l.sc; K.p.push(l.x - I.x + x * cs - z * sn, l.y - I.y + (y > 0 ? y * 0.8 : y * 1.7), l.z - I.z + x * sn + z * cs); K.n.push(N[i] * cs - N[i + 2] * sn, N[i + 1], N[i] * sn + N[i + 2] * cs); K.c.push(...c, 2); K.u.push(0, 0); } for (const x of X) K.i.push(M + x); }
     const m = this.add(s, K, { cast: false, far: 420 }); this.upd.push((dt, t) => { m.position.y = I.y + sin(t * 0.35 + I.seed) * 0.8; });
   }

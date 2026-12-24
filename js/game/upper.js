@@ -5,7 +5,7 @@ import { P, COL } from './fx.js';
 import { MOOD, SKYWP, SKYCH, RISE } from '../data/sky.js';
 import { IsleQ, ORDER } from './isle.js';
 import { clamp, damp, rand, smooth, TAU } from '../core/util.js';
-void ORDER; const sleep = (t) => new Promise((r) => setTimeout(r, t)); const v = (x, y, z) => new T.Vector3(x, y, z); const EL6 = ['water', 'wind', 'ice', 'thunder', 'fire', 'light'];
+const sleep = (t) => new Promise((r) => setTimeout(r, t)); const v = (x, y, z) => new T.Vector3(x, y, z); const EL6 = ['water', 'wind', 'ice', 'thunder', 'fire', 'light'];
 export class Upper {
   constructor(g) { this.g = g; this.base = null; this.k = 0; this.M = null; this.ph = 0; this.wt = 0; this.bT = 4; this.run = 0; this.dim = 0; this.q = new IsleQ(this); }
   get is() { return this.g.world.isles; }
@@ -22,14 +22,21 @@ export class Upper {
   /** 迷宮や芽吹きの場面へ移る前に、空をふつうに戻す。back() で島の空へ */
   away() { if (this.base === null) return; const S = this.g.sky; S.weather = S.storm = 0; S.setTime(this.base); S.need = true; this.base = null; this.k = this.dim = 0; this.M = null; G.uWind.value.z = this.wz; if (this.rm) this.rm.visible = false; }
   back() { if (this.is) { this.g.world.layerAt(this.g.player.pos); this.mood(0, true); } }
-  sync(now) { const D = this.g.save.d, L = this.is.land, A = this.d.a; let n = 0; for (const k in L.S) { const on = A[k] ? 1 : 0; L.S[k].go = on; if (now) L.S[k].awk.value = on; if (on) n++; } this.is.staff.open = n >= 5 ? 99 : 1.02 + n; for (const w of SKYWP) if (D.wps[w.id]) this.g.world.props.wps[w.id].on = 1; if (this.chs) { this.q.sync(); if (now) L.S.i1.fa.forEach((f, i) => (f.value = L.S.i1.go || L.S.i1.fg[i] ? 1 : 0)); } }
+  sync(now) { const D = this.g.save.d, L = this.is.land, A = this.d.a; let n = 0; for (const k in L.S) { const on = A[k] ? 1 : 0; L.S[k].go = on; if (now) L.S[k].awk.value = on; if (on) n++; } this.is.staff.open = this.is.staff.cap(n); for (const w of SKYWP) if (D.wps[w.id]) this.g.world.props.wps[w.id].on = 1; if (this.chs) { this.q.sync(); if (now) L.S.i1.fa.forEach((f, i) => (f.value = L.S.i1.go || L.S.i1.fg[i] ? 1 : 0)); } }
   /** いちばん近い、鳴らした道の音叉 (空の島では、高さもふくめて) */
   get wps() { return this.d.on ? SKYWP : []; }
   wpOf(id) { return SKYWP.find((w) => w.isle === id); }
   /** その島の宝箱 [開けた数, ぜんぶの数] */
   chests(id) { const L = SKYCH.filter((c) => !id || c.isle === id), D = this.g.save.d.chests; return [L.filter((c) => D[c.id]).length, L.length]; }
   /** 島の仕掛けのほかに、調べられるもの */
-  acts(l) { this.q.acts(l); }
+  acts(l) {
+    this.q.acts(l); const g = this.g, I = this.isle; if (!I || g.event) return; const S = this.is.staff, i = ORDER.indexOf(I.id) + 1, q = S.gate(i), p = g.player.pos; if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 2.9 || Math.abs(q.y - p.y) > 2.5) return; const N = this.is.list[i]?.I;
+    l.push(q.lit ? { id: 'gt', t: `${N.name}へ昇る`, ic: 'note', fn: () => this.board(i) } : { id: 'gl', t: '五線は、まだ眠っている', ic: 'lock', fn: () => g.ui.toast('この島の歌がもどると、ここから五線が光る') });
+  }
+  /** 乗り場から、五線に乗る */
+  board(i) { const g = this.g, p = g.player; if (p.mode !== 'ground' || !this.is.staff.board(p, i)) return; p.cur.a.an.stop(0.1); g.audio.tone(EL6[i - 1], { vol: 0.9 }); g.audio.se('g_start', { vol: 0.4 }); if (!this.d.hr) { this.d.hr = 1; g.ui.toast('左右で音符に触れる。横へ倒して跳ぶと、離れる'); } }
+  /** 帯の上でえらべること: 先の島で降りる */
+  rideActs() { const S = this.is.staff, R = S.on, o = S.ahead(); if (!o) return []; return [R.want === o.i ? { id: 'rn' + o.i, t: `${o.I.name}で降ります`, ic: 'check', fn: () => { R.want = 0; } } : { id: 'ry' + o.i, t: `${o.I.name}で降りる`, ic: 'note', fn: () => { R.want = o.i; this.g.audio.se('ui_ok'); } }]; }
   nest() { return !this.g.event; }
   /** 名前を出す場所 */
   spot() { const I = this.isle; return I && { id: I.id, name: I.name, sub: this.d.a[I.id] ? '歌のもどった島' : '眠れる空の島' }; }
