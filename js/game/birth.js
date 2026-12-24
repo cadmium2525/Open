@@ -7,9 +7,9 @@ import { PAD } from '../world/cradle.js';
 import { Kit, note, BR } from '../world/kit.js';
 import { split, colOf, spName } from './mons.js';
 import { preload } from '../zoo/body.js';
-import { isZoo } from '../zoo/data.js';
+import { isZoo, DEX } from '../zoo/data.js';
 import { LANDS } from '../data/world.js';
-import { rand, clamp, lerp, dampAngle, easeInOut, easeOut, TAU } from '../core/util.js';
+import { rand, clamp, lerp, damp, dampAngle, easeInOut, easeOut, TAU } from '../core/util.js';
 const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z), HERO = [[-0.7, 5.4], [-3.1, 3.3]], KID = 2.75;
 const lite = (c, k = 0.95) => { const q = k / Math.max(0.05, ...c); return c.map((x) => x * q); };
 /** その子らしい色: 体の色。くすんでいるときは、いちばんあざやかな色。f: はっきり違う色にしたい相手 */
@@ -47,7 +47,7 @@ export class Birth {
   // ---------------- 通しの流れ ----------------
   /** r: Save.fuse の戻り値 */
   async play(r) {
-    const g = this.g, p = g.player, W = g.world.niwa, C = this.C, L = g.eng.look, [a, b] = r.pa, m = r.m; if (this.X) return; g.busy = true; g.setControl(false); g.ui.acts([]); g.ui.show(false); document.querySelector('.toast')?.remove(); p.speed = 0; p.combatT = 0; p.inv = 600; const rd = preload([...new Set([a, b, m].map((q) => split(q.k).kind).filter(isZoo))]); g.audio.preload(PRE); g.audio.play('cradle', 0.9); await g.ui.white(true, 380);
+    const g = this.g, p = g.player, W = g.world.niwa, C = this.C, L = g.eng.look, [a, b] = r.pa, m = r.m; if (this.X) return; g.busy = true; g.setControl(false); g.ui.acts([]); g.ui.show(false); document.querySelector('.toast')?.remove(); p.speed = 0; p.combatT = 0; p.inv = 600; const rd = preload([...new Set([a, b, m].map((q) => split(q.k).kind).filter(isZoo))]); this.C.shade(DEX.indexOf(split(m.k).kind)).catch(() => {}); g.audio.preload(PRE); g.audio.play('cradle', 0.9); await g.ui.white(true, 380);
     const back = W.d > 24 ? { x: p.pos.x, z: p.pos.z, yaw: p.yaw, cy: g.cam.yaw } : null, X = (this.X = { r, t: 0, tw: [], cs: [], sd: [], gl: 0 }); if (back) { g.pals.unoffer?.(); g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); } g.pals.solo = true; this.hero(0); await rd.catch(() => {}); C.reset(); C.busy = true; const ca = hueOf(a), cb = hueOf(b, ca); C.col(ca, cb);
     const A = this.actor(a, -1), B = this.actor(b, 1), K = this.actor(m, 0); A.hu = ca; B.hu = cb; K.hu = hueOf(m); X.A = A; X.B = B; X.K = K; this.crowd(true); X.ui = g.ui.birthUi(() => this.skip()); g.cutGrass(6); g.sky.need = true; await g.gsleep(0.25);
     const port = () => g.eng.camera.aspect < 1, n = (q) => `<b style="--c:${hex(lite(q.hu, 0.9).map((x) => x * 0.75 + 0.2))}">${q.mon.nm}</b>`;
@@ -56,10 +56,10 @@ export class Birth {
     // 2. ひとりずつ、うたう
     this.hero(1); for (const [c, i] of [[A, 0], [B, 1]]) { const H = Math.max(0.75, c.mid * 2), D = (1.45 + H * 1.25) * (port() ? 1.5 : 1), y = PAD.y + H * 0.52 + (port() ? 0.05 : 0), x = c.s * PAD.x; c.wy = C.a - c.s * 0.55; c.yaw = c.wy; this.shot([{ t: 0, p: [x - c.s * D * 0.5, y + 0.25, PAD.z + D * 0.92], l: [x - c.s * 0.1, y, PAD.z], f: 34 }, { t: 1.8, p: [x - c.s * D * 0.38, y + 0.18, PAD.z + D * 0.84], l: [x - c.s * 0.1, y, PAD.z], f: 34 }]); L.dof = 0.35; L.focus = D; this.say(`${n(c)}の声`); await this.wait(0.35); this.sing(c, i * 3); await this.wait(1.35); }
     // 3. ふたつの声が流れこみ、まゆを編む。親の体は、少しずつ音になる
-    A.wy = C.a + 1.75; B.wy = C.a - 1.75; L.dof = 0; { const q = port(); this.shot(q ? [{ t: 0, p: [0, 2.2, 8.7], l: [0, 1.42, 0.2], f: 44 }, { t: 4.6, p: [0, 2.05, 7.9], l: [0, 1.5, 0.1], f: 42 }] : [{ t: 0, p: [0.9, 2.0, 6.5], l: [0, 1.5, 0.2], f: 42 }, { t: 4.6, p: [0.2, 1.9, 5.0], l: [0, 1.62, 0], f: 40 }]); }
+    A.wy = C.a + 1.75; B.wy = C.a - 1.75; L.dof = 0; { const q = port(); this.shot(q ? [{ t: 0, p: [0.5, 2.7, 11.4], l: [0, 1.5, 0.3], f: 46 }, { t: 4.6, p: [0, 2.35, 10.2], l: [0, 1.5, 0.2], f: 44 }] : [{ t: 0, p: [0.9, 2.0, 6.5], l: [0, 1.5, 0.2], f: 42 }, { t: 4.6, p: [0.2, 1.9, 5.0], l: [0, 1.62, 0], f: 40 }]); }
     this.say(''); await this.wait(0.15); this.sing(A, 0, 0.7); await this.wait(0.18); this.sing(B, 3, 0.7); await this.wait(0.3); C.r.visible = C.c.visible = true; C.K.set(0, 0, 0.3, 0); this.tw(1.25, (k) => { C.H.x = C.H.y = k * 1.02; }, (t) => t); await this.wait(0.75); this.se('fz_weave'); this.say('ふたつの声が、とけあっていく'); this.tw(3.3, (k) => { C.K.x = k; C.K.z = 0.3 + 0.25 * k; }, (t) => t); X.wv = 1; await this.wait(0.7); this.tw(2.2, (k) => { A.fade = B.fade = k; X.gone = k; }, (t) => t ** 1.4); await this.wait(0.8); X.sd = [A, B].map((c) => this.seed(c)); await this.wait(0.7); this.tw(1.1, (k) => { C.H.z = C.H.w = k * 1.1; }); await this.wait(1.1); C.r.visible = false; X.wv = 0;
     // 4. まゆの中で、鼓動がはじまる
-    this.say(''); { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0.75 * D, 2.05, 3.0 * D], l: [0, 1.83, -0.25], f: 36 }, { t: 3, p: [0.2 * D, 1.98, 2.35 * D], l: [0, 1.84, -0.25], f: 34 }]); L.dof = 0.3; L.focus = 3 * D; } await this.wait(0.45); for (let i = 0; i < 3; i++) { this.se('fz_beat', { vol: 0.75 + i * 0.12, rate: 1 + i * 0.05 }); this.beat(i); await this.wait([0.86, 0.74, 0.62][i]); }
+    this.say(''); { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0.75 * D, 2.05, 3.0 * D], l: [0, 1.83, -0.25], f: 36 }, { t: 3, p: [0.2 * D, 1.98, 2.35 * D], l: [0, 1.84, -0.25], f: 34 }]); L.dof = 0.3; L.focus = 3 * D; } await this.wait(0.45); for (let i = 0; i < 3; i++) { if (i === 1) this.say('だれかが、まゆの中で動いた'); this.se('fz_beat', { vol: 0.75 + i * 0.12, rate: 1 + i * 0.05 }); this.beat(i); await this.wait([0.86, 0.74, 0.62][i]); }
     // 5. 生まれる
     X.beat = 0; this.se('fz_birth'); g.audio.dip?.(); this.tw(0.4, (k) => { C.K.z = 0.8 + k * 0.9; }); await this.wait(0.4); if (!X.skip) { L.flash.set(1, 0.96, 0.82, 0.75); this.burst(K); } this.tw(0.95, (k) => { C.K.y = k; }, easeOut); this.tw(1.6, (k) => { C.K.z = 1.7 - 1.45 * k; }, easeOut); K.fade = 0; K.born = 1; K.vs = 0.1; K.up = 0.1; this.tw(0.7, (k) => { K.vs = 0.1 + 0.5 * (k + Math.sin(k * Math.PI) * 0.22); K.up = 0.1 + Math.sin(k * Math.PI) * 0.34; K.yaw = K.wy = C.a - (1 - k) * 4.4; }, easeOut);
     { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0, 2.05, 2.5 * D], l: [0, 1.86, -0.25], f: 36 }, { t: 1.2, p: [0, 2.12, 3.0 * D], l: [0, 1.74, -0.2], f: 36 }]); L.dof = 0; } await this.wait(0.75); this.cheer(); if (!X.skip) { K.joy = 1.4; K.voice(0.9, { rate: 1.16 }); } await this.wait(0.95);
@@ -100,7 +100,7 @@ export class Birth {
   update(dt) {
     const X = this.X, g = this.g, C = this.C, fx = g.fx; if (!X) return; X.t += dt; for (const t of [...X.tw]) { t.t += dt; const k = clamp(t.t / t.d); t.f(t.e(k)); if (k >= 1) X.tw.splice(X.tw.indexOf(t), 1); } if (X.w && (X.w.t -= dt) <= 0) { const w = X.w; X.w = null; w.r(); }
     // 鼓動: ふくらんで、光る
-    if (X.bt !== undefined) { X.bt = Math.max(0, X.bt - dt * 2.1); C.K.w = Math.sin(X.bt * Math.PI) * 2.4 * (X.bt > 0 ? 1 : 0); if (!C.K.y && X.gl) C.K.z = X.gl + Math.sin(X.bt * Math.PI) * 0.75; }
+    if (X.bt !== undefined) { X.bt = Math.max(0, X.bt - dt * 2.1); C.K.w = Math.sin(X.bt * Math.PI) * 2.4 * (X.bt > 0 ? 1 : 0); if (!C.K.y && X.gl) C.K.z = (X.gl + Math.sin(X.bt * Math.PI) * 0.75) * 1.25; if (X.gl) { const b = Math.sin(X.bt * Math.PI); X.sk = damp(X.sk || 0, C.K.y > 0 ? 0 : 0.6 + X.gl * 0.5, C.K.y > 0 ? 14 : 3.4, dt); C.shadow(X.sk * (0.66 + 0.34 * b), Math.sin(X.t * 9) * 0.07 * b, 0.74 + 0.07 * b); } }
     if (this.fadeOut) C.fd.value = Math.min(1, C.fd.value + dt / 1.2);
     for (const c of X.cs) {
       const J = c === X.K && X.leap; if (J) { J.t += dt; const u = clamp(J.t / J.d); c.pin = v(lerp(J.a.x, J.b.x, u), lerp(J.a.y, J.b.y, u) + 4 * 0.62 * u * (1 - u), lerp(J.a.z, J.b.z, u)); c.vs = lerp(0.6, 1, easeOut(u)); c.up = 0; if (u > 0.25 && Math.random() < dt * 40) fx.emit(P.star, c.pin.x, c.pin.y + 0.3, c.pin.z, rand(-0.5, 0.5), rand(-0.2, 0.4), rand(-0.5, 0.5), c.hu, 0.16, 0.7); }

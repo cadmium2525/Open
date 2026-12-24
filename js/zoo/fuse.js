@@ -6,17 +6,17 @@ import { ZSIZE } from './size.js';
 import { repal, toHsl, toLin } from './tint.js';
 const inf = (k) => ZOO[k] || OLD[k]; export const famOf = (k) => inf(String(k).split('_')[0])?.f;
 const F = { P: 'puru', K: 'kemono', H: 'hane', R: 'ryu', M: 'mizu', U: 'mushi', S: 'kusaki', G: 'rei', I: 'ishi', Y: 'yoroi', C: 'kara', T: 'hoshi' }, ord = Object.keys(F), code = Object.fromEntries(ord.map((c) => [F[c], c]));
-/** 族の組み合わせ (並びは ぷる 獣 羽 竜 水 虫 草木 霊 石 鎧 からくり 星)。同じ族どうしは、その族のまま */
+/** 族の組み合わせ (並びは ぷる 獣 羽 竜 水 虫 草木 霊 石 鎧 からくり 星)。ちがう族どうしからは、いつも親のどちらともちがう族が生まれる。どの族も 5〜6 とおり。同じ族どうしは、その族のまま */
 const TB = {
-  PK: 'H', PH: 'T', PR: 'M', PM: 'G', PU: 'S', PS: 'U', PG: 'P', PI: 'M', PY: 'C', PC: 'P', PT: 'P',
-  KH: 'R', KR: 'Y', KM: 'M', KU: 'S', KS: 'K', KG: 'G', KI: 'I', KY: 'K', KC: 'K', KT: 'K',
-  HR: 'R', HM: 'H', HU: 'H', HS: 'U', HG: 'H', HI: 'T', HY: 'R', HC: 'H', HT: 'H',
-  RM: 'R', RU: 'Y', RS: 'K', RG: 'G', RI: 'I', RY: 'R', RC: 'C', RT: 'T',
-  MU: 'P', MS: 'P', MG: 'M', MI: 'I', MY: 'M', MC: 'C', MT: 'M',
-  US: 'S', UG: 'U', UI: 'I', UY: 'Y', UC: 'C', UT: 'U',
-  SG: 'G', SI: 'S', SY: 'S', SC: 'U', ST: 'S',
-  GI: 'Y', GY: 'Y', GC: 'C', GT: 'G',
-  IY: 'Y', IC: 'C', IT: 'T', YC: 'I', YT: 'T', CT: 'T',
+  PK: 'H', PH: 'G', PR: 'M', PM: 'T', PU: 'S', PS: 'U', PG: 'M', PI: 'M', PY: 'C', PC: 'I', PT: 'M',
+  KH: 'R', KR: 'Y', KM: 'R', KU: 'S', KS: 'U', KG: 'T', KI: 'Y', KY: 'R', KC: 'I', KT: 'H',
+  HR: 'Y', HM: 'P', HU: 'S', HS: 'U', HG: 'U', HI: 'T', HY: 'K', HC: 'U', HT: 'K',
+  RM: 'H', RU: 'C', RS: 'K', RG: 'T', RI: 'S', RY: 'I', RC: 'K', RT: 'H',
+  MU: 'P', MS: 'P', MG: 'S', MI: 'P', MY: 'I', MC: 'P', MT: 'G',
+  US: 'H', UG: 'T', UI: 'Y', UY: 'C', UC: 'H', UT: 'G',
+  SG: 'M', SI: 'K', SY: 'R', SC: 'U', ST: 'G',
+  GI: 'Y', GY: 'C', GC: 'I', GT: 'M',
+  IY: 'G', IC: 'Y', IT: 'C', YC: 'T', YT: 'R', CT: 'I',
 };
 /** 子の族 */
 export const famMix = (a, b) => { if (a === b) return a; const [x, y] = [code[a], code[b]].sort((p, q) => ord.indexOf(p) - ord.indexOf(q)); return F[TB[x + y]]; };
@@ -55,7 +55,7 @@ export function wear(pal, t) { const own = palOf(t).map(toHsl), H = pal.map(toHs
 // ---------------- のびしろ ----------------
 /** のびしろの上限 / 能力にかかる倍率 (はじめは 1 つで 5%、4 つ目からは 3% ずつ) */
 export const TLMAX = 21; export const tlMul = (n) => 1 + 0.05 * Math.min(2, Math.max(0, n - 1)) + 0.03 * Math.max(0, Math.min(TLMAX, n) - 3);
-/** 子ののびしろ: 親 2 体のまんなか + 育てたぶん (2 体のレベルの合計 20 につき 1) */
-export const tlMix = (a, b) => Math.min(TLMAX, Math.round(((a.tl || 1) + (b.tl || 1)) / 2) + Math.floor((a.lv + b.lv) / 20));
+/** 子ののびしろ: 親 2 体のまんなか + 育てたぶん (2 体のレベルの合計 20 につき 1)。はじめての合体でも、10% は伸びる */
+export const tlMix = (a, b) => Math.min(TLMAX, Math.max(3, Math.round(((a.tl || 1) + (b.tl || 1)) / 2) + Math.floor((a.lv + b.lv) / 20)));
 /** 合体できるレベル */
 export const FLV = 10;

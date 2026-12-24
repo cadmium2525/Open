@@ -17,7 +17,7 @@ import { rand, clamp, damp, rng, wrapAngle, TAU } from '../core/util.js';
 const SONG = ['dungeon', 'dungeon', 'crystal', 'crystal', 'engine', 'engine', 'deep', 'crystal', 'crystal', 'deep'];
 const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z); const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const R1 = (n) => Math.max(1, Math.round(n)); const RED = [1, 0.25, 0.16];
 export const NAME = '逆さ楽堂';
-/** 主を最初にたおしたときの共鳴石 */
+/** 主を最初にたおしたときの朝露 */
 const LORD_DEW = (f) => 10 + (f / 10) * 2;
 export class Dungeon {
   constructor(g) { this.g = g; this.on = false; this.f = 0; this.F = null; this.mods = blessSum({}); this.reset(); }
