@@ -32,7 +32,9 @@ export class UIx {
   /** 大きなお知らせは 1 つずつ。前のものが残っているあいだは待つ (画面を開いているときは、すぐ出す) */
   turn(ms, f) { const n = performance.now(), w = this.scr ? 0 : Math.max(0, (this.bz || 0) - n); if (w > 7000) return; this.bz = n + w + ms; if (w < 30) f(); else setTimeout(f, w); }
   toast(t) { if (this.lt_ === t && performance.now() < this.bz) return; this.lt_ = t; this.turn(2500, () => this.toast_(t)); }
-  toast_(t) { $('.toast')?.remove(); $('.bfT', this.hud)?.remove(); const e = el(`<div class="toast">${t}</div>`); document.body.append(e); e.at = this.scr ? 0 : performance.now(); setTimeout(() => e.remove(), 2600); }
+  /** 結果の画面が出る前に、たまっている知らせを片づける */
+  hush(ms) { this.mute = performance.now() + ms; $('.toast')?.remove(); }
+  toast_(t) { if (performance.now() < (this.mute || 0)) return; $('.toast')?.remove(); $('.bfT', this.hud)?.remove(); const e = el(`<div class="toast">${t}</div>`); document.body.append(e); e.at = this.scr ? 0 : performance.now(); setTimeout(() => e.remove(), 2600); }
   toastBuff(t, c) { $('.bfT', this.hud)?.remove(); const e = el(`<div class="bfT" style="--c:${HUE[c] || c || HUE.white}"><b>${t}</b></div>`); this.hud.append(e); setTimeout(() => e.remove(), 1500); }
   shout(t) { $('.shout', this.hud)?.remove(); const e = el(`<div class="shout">${t}</div>`); this.hud.append(e); setTimeout(() => e.remove(), 1300); }
   /** 独奏: 五線が画面を横切り、曲名がのる */
