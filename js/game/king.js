@@ -187,4 +187,4 @@ export class KingQ {
 }
 void GUARD; void layer;
 /** 王の体力と攻撃の倍率 (種類の表からの) */
-export const KHP = 8.8, KAT = 1.2;
+export const KHP = 8.8, KAT = 1.38;

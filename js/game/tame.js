@@ -1,7 +1,7 @@
 // テイムと育成の流れ: たおした敵がなつく → 近づいて、鳴き声に同じ音で返す → 名前をつける。経験値・入れ替えもここで扱う (Pals に混ぜて使う)
 import * as T from '../../lib/three.min.js';
 import { P, COL } from './fx.js';
-import { MK, MMAX, MLV, foeXp, tameRate, tameLv, spName, SK, split } from './mons.js';
+import { addNa, MK, MMAX, MLV, foeXp, tameRate, tameLv, spName, SK, split } from './mons.js';
 import { rand, pick, clamp, dampAngle, TAU } from '../core/util.js';
 const v = (x, y, z) => new T.Vector3(x, y, z);
 const WAIT = 22; // 待っていてくれる秒数 (戦っているあいだは、ゆっくり減る)
