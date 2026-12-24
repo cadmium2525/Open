@@ -1,4 +1,5 @@
 // ワールドの設計データ。ゲーム本体と tools/build-world.mjs の両方から使う。
+import { SKYNESTS } from './sky.js';
 // 座標: x = 東(+)・西(-)、z = 南(+)・北(-)、単位 m。海面は y=0。
 export const WORLD = 2048, HALF = 1024, N = 1024, TEXEL = WORLD / N;
 export const HMIN = -48, HMAX = 600; // height.bin (u16) の範囲
@@ -61,12 +62,14 @@ export const NESTS = [
   { id: 'n1', x: 160, z: -434, lv: 7, mobs: [['tsuraran', 3]] }, { id: 'n2', x: 228, z: -332, lv: 8, mobs: [['harisuisho', 2]] }, { id: 'n3', x: 150, z: -290, lv: 8, mobs: [['fuekoryu', 2]] }, { id: 'n4', x: -88, z: -236, lv: 7, mobs: [['fluesagi', 1], ['tsuraran', 1]] }, { id: 'n5', x: 390, z: -520, lv: 12, h: [18.5, 5], mobs: [['hokiuma', 1]] },
   // しじまの庭
   { id: 'g1', x: -376, z: -310, lv: 9, mobs: [['tourougan', 2]] }, { id: 'g2', x: -402, z: -346, lv: 10, h: [18.5, 5], mobs: [['orgoost', 2], ['tsukumobiwa', 1]] }, { id: 'g3', x: -560, z: -480, boss: 1, lv: 14, h: [22, 3], mobs: [['yozoraou', 1]] },
+  // 空の五線譜 (第二章)
+  ...SKYNESTS,
 ];
 /** 還り種を植えられる 7 つの土地。いちばん近い道の音叉で決まる */
 export const LANDS = ['hill', 'lake', 'sakura', 'autumn', 'coast', 'snow', 'garden'].map((id) => WAYPOINTS.find((w) => w.id === id));
 export const landOf = (x, z) => LANDS.reduce((a, l) => (Math.hypot(l.x - x, l.z - z) < Math.hypot(a.x - x, a.z - z) ? l : a)).id;
 /** その種類のふるさと (迷宮にだけすむ種類は、始まりの丘) */
-export const homeLand = (k) => { const c = [...NESTS, ...CAMPS].find((q) => !q.boss && q.mobs.some((m) => m[0].split('_')[0] === k)); return c ? landOf(c.x, c.z) : 'hill'; };
+export const homeLand = (k) => { const c = [...NESTS, ...CAMPS].find((q) => !q.boss && q.mobs.some((m) => m[0].split('_')[0] === k)); return !c ? 'hill' : c.sky ? 'lake' : landOf(c.x, c.z); }; // 空の子の種は、いちばん空に近い歌の木の湖へ
 /** いまの時刻に出ているか */
 export const awake = (c, h) => !c.h || (c.h[0] > c.h[1] ? h >= c.h[0] || h < c.h[1] : h >= c.h[0] && h < c.h[1]);
 // 道 (地形をならして土の道にする)

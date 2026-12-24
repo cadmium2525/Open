@@ -95,9 +95,11 @@ export class Isles {
   }
   /** その点がある島 (上から見て) */
   at(x, z) { for (const o of this.list) { const u = x - o.I.x, v = z - o.I.z; if (u * u + v * v < 6400 && o.F.k(x, z) < 1) return o; } return null; }
+  /** ふちから落ちないように、内がわへとどめる */
+  hold(o, p, m = 0.95) { const k = o.F.k(p.x, p.z); if (k > m) { p.x = o.I.x + ((p.x - o.I.x) * m) / k; p.z = o.I.z + ((p.z - o.I.z) * m) / k; } }
   /** 操作キャラのいる層: 島の上の高さにいるあいだは、その島 */
   pick(p) { let b = null, bd = 1e9; for (const o of this.list) { const d = Math.hypot(p.x - o.I.x, p.z - o.I.z) - o.I.R; if (d < 24 && p.y > o.I.y - 6 - Math.max(0, d) * 0.3 && d < bd) { bd = d; b = o.F; } } return b; }
-  ground(x, z, y = 1e3, step = 0.55) { const o = this.at(x, z); if (!o) return -1e9; let h = o.F.top(x, z); if (y + step < h - 2.2) return -1e9; for (const p of this.plats) if (p[3] > h && p[3] < y + step && (x - p[0]) ** 2 + (z - p[1]) ** 2 < p[2] * p[2]) h = p[3]; return h; }
+  ground(x, z, y = 1e3, step = 0.55) { const o = this.at(x, z); let h = o ? o.F.top(x, z) : -1e9; if (y + step < h - 2.2) return -1e9; if (y < 130) return h; for (const p of this.plats) if (p[3] > h && p[3] < y + step && (x - p[0]) ** 2 + (z - p[1]) ** 2 < p[2] * p[2]) h = p[3]; return h; }
   /** 島の横腹や裏側の岩に、めりこまない */
   collide(p, r) { const o = this.at(p.x, p.z); if (!o) return false; const h = o.F.top(p.x, p.z); if (p.y > h - 2.2) return false; const u = p.x - o.I.x, v = p.z - o.I.z, a = Math.atan2(u, v), R = o.F.rim(a), k = Math.hypot(u, v) / R; if (p.y + 1.6 < o.I.y - under(o.I, k, a)) return false; p.x = o.I.x + Math.sin(a) * (R + r); p.z = o.I.z + Math.cos(a) * (R + r); return true; }
   update(dt, cam, foc) {

@@ -29,10 +29,23 @@ export const ISLES = [
     base: (u, v, n) => 0.6 + n * 0.3 + 1.6 * sm(38, 36, Math.hypot(u, v)), bare: 36, flat: [[0, 0, 34, 2.2]], path: [], pw: 1.5 },
 ].map((q) => ({ hill: [], flat: [], pool: [], path: [], ...q, ...at(q.ang, q.r) }));
 /** 島ごとの空。h: 時刻 / w: 天気の悪さ / wind: 風 / rain: 雨といなずま (書いていない島は、地上と同じ空) */
-export const MOOD = { i3: { h: 22.7 }, i4: { h: 16.9, w: 0.12 }, i5: { h: 16, w: 1, wind: 1.9, rain: 1, storm: 1, dim: 0.34, fog: 0.0036 }, i6: { h: 8.6, w: 0.42 } };
+export const MOOD = { i3: { h: 22.7 }, i4: { h: 16.9, w: 0.12 }, i5: { h: 16, w: 1, wind: 1.9, rain: 1, storm: 1, dim: 0.34, fog: 0.0036 }, i6: { h: 8.6, w: 0.42 },
+  /* 目を覚ましたあと */ i5_: { h: 17.5, w: 0.2, wind: 0.5 }, i6_: { h: 7.1, w: 0.08 } };
 /** 道の音叉。島の座標 [u, v] */
 const wp = (i, u, v) => ({ id: 's' + i, isle: 'i' + i, name: ISLES[i - 1].name, x: ISLES[i - 1].x + u, z: ISLES[i - 1].z + v, sky: 1 });
 export const SKYWP = [wp(1, 44, 23), wp(2, -49, -10), wp(3, -45, -7), wp(4, 3.4, 50), wp(5, 51, 10), wp(6, 0, 27)];
+/** 空のモンスターのすみか [島, u, v, Lv, [種類, 数]…] */
+const nest = (id, i, u, v, lv, ...mobs) => { const I = ISLES[i - 1], f = I.flat.find((q) => Math.hypot(q[0] - u, q[1] - v) < q[2]); return { id, isle: I.id, sky: 1, x: I.x + u, z: I.z + v, y: I.y + (f ? f[3] : 4), lv, mobs }; };
+export const SKYNESTS = [
+  nest('y11', 1, 30, -26, 12, ['kawauta', 2], ['hasukarina', 1]), nest('y12', 1, 6, 33, 12, ['fugafugu', 2], ['tatsunooto', 1]), nest('y13', 1, -6, -34, 13, ['pelicanta', 1], ['kawauta', 1]), nest('y14', 1, -38, 30, 14, ['arpeggiorochi', 1]),
+  nest('y21', 2, 40, -20, 14, ['mokorun', 2], ['tentotam', 1]), nest('y22', 2, 4, 34, 14, ['meestro', 1], ['tamporon', 2]), nest('y23', 2, -20, -36, 15, ['baobass', 1], ['sopurari', 1]), nest('y24', 2, 40, 30, 15, ['mandoriei', 1], ['tsumidoremi', 1]), nest('y25', 2, -22, 40, 14, ['sopurari', 2], ['tamporon', 1]),
+  nest('y31', 3, 16, 40, 16, ['clarabbit', 2], ['hoshizuku', 1]), nest('y32', 3, 24, -36, 17, ['musicaite', 1], ['cometron', 1]), nest('y33', 3, -24, 30, 16, ['hotalto', 3]), nest('y34', 3, -20, -34, 17, ['kotodama', 1], ['hoshizuku', 2]), nest('y35', 3, 44, 6, 18, ['drammoth', 1], ['auroralargo', 1]), nest('y36', 3, -2, -30, 16, ['encore', 2]),
+  nest('y41', 4, 37, -4, 18, ['teremion', 2], ['shinseki', 1]), nest('y42', 4, -37, -4, 18, ['kakkodoki', 2], ['keradrum', 1]), nest('y43', 4, 0, -37, 19, ['halverse', 1], ['timpuru', 2]), nest('y44', 4, 24, 40, 19, ['boirappa', 1]), nest('y45', 4, -26, 40, 18, ['keradrum', 2], ['timpuru', 1]),
+  nest('y51', 5, -8, 40, 20, ['abarhythm', 2], ['teruteso', 1]), nest('y52', 5, -6, -40, 21, ['altonodon', 2]), nest('y53', 5, 26, 34, 20, ['castamakiri', 1], ['teruteso', 2]), nest('y54', 5, -40, -8, 22, ['phenicello', 1]), nest('y55', 5, 30, -34, 21, ['castamakiri', 1], ['abarhythm', 1]),
+  nest('y61', 6, 22, 14, 23, ['snareguard', 2]), nest('y62', 6, -22, 14, 23, ['kagechorus', 1], ['snareguard', 1]), nest('y63', 6, 18, -18, 24, ['valkylyra', 1]), nest('y64', 6, -18, -18, 24, ['solario', 1]),
+];
+/** 空の宝箱 [印, 島, u, v, 中身の良さ, 高さ (なければ地面)] */
+export const SKYCH = [['i1a', 1, 44, -31, 0], ['i1b', 1, -38, 33, 1], ['i1c', 1, -50, -8, 1], ['i2a', 2, -21, -39, 0], ['i2b', 2, 0, 0, 2, 0], ['i2c', 2, 0, 0, 2, 0], ['i3a', 3, 18, 43, 0], ['i3b', 3, 26, -39, 1], ['i3c', 3, -27.5, 3, 2], ['i4a', 4, 40, -6, 0], ['i4b', 4, -40, -6, 1], ['i5a', 5, -9, 43, 1], ['i5b', 5, -7, -43, 1], ['i6a', 6, 0, -17.5, 2]].map(([id, i, u, v, q, y]) => ({ id, isle: 'i' + i, u, v, q, y }));
 /** 五線の帯に浮かぶ音符: 帯の区間ごとに、主題のひとふし。[音 (0 ド 1 レ 2 ミ 3 ソ 4 ラ 5 高いド), つぎまでの拍] */
 export const TUNE = [
   [[3, 1], [0, 1], [1, 1], [2, 1], [3, 2], [1, 2], [0, 1.5], [1, 0.75], [2, 1], [0, 2]],

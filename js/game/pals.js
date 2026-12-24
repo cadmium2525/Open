@@ -26,7 +26,7 @@ const BLUE = [0.3, 0.75, 1], RED = [1, 0.22, 0.12];
 export class Pal extends Foe {
   /** o: { ally 同行 / side 0 自分 1 相手 / gear 装備の一覧 / look 特別な姿 } */
   constructor(M, mon, x, z, o = {}) {
-    super(M, mon.k, x, z, mon.lv, o.look ? { lord: { mdl: o.look } } : {}); this.mon = mon; if (this.kind === 'wisp') this.u.uE.value.z = 1; this.ally = !!o.ally; this.side = o.side || 0; this.mdl = o.look; const s = (this.zo ? zsize(this.K) : SIZE[this.kind])[this.ally ? 0 : 1] * (o.scale || 1);
+    super(M, mon.k, x, z, mon.lv, { ...(o.look ? { lord: { mdl: o.look } } : {}), ...(o.y ? { y: o.y } : {}) }); this.mon = mon; if (this.kind === 'wisp') this.u.uE.value.z = 1; this.ally = !!o.ally; this.side = o.side || 0; this.mdl = o.look; const s = (this.zo ? zsize(this.K) : SIZE[this.kind])[this.ally ? 0 : 1] * (o.scale || 1);
     if (this.kind === 'slime') { this.r = s; this.h = s * 1.62; } else { this.sz = s; this.r *= s; this.h *= s; } this.name = mon.nm; this.wdK = o.wk || 1; this.cds = {}; this.mx = this.mz = 0; this.inv = 0; this.fade = 0; this.slowT = 0; this.rec = 0; this.dgT = 0; this.gdT = 0; this.bfT = 0; this.rings = []; this.stag = 0; this.brk = 100; this.gauge = 0; this.combo = 0; this.keep = 1; this.aggro = false; this.cd = 0; this.tail = 0;
     if (mon.pal && !this.zo) { const c = mon.pal[0], q = 0.95 / Math.max(0.05, ...c); this.tint(c.map((x) => x * q)); } this.load(o.gear || []); if (COL[this.el]) this.cl = COL[this.el]; else if (this.zo) this.cl = this.K.cl || [1, 0.8, 0.45]; else this.cl = { slime: [1, 0.62, 0.3], bat: [0.75, 0.4, 1], wisp: [1, 0.72, 0.36], knight: [0.75, 0.85, 1], golem: [1, 0.7, 0.35], mimic: [1, 0.8, 0.36] }[this.kind];
   }
@@ -173,7 +173,7 @@ export class Pal extends Foe {
 export class Pals {
   constructor(g) { this.g = g; this.scene = false; this.pend = null; this.offCd = 0; this.list = []; this.scale = 1; this.arena = null; this.cur = null; this.off = null; this.koT = {}; this.hpK = {}; this.xpq = 0; }
   get d() { return this.g.save.d.mon; }
-  make(m, x, z, o) { return new Pal(this, m, x, z, { gear: this.g.save.mgWorn(m), ...o }); }
+  make(m, x, z, o) { const W = this.g.world, p = this.g.player.pos; return new Pal(this, m, x, z, { gear: this.g.save.mgWorn(m), ...(W.lay && W.isles.at(x, z) ? { y: p.y + 0.5 } : {}), ...o }); }
   /** いま連れているモンスターのデータ */
   data(id = this.g.player.cur?.id) { const D = this.d; return D.list[id]?.[D.act[id] || 0] || null; }
   /** 画面の外で変えたあと (着けかえ・入れ替え) に呼ぶ */
@@ -186,7 +186,7 @@ export class Pals {
   /** 待っているモンスターを片づける (階を移ったとき・場所を移ったとき) */
   unoffer() { this.pend = null; if (this.off && !this.scene) { this.drop(this.off); this.off = null; this.offCd = Math.max(this.offCd || 0, 6); } }
   /** 主人公のそばへ呼びよせる */
-  recall(fx = true) { const c = this.cur, p = this.g.player; if (!c) return; const a = p.yaw + 2.4; let x = p.pos.x + Math.sin(a) * 1.3, z = p.pos.z + Math.cos(a) * 1.3; if (this.g.world.dun?.solid?.(x, z)) { x = p.pos.x; z = p.pos.z; } c.act = null; c.fade = 0; c.orb = null; c.set('chase'); c.pos.set(x, p.pos.y, z); c.pos.y = c.gy(); if (Math.abs(c.pos.y - p.pos.y) > 3) c.pos.copy(p.pos); c.vel.set(0, 0, 0); c.mx = c.mz = 0; c.born = 0.02; if (fx) this.g.fx.burst(P.glow, v(x, c.pos.y + c.mid, z), 10, c.cl, { sp: 2.6, size: 0.22, drag: 3 }); }
+  recall(fx = true) { const c = this.cur, p = this.g.player; if (!c) return; const a = p.yaw + 2.4; let x = p.pos.x + Math.sin(a) * 1.3, z = p.pos.z + Math.cos(a) * 1.3; if (this.g.world.dun?.solid?.(x, z)) { x = p.pos.x; z = p.pos.z; } c.act = null; c.fade = 0; c.orb = null; c.set('chase'); c.pos.set(x, p.pos.y, z); c.pos.y = c.gy(); c.isl = this.g.world.lay ? this.g.world.isles.at(x, z) : null; if (Math.abs(c.pos.y - p.pos.y) > 3) c.pos.copy(p.pos); c.vel.set(0, 0, 0); c.mx = c.mz = 0; c.born = 0.02; if (fx) this.g.fx.burst(P.glow, v(x, c.pos.y + c.mid, z), 10, c.cl, { sp: 2.6, size: 0.22, drag: 3 }); }
   update(dt) {
     const g = this.g, p = g.player; for (const k in this.koT) if ((this.koT[k] -= dt * (p.combatT > 0 ? 1 : 3)) <= 0) { delete this.koT[k]; this.hpK[k] = 0.6; if (this.cur?.dead && String(this.cur.mon.u) === k) { this.drop(this.cur); this.cur = null; } } if (this.d.lure > 0) this.d.lure = Math.max(0, this.d.lure - dt);
     if (g.tk % 6 === 0 && (!this.cur || this.cur.mon !== this.data())) this.sync(); const c = this.cur; if (c) { const hide = !p.alive || this.solo || (g.busy && !this.scene) || /glide|swim/.test(p.mode) || (p.mode !== 'ground' && Math.abs(p.pos.y - c.pos.y) > 5); if (hide && !c.hide) { c.hide = true; c.act = null; c.orb = null; c.m.visible = false; if (c.born > 0.5 && !this.solo) g.fx.burst(P.glow, v(c.pos.x, c.pos.y + c.mid, c.pos.z), 8, c.cl, { sp: 2.4, size: 0.2, drag: 3 }); (this.op ||= v()).set(c.pos.x, c.pos.y + c.mid, c.pos.z); } else if (!hide && c.hide && p.mode === 'ground') { c.hide = false; c.m.visible = true; this.recall(); }
