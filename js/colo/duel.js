@@ -5,6 +5,7 @@ import { Pal } from '../game/pals.js';
 import { SK } from '../game/mons.js';
 import { P, COL } from '../game/fx.js';
 import { AR } from './stage.js';
+import { BALZ } from './balz.js';
 import { rand, clamp, damp, lerp, pick, TAU, wrapAngle, easeOut, easeInOut } from '../core/util.js';
 const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z);
 /** 回避で使うスタミナ・戻る速さ */
@@ -12,7 +13,8 @@ const DG = 27, SR = 24;
 /** 試合での体格差のならし (どの種類でも勝ち上がれるように)。レベルごとの体力と攻撃の倍率 */
 const BLV = [8, 15, 22, 30, 38, 48];
 export const BAL = { slime: [1.12, 1.05, 1.05, 1.25, 1.24, 1.25], bat: [1.3, 1.23, 1.3, 1.09, 0.99, 0.99], wisp: [0.92, 1.04, 1.2, 1.17, 1.14, 1.15], knight: [0.86, 0.83, 0.84, 0.85, 0.96, 0.93], golem: [0.99, 1.05, 0.92, 1.0, 0.99, 0.98], mimic: [1.19, 1.17, 0.96, 0.92, 0.95, 0.94] };
-const even = (k, l) => { const b = BAL[k]; if (!b) return 1; if (b.length < 6) return b[0]; let i = 0; while (i < 4 && l > BLV[i + 1]) i++; return lerp(b[i], b[i + 1], clamp((l - BLV[i]) / (BLV[i + 1] - BLV[i]))); };
+Object.assign(BAL, BALZ);
+const even = (k, l) => { const b = BAL[k]; if (!b) return 1; if (b.length === 1) return b[0]; if (b.length === 3) return l < 22 ? lerp(b[0], b[1], clamp((l - 10) / 12)) : lerp(b[1], b[2], clamp((l - 22) / 18)); let i = 0; while (i < 4 && l > BLV[i + 1]) i++; return lerp(b[i], b[i + 1], clamp((l - BLV[i]) / (BLV[i + 1] - BLV[i]))); };
 /** 近づいて使う技か、離れて使う技か */
 const melee = (S) => (S.rg || 9) < 6.2 && !S.proj;
 /** 相手の攻撃が届く範囲 (よけるかどうかの目安) */

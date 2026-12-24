@@ -94,7 +94,7 @@ export const ZSK = {
   z_u_mushi: { n: '野原の千の羽音', d: '【奥義】野原じゅうの羽音を呼び、相手へいっせいに向かわせる。', ic: 'star', ty: 'swarm', k: 0.54, w: 0.6, N: 23, iv: 0.065, rg: 16, el: 1, ult: 1 },
   z_u_kusaki: { n: '森のめざめ', d: '【奥義】大地から草花がわきあがり、力をもらいながら相手を打つ。', ic: 'star', ty: 'field', k: 1.05, w: 0.8, r: 5.4, dur: 4.2, iv: 0.42, rg: 12, slow: 1, regen: 0.3, el: 1, ult: 1, pt: 'petal' },
   z_u_rei: { n: '百鬼の夜想曲', d: '【奥義】さまよう灯りを呼びあつめ、相手をどこまでも追わせる。', ic: 'star', ty: 'swarm', k: 0.57, w: 0.6, N: 22, iv: 0.07, rg: 16, el: 1, ult: 1 },
-  z_u_ishi: { n: '巨石の讃歌', d: '【奥義】大地を打ち、いくえもの岩柱を突きあげる。', ic: 'star', ty: 'crag', st: 'slam', k: 1.05, w: 0.95, N: 4, rg: 12, el: 1, ult: 1 },
+  z_u_ishi: { n: '巨石の讃歌', d: '【奥義】大地を打ち、いくえもの岩柱を突きあげる。', ic: 'star', ty: 'crag', st: 'slam', k: 1.99, w: 0.95, N: 4, rg: 12, el: 1, ult: 1 },
   z_u_yoroi: { n: '剣の凱旋', d: '【奥義】光の剣が相手を取りかこみ、つぎつぎにつらぬく。', ic: 'star', ty: 'blades', k: 0.95, w: 0.7, N: 12, iv: 0.12, rg: 14, el: 1, ult: 1 },
   z_u_kara: { n: '大砲つき行進曲', d: '【奥義】力をためた光の大砲を、つづけざまにうちだす。', ic: 'star', ty: 'beam', k: 2.6, w: 0.9, N: 5, iv: 0.3, L: 16, r: 1.5, rg: 14, el: 1, ult: 1 },
   z_u_hoshi: { n: '星降る終楽章', d: '【奥義】いくつもの大きな星を、相手のまわりへ落とす。', ic: 'star', ty: 'meteor', k: 3.2, w: 0.7, N: 4, iv: 0.42, r: 3.4, D: 0.8, rg: 15, el: 1, ult: 1 },
