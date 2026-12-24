@@ -62,6 +62,11 @@ export const NESTS = [
   // しじまの庭
   { id: 'g1', x: -376, z: -310, lv: 9, mobs: [['tourougan', 2]] }, { id: 'g2', x: -402, z: -346, lv: 10, h: [18.5, 5], mobs: [['orgoost', 2], ['tsukumobiwa', 1]] }, { id: 'g3', x: -560, z: -480, boss: 1, lv: 14, h: [22, 3], mobs: [['yozoraou', 1]] },
 ];
+/** 還り種を植えられる 7 つの土地。いちばん近い道の音叉で決まる */
+export const LANDS = ['hill', 'lake', 'sakura', 'autumn', 'coast', 'snow', 'garden'].map((id) => WAYPOINTS.find((w) => w.id === id));
+export const landOf = (x, z) => LANDS.reduce((a, l) => (Math.hypot(l.x - x, l.z - z) < Math.hypot(a.x - x, a.z - z) ? l : a)).id;
+/** その種類のふるさと (迷宮にだけすむ種類は、始まりの丘) */
+export const homeLand = (k) => { const c = [...NESTS, ...CAMPS].find((q) => !q.boss && q.mobs.some((m) => m[0].split('_')[0] === k)); return c ? landOf(c.x, c.z) : 'hill'; };
 /** いまの時刻に出ているか */
 export const awake = (c, h) => !c.h || (c.h[0] > c.h[1] ? h >= c.h[0] || h < c.h[1] : h >= c.h[0] && h < c.h[1]);
 // 道 (地形をならして土の道にする)

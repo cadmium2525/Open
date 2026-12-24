@@ -17,7 +17,7 @@ const mix = (C, o) => { for (const [k, d] of Object.entries(Object.getOwnPropert
 mix(Foe, ZRIG); mix(Pal, MOVES);
 mix(Foe, {
   /** 体が届いたとき: 色を決める */
-  onBody() { const H = this.zo.H, p = this.mon?.pal || (this.el === this.K.el || (!this.el && !this.K.el) ? H.pal : repal(H.pal, this.el)); p.forEach((c, i) => this.u.uPal.value[i].set(...c)); },
+  onBody() { const H = this.zo.H, p = this.mon?.pal || this.pal0 || (this.el === this.K.el || (!this.el && !this.K.el) ? H.pal : repal(H.pal, this.el)); p.forEach((c, i) => this.u.uPal.value[i].set(...c)); },
   /** 足音 */
   zstep(run) { if (this.sleep || this.hide) return; const w = this.K.w; if (w < 2 && !this.K.met) return; const p = this.g.player.pos, d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z); if (d > 16) return; this.g.audio.se(w === 3 ? 'golem_step' : 'step3', { pos: this.pos, vol: (w === 3 ? 0.34 : 0.16) * (this.ally ? 0.4 : 1) * (run > 0.3 ? 1.2 : 1), gap: 0.09, vary: 0.12, rate: w === 3 ? 1.15 : 0.9 }); },
   /** 鳴き声 (種類の族ごとの楽器) */

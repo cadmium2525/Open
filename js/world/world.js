@@ -8,11 +8,12 @@ import { Water } from './water.js';
 import { Foliage } from './foliage.js';
 import { Props } from './props.js';
 import { Site } from '../colo/site.js';
-import { Niwa } from './niwa.js';
+import { Niwa, HUT, POND } from './niwa.js';
+import { PAD } from './cradle.js';
 import { Hush } from './hush.js';
 export class World {
   constructor(eng, sky) { this.e = eng; this.sky = sky; }
-  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); this.hush = new Hush(hf); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); this.site = new Site(e, hf, this.fol, this.props.base); this.niwa = new Niwa(e, hf, this.fol, this.props); tick?.(); await y(); return this; }
+  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); this.hush = new Hush(hf); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); this.site = new Site(e, hf, this.fol, this.props.base); this.niwa = new Niwa(e, hf, this.fol, this.props); { /* ゆりかご・台・小屋・池からは、野の花が生えない */ const n = this.grass.u.uNo.value, C = this.niwa.cr, set = (i, x, z, r) => n[i].set(x, z, r); set(0, C.x, C.z, 2.15); for (const s of [1, -1]) { const p = C.w(s * PAD.x, 0, PAD.z); set(s > 0 ? 1 : 2, p.x, p.z, 0.85); } set(3, ...this.niwa.wd(HUT.x, HUT.z), HUT.r + 0.3); set(4, ...this.niwa.wd(POND.x, POND.z), POND.r + 0.2); } tick?.(); await y(); return this; }
   ground(x, z, y = 1e3, step = 0.55) { return this.dun ? this.dun.ground(x, z) : Math.max(this.props.ground(x, z, y, step), this.site.ground(x, z, y, step), this.niwa.ground(x, z, y, step)); }
   collide(p, r) { return this.dun ? this.dun.collide(p, r) : this.fol.collide(p, r) | this.site.collide(p, r) | this.niwa.collide(p, r); }
   waterAt(x, z) { return this.dun ? -Infinity : Math.max(this.hf.water(x, z), this.niwa ? this.niwa.water(x, z) : -Infinity); }
