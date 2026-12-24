@@ -6,7 +6,7 @@ const [url, out, ...only] = process.argv.slice(2);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 400, height: 400 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto(url + 'index.html?manual&debug&q=low'); await p.waitForFunction(() => window.ready, null, { timeout: 180000 }); await p.evaluate(() => window.ready);
-  const FIX = { gakufucho: { t: 1.42, e: 0.75 }, hanauta: { t: 1.3, e: 0.35 } }; // 羽が水平に重なって、形が分からなくなる種類: 撮る瞬間 t と、見おろす強さ e
+  const FIX = { gakufucho: { t: 1.42, e: 0.75 }, hanauta: { t: 1.3, e: 0.35 }, mandoriei: { e: 0.95 }, sopurari: { t: 1.3 }, altonodon: { e: 0.4 } }; // 羽が水平に重なって、形が分からなくなる種類: 撮る瞬間 t と、見おろす強さ e
   const ids = await p.evaluate(async () => {
     const g = game; g.noSave = true; g.noTime = true; document.querySelectorAll('#hud,#ov,#load').forEach((e) => (e.style.display = 'none')); g.starting = false; g.playing = false; g.busy = true;
     const I = (f) => import(new URL(f, location.href)); const T = await I('lib/three.min.js'), { mat } = await I('js/render/engine.js'), { DEX, isZoo } = await I('js/zoo/data.js'), { preload } = await I('js/zoo/body.js'), { makeMon, homeOf } = await I('js/game/mons.js');

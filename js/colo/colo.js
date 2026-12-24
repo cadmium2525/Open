@@ -18,7 +18,7 @@ export class Colo {
   all() { const D = this.g.save.d, L = D.mon.list, o = [...D.party, ...Object.keys(L).filter((k) => !D.party.includes(k))]; return o.flatMap((id) => (L[id] || []).map((m) => ({ m, id }))); }
   /** 出場するモンスター */
   get me() { const l = this.all(); let o = l.find((x) => x.m.u === this.u); if (!o) { const c = this.g.pals.cur?.mon?.u ?? this.d.sel; o = l.find((x) => x.m.u === c) || l[0]; this.u = o?.m.u || 0; } return o; }
-  rivals(re) { const m = this.me.m; if (re || !this.rv[m.u] || Math.abs(this.rv[m.u].rt - m.rt) > 30) this.rv[m.u] = { rt: m.rt, l: rivals(m) }; return this.rv[m.u].l; }
+  rivals(re) { const m = this.me.m; if (re || !this.rv[m.u] || Math.abs(this.rv[m.u].rt - m.rt) > 30) this.rv[m.u] = { rt: m.rt, l: rivals(m, 0, Math.random, !!this.g.save.d.sky.on) }; return this.rv[m.u].l; }
   /** 昇格戦の相手 */
   champ(m) { const c = CHAMPS[m.rk + 1]; if (!c) return null; const r = RANKS[m.rk + 1].at + 30, o = mkRival(c.k, r, { by: CHARS[c.by].n, bid: c.by, nm: c.nm, look: c.look, line: c.line, champ: 1, tier: 3, hd: 'champ' }); o.m.lv = rateLv(r); o.m.tl = 2; return o; }
   // ---------------- 出入り ----------------

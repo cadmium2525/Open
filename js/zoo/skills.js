@@ -74,6 +74,16 @@ export const ZSK = {
   z_drain: { n: 'ひかりの蜜', d: '相手の力をすいとり、自分の体力に変える。', ic: 'heart', ty: 'rush', st: 'bite', k: 1.7, cd: 11, w: 0.34, t: 0.26, sp: 18, r: 1.0, rg: 5.4, leech: 0.55, el: 1 },
   z_jaws: { n: '三度のかみつき', d: '大きな口で、つづけて三度かみつく。', ic: 'claw', ty: 'bite', k: 1.12, cd: 9, w: 0.28, N: 3, rg: 4, el: 1 },
   z_tongue: { n: 'ひきよせのばち', d: '長くのびる一打で、相手を目の前まで引きよせる。', ic: 'dodge', ty: 'lick', k: 1.35, cd: 7, w: 0.4, L: 7, rg: 6.6, pull: 1 },
+  // ---------------- 空のモンスターの技 ----------------
+  z_falls: { n: 'さかさ滝', d: '相手の足もとから、三度つづけて柱をふきあげる。', ic: 'water', ty: 'pillar', k: 0.98, cd: 10, w: 0.45, N: 3, iv: 0.32, r: 1.9, delay: 0.5, rg: 12, el: 1 },
+  z_thunder: { n: 'かみなり太鼓', d: 'ドドンドンと、頭の上から四度うちおとす。', ic: 'thunder', ty: 'pillar', k: 0.78, cd: 11, w: 0.5, N: 4, iv: 0.26, r: 1.8, delay: 0.45, rg: 13, el: 1 },
+  z_ray: { n: 'スポットライト', d: '丸い光で相手を照らし、そこへ太い光をおとす。', ic: 'ray', ty: 'pillar', k: 2.15, cd: 10, w: 0.55, r: 2.4, delay: 0.62, rg: 13, el: 1 },
+  z_round: { n: '追いかけ輪唱', d: '同じ声を三度、追いかけるようにうちだす。', ic: 'note', ty: 'beam', k: 0.92, cd: 11, w: 0.5, N: 3, iv: 0.3, L: 12, r: 0.8, rg: 10.5, el: 1 },
+  z_kama: { n: 'かま風', d: '風の刃を四枚、すばやくとばす。', ic: 'wind', ty: 'cres', k: 0.6, cd: 8, w: 0.3, N: 4, iv: 0.13, sp: 21, rg: 11, el: 1 },
+  z_gather: { n: 'わたげの旅', d: 'わたげをとばし、ふわふわと相手を追わせる。', ic: 'wind', ty: 'swarm', k: 0.32, cd: 11, w: 0.4, N: 11, iv: 0.08, rg: 12, el: 1 },
+  z_steam: { n: '蒸気ぬき', d: 'たまった蒸気を一気にふきだし、まわりをおしのける。', ic: 'wind', ty: 'breath', k: 0.46, cd: 10, w: 0.5, N: 7, iv: 0.12, R: 6, arc: 0.85, kb: 4, rg: 5, el: 1, slow: 1.4 },
+  z_fluff: { n: 'わた雲まくら', d: '足もとに雲をひろげる。乗っているあいだ回復し、相手は足をとられる。', ic: 'heart', ty: 'field', k: 0.16, cd: 16, w: 0.45, r: 3.4, dur: 6, iv: 0.5, self: 1, regen: 0.22, rg: 6, slow: 1.4, el: 1 },
+  z_curtain: { n: '光のとばり', d: '5秒のあいだ光の幕をまとい、受けるダメージを減らして、体力も少しもどる。', ic: 'shield', ty: 'guard', cd: 15, dur: 5, red: 0.55, k: 0, regen: 0.09 },
   // ---------------- 守り・癒やし・強化 ----------------
   z_shell: { n: 'こもる間奏', d: '3秒のあいだ身をかため、受けるダメージを大きく減らす。', ic: 'shield', ty: 'guard', cd: 12, dur: 3, red: 0.7, k: 0.8 },
   z_fort: { n: '不動の低音', d: '6秒のあいだ、どっしりかまえる。ひるまず、体力も少しもどる。', ic: 'shield', ty: 'guard', cd: 17, dur: 6, red: 0.45, k: 0, regen: 0.12 },
@@ -102,5 +112,7 @@ export const ZSK = {
   z_u_organ: { n: '大聖堂のトッカータ', d: '【奥義】背中のパイプがいっせいに鳴り、火の柱が立ちならぶ。', ic: 'star', ty: 'pillar', st: 'roar', k: 1.75, w: 0.85, N: 7, iv: 0.26, r: 2.7, delay: 0.5, rg: 14, el: 1, ult: 1 },
   z_u_volt: { n: '雷鳴アリア', d: '【奥義】翼をひろげて歌い、いかずちを雨のように落とす。', ic: 'star', ty: 'pillar', st: 'roar', k: 1.35, w: 0.8, N: 9, iv: 0.2, r: 2.3, delay: 0.42, rg: 15, el: 1, ult: 1 },
   z_u_whale: { n: '海の子守歌', d: '【奥義】深い歌声で、まわりを静かな海にしずめる。味方は回復する。', ic: 'star', ty: 'field', k: 0.95, w: 0.8, r: 6, dur: 4.6, iv: 0.46, rg: 13, slow: 1.4, regen: 0.34, el: 1, ult: 1, pt: 'drop' },
+  z_u_storm: { n: '天の連ね太鼓', d: '【奥義】背中の太鼓を打ちならし、あたり一面にいかずちを落としつづける。', ic: 'star', ty: 'pillar', st: 'roar', k: 1.22, w: 0.85, N: 11, iv: 0.17, r: 2.5, delay: 0.42, rg: 15, el: 1, ult: 1 },
+  z_u_sun: { n: '日の出のカンタータ', d: '【奥義】背中の日輪が燃えあがり、大きな光の柱がつぎつぎに立つ。', ic: 'star', ty: 'pillar', st: 'roar', k: 2.05, w: 0.9, N: 6, iv: 0.3, r: 3.1, delay: 0.55, rg: 15, el: 1, ult: 1 },
   z_u_king: { n: '夜空の戴冠', d: '【奥義】星座の光を呼び、天から十二の柱をおろす。', ic: 'star', ty: 'blades', k: 1.0, w: 0.7, N: 13, iv: 0.12, rg: 15, el: 1, ult: 1 },
 };

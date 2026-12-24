@@ -5,17 +5,18 @@ import { ZOO, OLD, DEX, FAM } from '../zoo/data.js';
 import { MK, SK, spName, homeOf, split, learnset, ultOf, makeMon, ULV } from '../game/mons.js';
 import { mpic } from './mon.js';
 import { NESTS } from '../data/world.js';
+import { isSky } from '../zoo/fuse.js';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const $ = (s, e) => e.querySelector(s), $$ = (s, e) => [...e.querySelectorAll(s)];
 const FK = Object.keys(FAM), inf = (k) => ZOO[k] || OLD[k], famOf = (k) => inf(k).f, LF = Object.fromEntries(FK.map((f) => [f, DEX.filter((k) => famOf(k) === f)]));
 /** 影絵 (assets/ui/sil.webp は 10 列。DEX の順) */
 /** 長い名前は、入りきらないときだけ、言葉の切れ目で 2 行にする */
-const BR = 'ジャバラ|イヌ ハープ|ジャク フエコ|リュウ ヴォル|テノール ホルノー|チル ハナウタ|バチ モッキン|ムシ モクキン|ムシ ガクフ|チョウ トロン|カブト シャンシャン|タケ サボ|ギロ オル|ゴースト フメン|オバケ ハリ|スイショウ トウロウ|ガン ファン|ファーロ ティン|バルド ゼンマイ|ネコ ヒトリ|ガクタイ'.split(' ').map((s) => [s.replace('|', ''), s.split('|')]);
+const BR = 'ジャバラ|イヌ ハープ|ジャク フエコ|リュウ ヴォル|テノール ホルノー|チル ハナウタ|バチ モッキン|ムシ モクキン|ムシ ガクフ|チョウ トロン|カブト シャンシャン|タケ サボ|ギロ オル|ゴースト フメン|オバケ ハリ|スイショウ トウロウ|ガン ファン|ファーロ ティン|バルド ゼンマイ|ネコ ヒトリ|ガクタイ ティン|プル メエ|ストロ ドラ|ムート クラリ|ビット ペリ|カンタ ケラ|ドラム フェニ|チェロ アルペジオ|ロチ アルト|ノドン アバ|リズム フーガ|フグ タツ|ノオト マンドリ|エイ テント|タム カスタ|マキリ ハス|カリナ タン|ポロン テルテ|ソロ カゲ|コーラス ツミ|ドレミ ムジ|カイト ハル|バース スネ|アード ヴァル|キリラ ボイ|ラッパ テル|ミオン カッコウ|ドキ コメ|トロン オーロ|ラーゴ テン|ペスタ アン|コール'.split(' ').map((s) => [s.replace('|', ''), s.split('|')]);
 const spBr = (k) => { const n = spName(k); const b = BR.find((q) => q[0] === n)?.[1] || (n.length === 5 ? [n.slice(0, 3), n.slice(3)] : [n]); return b.map((s) => `<span>${s}</span>`).join(''); };
 
 export const sil = (k, c = '') => { const i = DEX.indexOf(k); return `<i class="sil ${c}" style="--x:${i % 10};--y:${(i / 10) | 0}"></i>`; };
 /** 仲間にした種類の数と、族をそろえたときのごほうび */
-const GIFT = [[5, { dew: 5, fruit1: 5 }], [10, { dew: 10, coin: 5000 }], [20, { dew: 15, fruit1: 10, lure: 1 }], [30, { dew: 20, fruit2: 5 }], [40, { dew: 30, fruit2: 8, lure: 2 }], [50, { dew: 40, fruit3: 3 }], [DEX.length, { dew: 100, fruit3: 8, coin: 100000 }]], FGIFT = { dew: 5, fruit2: 2 };
+const GIFT = [[5, { dew: 5, fruit1: 5 }], [10, { dew: 10, coin: 5000 }], [20, { dew: 15, fruit1: 10, lure: 1 }], [30, { dew: 20, fruit2: 5 }], [40, { dew: 30, fruit2: 8, lure: 2 }], [50, { dew: 40, fruit3: 3 }], [60, { dew: 45, fruit3: 3, lure: 2 }], [70, { dew: 50, fruit3: 4 }], [80, { dew: 60, fruit3: 5, lure: 3 }], [90, { dew: 70, fruit3: 6 }], [DEX.length, { dew: 120, fruit3: 10, coin: 200000 }]], FGIFT = { dew: 5, fruit2: 2 };
 export const dexCount = (D, v = 2) => DEX.filter((k) => (D.mon.dex[k] || 0) >= v).length;
 const gifts = (D) => { const n = dexCount(D), has = (k) => (D.mon.dex[k] || 0) >= 2; return [...GIFT.map(([m, o]) => ({ id: 'n' + m, t: m === DEX.length ? 'すべての種類を仲間にする' : `${m}種類を仲間にする`, n: Math.min(n, m), m, o })), ...FK.map((f) => ({ id: 'f_' + f, t: `${FAM[f].n}をそろえる`, n: LF[f].filter(has).length, m: LF[f].length, o: FGIFT }))].map((g) => ({ ...g, got: !!D.mon.dxr?.[g.id], ok: g.n >= g.m })); };
 /** メニューの印: 受け取れるごほうびか、まだ見ていない新しいページがある */
@@ -33,7 +34,7 @@ export const DEXUI = {
     const step = (d) => pick(DEX[(DEX.indexOf(k) + d + DEX.length) % DEX.length]);
     const draw = () => {
       const s = st(k), z = inf(k), F = FAM[z.f], no = String(DEX.indexOf(k) + 1).padStart(3, '0'), I = $('.chi', e), sc = I.scrollTop, G = gifts(D), rd = G.some((x) => x.ok && !x.got); $('.dxc', e).innerHTML = `${ic('paw')}<b>${dexCount(D)}</b>/${DEX.length}<span>会った ${dexCount(D, 1)}</span>`;
-      I.innerHTML = `<div class="ti">No.${no}　${F.n}</div><h3><span class="mnm">${s ? spBr(k) : '？？？'}</span><span class="dxn"><button class="pill vo" aria-label="鳴き声を聞く">${ic('note')}</button><button class="pill" data-d="-1" aria-label="前">${ic('back')}</button><button class="pill nx" data-d="1" aria-label="次">${ic('back')}</button></span></h3><div class="mtb">${[['ls', '一覧', 'dex'], ['in', 'くわしく', 'info'], ['gf', 'ごほうび', 'chest']].map(([t, n, i]) => `<button data-k="${t}" class="${t === tab ? 'sel' : ''}">${ic(i)}${n}${t === 'gf' && rd ? '<u></u>' : ''}</button>`).join('')}</div><div class="mbd"></div>`;
+      I.innerHTML = `<div class="ti">No.${no}　${F.n}${isSky(k) ? '　空の生まれ' : ''}</div><h3><span class="mnm">${s ? spBr(k) : '？？？'}</span><span class="dxn"><button class="pill vo" aria-label="鳴き声を聞く">${ic('note')}</button><button class="pill" data-d="-1" aria-label="前">${ic('back')}</button><button class="pill nx" data-d="1" aria-label="次">${ic('back')}</button></span></h3><div class="mtb">${[['ls', '一覧', 'dex'], ['in', 'くわしく', 'info'], ['gf', 'ごほうび', 'chest']].map(([t, n, i]) => `<button data-k="${t}" class="${t === tab ? 'sel' : ''}">${ic(i)}${n}${t === 'gf' && rd ? '<u></u>' : ''}</button>`).join('')}</div><div class="mbd"></div>`;
       this.tap($('.vo', I), () => g.hear(k), null); $$('.dxn [data-d]', I).forEach((b) => this.tap(b, () => step(+b.dataset.d))); $$('.mtb button', I).forEach((b) => this.tap(b, () => { tab = b.dataset.k; I.scrollTop = 0; draw(); })); const B = $('.mbd', I); (tab === 'ls' ? list : tab === 'in' ? info : gift)(B, s, z, F, G); I.scrollTop = sc; };
     const list = (B) => { B.innerHTML = FK.map((f) => `<h4 class="dxf" style="--ec:${FAM[f].c}">${FAM[f].n}<small>${LF[f].filter((q) => st(q) === 2).length} / ${LF[f].length}</small></h4><div class="nbl dx">${LF[f].map((q) => { const s = st(q); return `<button data-q="${q}" class="s${s} ${q === k ? 'sel' : ''}" aria-label="${s ? spName(q) : 'まだ会っていないモンスター'}"><span class="f">${s ? mpic(homeOf(q)) : sil(q)}</span><b><i>${s ? spBr(q) : '？？？'}</i></b>${s === 2 ? ic('paw', 'ok') : ''}${M.dxn?.[q] ? '<u class="nw"></u>' : ''}</button>`; }).join('')}</div>`).join(''); $$('[data-q]', B).forEach((b) => this.tap(b, () => pick(b.dataset.q))); };
     /** すみか: 野に巣がある種類は、地図で見られる */

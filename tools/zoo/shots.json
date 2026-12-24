@@ -19,5 +19,18 @@
   "zenmaineko": {"x": 0.08, "z": 0.86},
   "hokiuma": {"x": 0.24, "z": 0.84},
   "timbald": {"x": 0.06, "hd": 0.55, "z": 0.8},
-  "tronkabuto": {"z": 0.88}
+  "tronkabuto": {"z": 0.88},
+  "hoshizuku": {"hd": 0, "z": 1.02},
+  "mandoriei": {"el": 0.95, "yaw": 0.4, "z": 0.62},
+  "pelicanta": {"hd": 0.35, "z": 0.62, "x": 0.1},
+  "phenicello": {"hd": 0.2, "z": 0.66},
+  "valkylyra": {"hd": 0.35, "z": 0.62},
+  "drammoth": {"hd": 0.3, "z": 1.0, "x": 0.12},
+  "altonodon": {"z": 0.92},
+  "cometron": {"x": -0.05},
+  "arpeggiorochi": {"x": 0.1, "z": 0.92},
+  "clarabbit": {"hd": 0.3, "z": 0.92},
+  "timpuru": {"hd": 0},
+  "solario": {"z": 0.86, "x": 0.1},
+  "tamporon": {"hd": 0.1}
 }

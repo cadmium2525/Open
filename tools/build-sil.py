@@ -1,4 +1,4 @@
-# 影絵の 2 枚 (黒い背景・明るい背景) の差から形を取り出し、10 列 x 6 行に並べて assets/ui/sil.webp を作る
+# 影絵の 2 枚 (黒い背景・明るい背景) の差から形を取り出し、10 列に並べて assets/ui/sil.webp を作る
 # 使い方: python3 tools/build-sil.py 撮った絵のフォルダ id…(図鑑の並び順)
 import sys
 import numpy as np

@@ -1,7 +1,8 @@
-// モンスターの種類: 12 族 60 種 (うち 6 種は、はじめからいる種類で、体は js/game の中で作っている)。画面や 3D に関わらない、純粋なデータだけ
+// モンスターの種類: 12 族 100 種 (うち 6 種は、はじめからいる種類で、体は js/game の中で作っている。第二章の 40 種は sky.js)。画面や 3D に関わらない、純粋なデータだけ
 // n 名前 / f 族 / el ふだんの音 / role 役割 / t 紹介 / w 重さ 1 小 2 中 3 大 / b レベル1の [体力, 攻撃, 守り] / cr 急所 / sp 速さ / rg 得意な間合い / guts ひるみにくさ / tame なつきやすさ
 // a ふつうの攻撃 / l 覚える技 (6 つ。4 番目に音の技が入る) / u 奥義 / c 構えの姿 / nm 名前の候補 / z 野生の大きさ / r 当たりの半径 / wd 野生が使う技 / met 硬い体 / hab すみか
 import { ZSIZE } from './size.js';
+import { SKYZ, SKYDEX } from './sky.js';
 /** 族: [名前, 紹介, 印の色] */
 export const FAM = {
   puru: { n: 'ぷる族', t: 'やわらかい体に音をためて、はねて鳴らす。', c: '#7ad7e6' }, kemono: { n: '獣族', t: '毛なみの下に楽器をもつ、四つ足の仲間。', c: '#f0a45a' }, hane: { n: '羽族', t: '翼で風をかなでる鳥たち。', c: '#9fd0ff' }, ryu: { n: '竜族', t: '息が音楽になる、古い血すじ。', c: '#ff7f6a' },
@@ -76,13 +77,14 @@ const Z = {
   yozoraou: { n: 'ヨゾラオウ', f: 'hoshi', el: 'light', role: '王者', t: '毛なみに星座がうかぶ、夜空の王。その足あとには、朝まで消えない小さな星がのこる。', hab: 'しじまの庭・真夜中', w: 3, b: [1240, 31, 74], cr: 0.12, sp: 5.8, rg: 3.8, guts: 5, tame: 0.02, r: 0.7, a: 'z_claw', l: ['z_pounce', 'z_roarw', 'z_meteor', 'z_howl', 'z_mirage', 'z_beam'], u: 'z_u_king', c: 'roar', wd: ['z_claw', 'z_pounce', 'z_meteor'], nm: ['ノクト', 'せいざ', 'ステラ', 'オリオン', 'よるのおう'] },
   hokiuma: { n: 'ホウキウマ', f: 'hoshi', el: 'ice', role: 'スピード', t: '尾が箒星になった馬。空をひとかけすると、氷のつぶがきらきらと五線をえがく。', hab: '白嶺の東の尾根・夜', w: 3, b: [1060, 30, 60], cr: 0.16, sp: 7.2, rg: 3.6, guts: 4, tame: 0.025, r: 0.65, a: 'z_horn', l: ['z_gallop', 'z_snow', 'z_mirage', 'z_tempo', 'z_hail', 'z_meteor'], u: 'z_u_hoshi', c: 'chase', wd: ['z_horn', 'z_gallop', 'z_snow'], nm: ['コメット', 'ほうき', 'ユニ', 'ギンガ', 'ペガ'] },
 };
+Object.assign(Z, SKYZ);
 /** はじめからいる 6 種の族と紹介 */
 export const OLD = {
   slime: { f: 'puru', hab: '島のいたるところ', t: 'どんな音もまねできる、いちばん身近なモンスター。住む土地の音にそまって色が変わる。' }, bat: { f: 'hane', hab: '逆さ楽堂のうす暗い階', t: '影から生まれたコウモリ。耳がよすぎて、和音をまちがえるとすぐに気づく。' }, wisp: { f: 'rei', hab: '島の夜道・逆さ楽堂', t: 'だれかの消えのこった灯り。行き先をわすれて、ただよいつづけている。' },
   knight: { f: 'yoroi', hab: '逆さ楽堂の中ほど', t: '持ち主のいない鎧が、今も楽堂の扉を守っている。剣の拍子は、昔の行進曲のまま。' }, golem: { f: 'ishi', hab: '島の遺跡・逆さ楽堂', t: '遺跡をまもる石の番人。足音は低い太鼓となって、谷のむこうまでひびく。' }, mimic: { f: 'kara', hab: '逆さ楽堂の宝箱', t: '宝箱のふりをするからくり。ふたをパカパカ鳴らして、気づかれるのを待っている。' },
 };
 /** 図鑑の並び (番号順) */
-export const DEX = ['slime', 'pokodama', 'suzunari', 'awagasa', 'tsuraran', 'otogitsune', 'onsajika', 'haratsuzumi', 'jabarainu', 'rappajishi', 'bat', 'suzudori', 'metrowl', 'harpjaku', 'fluesagi', 'fuekoryu', 'cymbalga', 'genryu', 'organos', 'voltenor', 'rinkurage', 'tsuzumigame', 'kastagai', 'hornautil', 'utakujira', 'violog', 'hanauta', 'mokkinmushi', 'gakufucho', 'tronkabuto', 'rappasou', 'otamame', 'shanshan', 'sabogiro', 'guitargi', 'wisp', 'orgoost', 'yonakigasa', 'fumenobake', 'tsukumobiwa', 'golem', 'harisuisho', 'iwamajiro', 'hamoai', 'tourougan', 'knight', 'fanfaro', 'hyoshigi', 'cymbald', 'timbald', 'mimic', 'zenmaineko', 'gramofon', 'hitorigakutai', 'pianogumo', 'triain', 'tsukinone', 'wakuseil', 'yozoraou', 'hokiuma'];
+export const DEX = ['slime', 'pokodama', 'suzunari', 'awagasa', 'tsuraran', 'otogitsune', 'onsajika', 'haratsuzumi', 'jabarainu', 'rappajishi', 'bat', 'suzudori', 'metrowl', 'harpjaku', 'fluesagi', 'fuekoryu', 'cymbalga', 'genryu', 'organos', 'voltenor', 'rinkurage', 'tsuzumigame', 'kastagai', 'hornautil', 'utakujira', 'violog', 'hanauta', 'mokkinmushi', 'gakufucho', 'tronkabuto', 'rappasou', 'otamame', 'shanshan', 'sabogiro', 'guitargi', 'wisp', 'orgoost', 'yonakigasa', 'fumenobake', 'tsukumobiwa', 'golem', 'harisuisho', 'iwamajiro', 'hamoai', 'tourougan', 'knight', 'fanfaro', 'hyoshigi', 'cymbald', 'timbald', 'mimic', 'zenmaineko', 'gramofon', 'hitorigakutai', 'pianogumo', 'triain', 'tsukinone', 'wakuseil', 'yozoraou', 'hokiuma', ...SKYDEX];
 for (const k in Z) { const d = Z[k]; d.id = k; const S = ZSIZE[k] || [1, 0.5, 0, 0, 0]; d.h = S[0]; d.r ??= S[1]; d.lo = S[2]; d.hv = S[3]; d.hop = !!S[4]; d.fly = S[3] > 0; d.seat = S[5] || null; }
 export const ZOO = Z;
 export const isZoo = (k) => k in Z;

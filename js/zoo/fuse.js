@@ -1,7 +1,9 @@
 // 合体の決まり: 2 体から、どの種類が生まれるか。画面や 3D に関わらない、純粋な計算だけ
 // 1) 族の組み合わせ → 子の族  2) 2 つの音のまんなか → 子の音  3) その族とその音をもつ種類 (いなければ、族のもとになる種類が、その音の色で生まれる)
-// 4) 決まった 2 種類がそろったときだけ生まれる、特別な種類もいる。どちらを先に選んでも、結果は同じ
+// 4) 親のどちらかが空の生まれ (第二章の種類) なら、子も空の生まれになる。その族とその音の空の種類がいなければ、地上の種類が生まれる
+// 5) 決まった 2 種類がそろったときだけ生まれる、特別な種類もいる。どちらを先に選んでも、結果は同じ
 import { ZOO, OLD, DEX, FAM } from './data.js';
+import { SKYZ } from './sky.js';
 import { ZSIZE } from './size.js';
 import { repal, toHsl, toLin } from './tint.js';
 const inf = (k) => ZOO[k] || OLD[k]; export const famOf = (k) => inf(String(k).split('_')[0])?.f;
@@ -30,22 +32,27 @@ export const SPECIAL = [
   ['rinkurage', 'tsuzumigame', 'utakujira'], ['tronkabuto', 'otamame', 'guitargi'], ['knight', 'hamoai', 'cymbald'], ['cymbald', 'rappajishi', 'timbald'], ['mimic', 'violog', 'pianogumo'],
   ['tsukinone', 'metrowl', 'hokiuma'], ['hokiuma', 'utakujira', 'yozoraou'], ['golem', 'mimic', 'hitorigakutai'], ['tourougan', 'wisp', 'tsukumobiwa'], ['fumenobake', 'suzudori', 'harpjaku'], ['iwamajiro', 'haratsuzumi', 'golem'],
   ['haratsuzumi', 'kastagai', 'tsuzumigame'], ['iwamajiro', 'orgoost', 'hamoai'], ['triain', 'wakuseil', 'tsukinone'],
+  // 空の生まれ
+  ['kawauta', 'genryu', 'arpeggiorochi'], ['guitargi', 'tamporon', 'baobass'], ['meestro', 'timpuru', 'drammoth'], ['tsumidoremi', 'hoshizuku', 'musicaite'], ['gramofon', 'abarhythm', 'boirappa'],
+  ['sopurari', 'cometron', 'phenicello'], ['altonodon', 'arpeggiorochi', 'tempesta'], ['rappajishi', 'cometron', 'solario'],
 ];
 const pk = (a, b) => [a, b].sort().join('+'), SK2 = Object.fromEntries(SPECIAL.map(([a, b, c]) => [pk(a, b), c])), SPK = new Set(SPECIAL.map((x) => x[2]));
 /** 族のもと: ちょうどの音の種類がいないとき、その音の色で生まれる */
 export const BASE = { puru: 'slime', kemono: 'haratsuzumi', hane: 'bat', ryu: 'fuekoryu', mizu: 'rinkurage', mushi: 'mokkinmushi', kusaki: 'otamame', rei: 'wisp', ishi: 'iwamajiro', yoroi: 'knight', kara: 'mimic', hoshi: 'triain' };
-const TAB = {}; for (const f in BASE) for (const e of [...PIT, 'none']) (TAB[f] ||= {})[e] = DEX.filter((k) => famOf(k) === f && ZOO[k] && !SPK.has(k) && (ZOO[k].el || 'none') === e).sort((p, q) => (ZOO[p].w || 1) - (ZOO[q].w || 1))[0] || null;
+/** 空の生まれか */
+export const isSky = (k) => String(k).split('_')[0] in SKYZ;
+const mkT = (sky) => { const T = {}; for (const f in BASE) for (const e of [...PIT, 'none']) (T[f] ||= {})[e] = DEX.filter((k) => famOf(k) === f && ZOO[k] && isSky(k) === sky && !SPK.has(k) && (ZOO[k].el || 'none') === e).sort((p, q) => (ZOO[p].w || 1) - (ZOO[q].w || 1))[0] || null; return T; }, TAB = mkT(false), TSK = mkT(true);
 const ty = (k, e) => (e ? `${k}_${e}` : k), sp = (t) => { const [k, e] = String(t).split('_'); return [k, e || null]; };
 /** 2 つの型 ('種類_音') から、生まれる型。{ t: 型, k: 種類, el: 音, f: 族, sp: 特別な組み合わせか } */
 export function fuse(a, b) {
   const [ka, ea] = sp(a), [kb, eb] = sp(b), s = SK2[pk(ka, kb)], e = elMix(ea, eb); if (s) { const q = ZOO[s]?.el || e; return { t: ty(s, q), k: s, el: q, f: famOf(s), sp: 1 }; }
-  const f = famMix(famOf(ka), famOf(kb)), k = TAB[f][e || 'none'] || BASE[f]; return { t: ty(k, e), k, el: e, f, sp: 0 };
+  const f = famMix(famOf(ka), famOf(kb)), k = ((isSky(ka) || isSky(kb)) && TSK[f][e || 'none']) || TAB[f][e || 'none'] || BASE[f]; return { t: ty(k, e), k, el: e, f, sp: 0 };
 }
 /** 記録に使う、組み合わせの名前 */
 export const pairKey = (a, b) => pk(sp(a)[0], sp(b)[0]);
-/** その種類の作り方。{ sp: [親, 親] } か { f: 子の族, el: 音 ('*' = その族に決まった種類がいない音), fams: [[族, 族]…] } */
+/** その種類の作り方。{ sp: [親, 親] } か { f: 子の族, els: 音, fams: [[族, 族]…], sky: 親のどちらかが空の生まれのときだけ } */
 const FP = {}; { const L = Object.keys(FAM); L.forEach((a, i) => L.slice(i).forEach((b) => (FP[famMix(a, b)] ||= []).push([a, b]))); }
-export function waysTo(k) { const s = SPECIAL.find((x) => x[2] === k); if (s) return { sp: [s[0], s[1]] }; const f = famOf(k), own = [...PIT, 'none'].filter((e) => TAB[f][e] === k), rest = BASE[f] === k ? [...PIT, 'none'].filter((e) => !TAB[f][e]) : []; return { f, els: [...new Set([...own, ...rest])], fams: FP[f] }; }
+export function waysTo(k) { const s = SPECIAL.find((x) => x[2] === k); if (s) return { sp: [s[0], s[1]] }; const f = famOf(k); if (isSky(k)) return { f, sky: 1, els: [...PIT, 'none'].filter((e) => TSK[f][e] === k), fams: FP[f] }; const own = [...PIT, 'none'].filter((e) => TAB[f][e] === k), rest = BASE[f] === k ? [...PIT, 'none'].filter((e) => !TAB[f][e]) : []; return { f, els: [...new Set([...own, ...rest])], fams: FP[f] }; }
 // ---------------- 色 ----------------
 const O3 = { slime: [[0.95, 0.42, 0.16], [1, 0.75, 0.45], [1, 0.9, 0.6]], bat: [[0.24, 0.1, 0.42], [0.5, 0.28, 0.75], [0.95, 0.75, 0.3]], wisp: [[1, 0.5, 0.14], [1, 0.8, 0.45], [1, 0.95, 0.8]], knight: [[0.42, 0.5, 0.66], [0.75, 0.62, 0.3], [0.5, 0.1, 0.12]], golem: [[0.36, 0.32, 0.27], [0.25, 0.32, 0.12], [1, 0.55, 0.2]], mimic: [[0.36, 0.16, 0.06], [0.85, 0.6, 0.2], [0.75, 0.12, 0.16]] };
 /** 種類と音の、ふだんの 3 色 (線形) */
