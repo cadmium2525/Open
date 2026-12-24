@@ -13,6 +13,14 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.im
 export const line = (l, def = 1) => { if (!l) return () => def; if (typeof l === 'number') return () => l; return (t) => { if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t < l[i][0]) { const [a, x] = l[i - 1], [b, y] = l[i]; return x + ((y - x) * (t - a)) / (b - a || 1); } return l.at(-1)[1]; }; };
 /** 強さ 0〜1 → dB。楽器の pp から ff まで約 26dB */
 const DB = (x) => -26 * (1 - clamp(x, 0, 1.12));
+/** 管楽器が一息で吹ける長さ (秒) */
+const LUNG = { fl: 6.5, flx: 5.5, pic: 5.5, ob: 7.5, cl: 7.5, bn: 6.5, oca: 5, rec: 5, rect: 5.5, hn: 6.5, tp: 6, tb: 5.5, tu: 4.2 };
+/** 息継ぎ: 切れ目なく続く音の列を、一息の長さごとに、句の切れ目 (長い音の終わり・2 小節の頭) で短く区切る */
+export function breathe(ev, lung, bar) {
+  const E = ev.map((e) => ({ ...e })).sort((a, b) => a.t - b.t || a.m - b.m), open = [], all = []; for (const e of E) { let c = null; for (const q of open) if (Math.abs(q.end - e.t) < 0.045 && (!c || Math.abs(q.at(-1).m - e.m) < Math.abs(c.at(-1).m - e.m))) c = q; if (!c) { c = []; all.push(c); open.push(c); } c.push(e); c.end = e.t + e.d; }
+  for (const c of all) { let s = 0; while (s < c.length) { const t0 = c[s].t; if (c.end - t0 <= lung) break; let best = -1, bs = -9; for (let k = s; k < c.length - 1; k++) { const t = c[k].t + c[k].d, u = t - t0; if (u > lung && best >= 0) break; if (u < lung * 0.38) continue; const g = Math.abs(t / (bar * 2) - Math.round(t / (bar * 2))) * bar * 2 < 0.05 ? 1.5 : Math.abs(t / bar - Math.round(t / bar)) * bar < 0.05 ? 0.9 : 0, q = Math.min(1.6, c[k].d) + g + (u / lung) * 0.8; if (q > bs) { bs = q; best = k; } if (u > lung) break; } if (best < 0) break; const e = c[best]; e.d -= Math.min(0.24, Math.max(0.1, e.d * 0.38)); s = best + 1; } }
+  return E;
+}
 export class Player {
   constructor(lib, index, sr = 48000) { this.lib = lib; this.ix = index; this.sr = sr; this.wav = new Map(); }
   w(f) { let b = this.wav.get(f); if (!b) this.wav.set(f, (b = readWav(path.join(this.lib, f)))); return b; }
@@ -27,7 +35,7 @@ export class Player {
    */
   notes(id, ev, L, R, o = {}) {
     const I = INST[id], Z = this.ix.zones(id), Zs = I.sh ? this.ix.zones(I.sh) : null, r = rng(hash(o.seed ?? id)), dyn = o.dyn ?? (() => 1), hum = o.hum ?? 0.009, last = {}; let rr = 0; const keys = [...Z.keys()], ks = Zs && [...Zs.keys()]; const gs = () => (r() + r() + r() - 1.5) / 1.5;
-    ev = ev.slice().sort((a, b) => a.t - b.t || a.m - b.m);
+    ev = (LUNG[id] ? breathe(ev, LUNG[id], o.bar ?? 2) : ev.slice()).sort((a, b) => a.t - b.t || a.m - b.m);
     ev.forEach((e, k) => {
       const x = clamp(e.v * dyn(e.t) + gs() * 0.035, 0.03, 1.1); const short = Zs && (e.a === 's' || e.d < 0.15), II = short ? INST[I.sh] : I, zs = short ? Zs : Z, kk = short ? ks : keys, sus = II.k === 'sus';
       // いちばん近い録音。伸ばす音は、ときどき隣の録音を使って同じ音の連続を避ける

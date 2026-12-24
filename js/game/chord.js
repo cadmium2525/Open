@@ -6,8 +6,8 @@ import { CHORD, GRADE, SHAPE } from './data.js';
 import { clamp, rand, TAU } from '../core/util.js';
 const v = (x, y, z) => new T.Vector3(x, y, z);
 /** 小節の長さ (秒) / 音の種類が 1・2・3 のときの強さ / 進行 1 つの伸び / 進行の上限 / 鳴らしたときの高鳴り */
-export const BAR = 8, PG = 0.15, PMAX = 4; const POW = [0, 0.9, 2.9, 6.4], HEAT = [0, 3, 13, 28];
-/** 三和音が鳴ると、全員の技がこれだけ早くもどる (秒) */
+export const BAR = 8, PG = 0.15, PMAX = 4; const POW = [0, 1.3, 2.9, 6.4], HEAT = [0, 16, 13, 28];
+/** 三和音が鳴ると、全員の技がこれだけ早くもどる (秒)。ユニゾンは、鳴らした人の技がすぐにもどる */
 export const BACK = 2;
 /** 呼び声: 戦いが始まってから最初まで / 次まで / 待ってくれる長さ (秒) */
 const CALL0 = 11, CALL1 = 21, CALLT = 16;
@@ -22,7 +22,7 @@ export class Score {
   next(el) { const l = this.notes; if (l.length !== 2) return null; return { n: kinds([...l, { el }]), sh: l[0].el, end: el }; }
   /** 音を置く。w: 白い音 (どの音とも「ちがう音」として数える) */
   note(el, m, f, w) {
-    const g = this.g, l = this.notes; if (this.hold > 0 || l.length >= 3) return false; if (!l.length) { this.t = 0; this.len = BAR; if (m.ar.open) this.gain(m.ar.open, m); } else { this.t = Math.max(0, this.t - 1.5); if (l.length === 1 && m.ar.mid) this.len += m.ar.mid; }
+    const g = this.g, l = this.notes; if (this.hold > 0 || l.length >= 3) return false; const R = this.req; if (R && !w && el !== R.els[l.length]) { this.hold = 0.35; g.audio.tone(el, { vol: 0.5 }); g.audio.se('mute', { vol: 0.5 }); g.ui.noteBad?.(el, l.length, R.els[l.length]); return true; } if (!l.length) { this.t = 0; this.len = BAR; if (m.ar.open) this.gain(m.ar.open, m); } else { this.t = Math.max(0, this.t - 1.5); if (l.length === 1 && m.ar.mid) this.len += m.ar.mid; }
     this.gain(l.at(-1)?.id === m.id && !w ? 0.8 : 3, m); l.push({ el, w: w ? 1 : 0, id: m.id }); g.audio.tone(w ? 'white' : el, { vol: 0.8 }); const c = w ? COL.white : COL[el], q = f ? v(f.pos.x, f.pos.y + f.h * 0.7, f.pos.z) : v(g.player.pos.x, g.player.pos.y + 1.4, g.player.pos.z); g.fx.emit(P.note, q.x, q.y + 0.2, q.z, 0, 1.5, 0, c, 0.62, 1, { drag: 1.6 }); g.fx.emit(P.ring, q.x, q.y, q.z, 0, 0, 0, c, 0.3, 0.32, { end: 5 });
     g.ui.noteIn?.(l.length - 1); if (l.length === 3) { this.hold = 0.2; g.fx.after(0.14, () => this.play(l, m, f)); } return true;
   }
@@ -32,7 +32,7 @@ export class Score {
   play(l, m, f) {
     const g = this.g, C = g.combat, fx = g.fx, pl = g.player; if (this.notes !== l) return; this.notes = []; this.t = 0; const sh = l[0].el, end = l[2].el, n = kinds(l), c = COL[end]; this.prog = n > 1 && this.last && this.last !== end ? Math.min(PMAX, this.prog + 1) : 0; this.last = end; this.pt = 16; this.count++; this.on = { n, sh, end, l, prog: this.prog, t: g.tk };
     const near0 = f || C.nearest(pl.pos, 12), q = (near0?.pos || v(pl.pos.x + Math.sin(pl.yaw) * 3, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 3)).clone(); q.y = g.world.ground(q.x, q.z, q.y + 2); const k = POW[n] * (1 + this.prog * PG) * C.rx(m) * (1 + (m.ar.end || 0));
-    this.gain(HEAT[n], m); g.audio.chord(l, end, n); g.ui.chord?.(this.on); C.stop([0, 0.02, 0.05, 0.09][n]); g.cam.shake([0, 0.16, 0.34, 0.6][n]); if (n > 1) { g.eng.look.flash.set(...c.map((x) => 0.55 + x * 0.45), n > 2 ? 0.3 : 0.14); g.eng.look.radial = Math.max(g.eng.look.radial, n > 2 ? 0.8 : 0.35); } if (n > 2) { for (const p of pl.party) p.sk_cd = Math.max(0, p.sk_cd - BACK); fx.column(3, q, 2.1, 9, 1.05, c, 0.55); }
+    this.gain(HEAT[n], m); g.audio.chord(l, end, n); g.ui.chord?.(this.on); C.stop([0, 0.02, 0.05, 0.09][n]); g.cam.shake([0, 0.16, 0.34, 0.6][n]); if (n > 1) { g.eng.look.flash.set(...c.map((x) => 0.55 + x * 0.45), n > 2 ? 0.14 : 0.07); g.eng.look.radial = Math.max(g.eng.look.radial, n > 2 ? 0.6 : 0.3); } if (n === 1) m.sk_cd = 0; if (n > 2) { for (const p of pl.party) p.sk_cd = Math.max(0, p.sk_cd - BACK); fx.column(3, q, 2.1, 9, 1.05, c, 0.55); }
     // 1 つ目の音のかたちに並べて鳴らす。o: rs 広さ, ks 威力, hs 回復の割合, hit 同じ敵には 1 度だけ
     const at = (p, o) => this.sound(end, n, p, { k, m, f: near0, l, ...o }), once = new Set(), G = (x, z) => v(x, g.world.ground(x, z, q.y + 2), z), foe = () => (near0 && !near0.dead ? G(near0.pos.x, near0.pos.z) : q);
     if (sh === 'water') at(q, { rs: 1.5, ks: 0.95, hs: 1.2, main: 1 });
@@ -70,7 +70,7 @@ export class Score {
     const g = this.g; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } if (L.length < 3) L.push(L[0]); const els = L.slice(0, 3); this.req = { els, t: 0, by: b, T: CALLT }; els.forEach((el, i) => g.fx.after(0.25 + i * 0.3, () => { g.audio.tone(el, { vol: 0.7, oct: -12 }); g.fx.emit(P.note, b.pos.x, b.pos.y + b.h * 0.9, b.pos.z, (i - 1) * 1.6, 2.2, 0, COL[el], 1.1, 1.7, { drag: 1.5 }); g.fx.ground(b.pos, 1, 6 + i * 1.5, 0.7, COL[el], 4); })); g.audio.se('call', { vol: 0.8 }); g.ui.callIn?.(this.req);
   }
   /** 鳴らした和音が、呼び声と同じ並びか (白い音は、どの音のかわりにもなる) */
-  answer(l) { const R = this.req, b = R.by, g = this.g; if (!l.every((x, i) => x.w || x.el === R.els[i])) { g.ui.callMiss?.(); return; } this.endCall(1); g.fx.after(0.2, () => { if (b.dead) return; g.audio.se('answer'); g.cam.shake(0.8); g.eng.look.radial = 1; const p = b.pos; g.fx.column(3, p, 3, 12, 1.5, COL.gold, 1); R.els.forEach((el, i) => g.fx.ground(p, 1, 7 + i * 2.4, 0.8 + i * 0.16, COL[el], 4, 1.4)); b.cd = Math.max(b.cd, 1); if (b.st === 'roar') b.st = 'chase'; b.poise = 0; b.onHit(0, { stag: 1 }); this.gain(20, g.player.cur); }); }
+  answer(l) { const R = this.req, b = R.by, g = this.g; if (!l.every((x, i) => x.w || x.el === R.els[i])) return; this.endCall(1); g.fx.after(0.2, () => { if (b.dead) return; g.audio.se('answer'); g.cam.shake(0.8); g.eng.look.radial = 1; const p = b.pos; g.fx.column(3, p, 3, 12, 1.5, COL.gold, 1); R.els.forEach((el, i) => g.fx.ground(p, 1, 7 + i * 2.4, 0.8 + i * 0.16, COL[el], 4, 1.4)); b.cd = Math.max(b.cd, 1); if (b.st === 'roar') b.st = 'chase'; b.poise = 0; b.onHit(0, { stag: 1 }); this.gain(20, g.player.cur); }); }
   /** 返せなかった: 主を中心に、黙の波が広がる (離れるか、かわせば当たらない) */
   wave(b) { const g = this.g; if (b.dead || b.broken) return; const p = b.pos.clone(), R = 8.5 + b.r; b.tell(p.x, p.z, R, 1.35); g.audio.se('mute', { vol: 0.9 }); g.fx.after(1.35, () => { if (b.dead || b.broken) return; g.fx.ground(p, 1, R * 1.1, 0.5, COL.dark, 0, 1.5); g.audio.se('boss_slam', { vol: 0.8 }); g.cam.shake(0.7); const pl = g.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < R && pl.pos.y < p.y + 3) { const r = pl.hurt(b.atk * 1.15, p, { boss: 1, heavy: 1, kb: 6 }); if (r && r !== 'dodge') this.heat = Math.max(0, this.heat - 20); } }); }
   endCall(ok) { this.req = null; this.ct = CALL1; this.g.ui.callOut?.(ok); }
