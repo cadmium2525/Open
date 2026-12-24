@@ -125,9 +125,13 @@ const Z = () => ({ atk: 0, hp: 0, def: 0, atkp: 0, hpp: 0, defp: 0, cr: 0, cd: 0
 /** モンスターの能力 */
 export function monStats(m, list = []) {
   const K = MK[split(m.k).kind], s = Z(), g = grow(m.lv), t = 1 + ((m.tl || 1) - 1) * 0.05; for (const e of list) if (e) { const q = eqStats(e); for (const [k, v] of [...q.m, ...q.b]) if (k in s) s[k] += v; } const N = NAT[m.nt || 0].x; for (const k in N) s[k] += N[k];
-  return { hp: Math.round((K.b[0] * g * t + s.hp) * (1 + s.hpp)), atk: Math.round((K.b[1] * g * t + s.atk) * (1 + s.atkp)), def: Math.round((K.b[2] * (1 + (m.lv - 1) * 0.06) * t + s.def) * (1 + s.defp)), cr: Math.min(0.8, K.cr + s.cr + m.lv * 0.001), cd: 0.5 + s.cd, eld: s.eld, nad: 0, skd: s.skd, en: 0, cdr: Math.min(0.45, s.cdr), heal: s.heal, pk: {} };
+  return { hp: Math.round((K.b[0] * g * t + s.hp) * (1 + s.hpp)), atk: Math.round((K.b[1] * g * t + s.atk) * (1 + s.atkp)), def: Math.round((K.b[2] * (1 + (m.lv - 1) * 0.06) * t + s.def) * (1 + s.defp)), cr: Math.min(0.8, K.cr + s.cr + m.lv * 0.001 + naLv(m) * 0.01), cd: 0.5 + s.cd, eld: s.eld, nad: 0, skd: s.skd, en: 0, cdr: Math.min(0.45, s.cdr), heal: s.heal, pk: {} };
 }
 export const monPower = (S) => power(S);
+/** なつき: なでる・実をあげる・いっしょに戦うと、すこしずつ深まる。印 1 つごとにクリティカル率 +1% */
+const NA = [8, 24, 50, 90, 150];
+export const naLv = (m) => NA.filter((x) => (m.na || 0) >= x).length;
+export const addNa = (m, n) => { const a = naLv(m); m.na = Math.min(200, Math.round(((m.na || 0) + n) * 10) / 10); return naLv(m) - a; };
 // ---------------- 名前 ----------------
 const NM = { slime: ['ぷるり', 'まるもち', 'ゼリー', 'ぽよん', 'しずく', 'ぷにすけ', 'たぷたぷ', 'ラムネ'], bat: ['クロ', 'ばたこ', 'ヤミ', 'こうた', 'ルナ', 'パタパタ', 'シャドウ', 'キキ'], wisp: ['ともしび', 'ヒカリ', 'ふわり', 'ランプ', 'ゆらぎ', 'ホタル', 'コハク', 'ミラ'], knight: ['カイト', 'シルド', 'アーサー', 'ガラハド', 'てつまる', 'レオン', 'ガウェイン', 'ナイト'], golem: ['いわお', 'ゴロ', 'どっしり', 'ドルメン', 'やまと', 'イワン', 'タイタン', 'ロック'], mimic: ['パクパク', 'たからばこ', 'ミミ', 'がぶりん', 'トレジャ', 'はらぺこ', 'カパカパ', 'ベロ'] };
 export const randName = (k, rnd = Math.random) => { const l = NM[split(k).kind] || ZOO[split(k).kind].nm; return l[Math.floor(rnd() * l.length)]; };

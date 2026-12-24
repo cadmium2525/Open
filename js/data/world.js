@@ -54,7 +54,7 @@ export const NESTS = [
   // 薄紅の森
   { id: 's1', x: -396, z: 250, lv: 4, mobs: [['suzunari', 2], ['shanshan', 1]] }, { id: 's2', x: -566, z: 224, lv: 5, mobs: [['otogitsune', 2]] }, { id: 's3', x: -500, z: 96, lv: 5, mobs: [['hanauta', 3]] }, { id: 's4', x: -600, z: -40, lv: 7, mobs: [['guitargi', 1], ['shanshan', 1]] }, { id: 's5', x: -410, z: 130, lv: 5, h: [18.5, 5], mobs: [['metrowl', 2]] },
   // 琥珀の台地
-  { id: 'a1', x: 536, z: 161, lv: 5, mobs: [['maracaboten', 2], ['iwamajiro', 1]] }, { id: 'a2', x: 628, z: 66, lv: 6, mobs: [['haratsuzumi', 1], ['iwamajiro', 1]] }, { id: 'a3', x: 460, z: 4, lv: 7, mobs: [['tronkabuto', 1]] }, { id: 'a4', x: 590, z: -140, lv: 7, mobs: [['hamoai', 1]] }, { id: 'a5', x: 709, z: 14, lv: 8, mobs: [['rappajishi', 1]] }, { id: 'a6', x: 490, z: -110, lv: 8, mobs: [['cymbalga', 1]] },
+  { id: 'a1', x: 536, z: 161, lv: 5, mobs: [['sabogiro', 2], ['iwamajiro', 1]] }, { id: 'a2', x: 628, z: 66, lv: 6, mobs: [['haratsuzumi', 1], ['iwamajiro', 1]] }, { id: 'a3', x: 460, z: 4, lv: 7, mobs: [['tronkabuto', 1]] }, { id: 'a4', x: 590, z: -140, lv: 7, mobs: [['hamoai', 1]] }, { id: 'a5', x: 709, z: 14, lv: 8, mobs: [['rappajishi', 1]] }, { id: 'a6', x: 490, z: -110, lv: 8, mobs: [['cymbalga', 1]] },
   // 潮騒の浜
   { id: 'b1', x: -392, z: 684, lv: 3, mobs: [['kastagai', 3]] }, { id: 'b2', x: -477, z: 638, lv: 4, mobs: [['awagasa', 2], ['kastagai', 1]] }, { id: 'b3', x: -278, z: 690, lv: 4, h: [18.5, 5], mobs: [['rinkurage', 3]] }, { id: 'b4', x: -430, z: 604, lv: 8, h: [4, 8], mobs: [['utakujira', 1]] },
   // 白嶺

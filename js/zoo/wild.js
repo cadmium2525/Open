@@ -5,6 +5,7 @@ import { Pal } from '../game/pals.js';
 import { SK } from '../game/mons.js';
 import { P } from '../game/fx.js';
 import { zooBody, zooMat, EMPTY } from './body.js';
+import { songOf } from './data.js';
 import { zooU, depthZ } from './stand.js';
 import { ZRIG } from './rig.js';
 import { MOVES } from './moves.js';
@@ -20,7 +21,7 @@ mix(Foe, {
   /** 足音 */
   zstep(run) { if (this.sleep || this.hide) return; const w = this.K.w; if (w < 2 && !this.K.met) return; const p = this.g.player.pos, d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z); if (d > 16) return; this.g.audio.se(w === 3 ? 'golem_step' : 'step3', { pos: this.pos, vol: (w === 3 ? 0.34 : 0.16) * (this.ally ? 0.4 : 1) * (run > 0.3 ? 1.2 : 1), gap: 0.09, vary: 0.12, rate: w === 3 ? 1.15 : 0.9 }); },
   /** 鳴き声 (種類の族ごとの楽器) */
-  voice(k = 0.5, o = {}) { this.g.audio.se('cry_' + this.K.f, { pos: this.pos, vol: k * (this.K.w === 3 ? 1.1 : 0.85), rate: [1, 1.16, 1, 0.82][this.K.w] * (1 + ((this.seed * 7.3) % 1 - 0.5) * 0.06), gap: 0.25, ...o }); },
+  voice(k = 0.5, o = {}) { const S = songOf(this.kind); this.g.audio.cry(S.f, S.l, { pos: this.pos, vol: k * (this.K.w === 3 ? 1.1 : 0.85), ...o, rate: S.r * (o.rate || 1) * (1 + ((this.seed * 7.3) % 1 - 0.5) * 0.05) }); },
   cry(S) { if (S.d && Math.random() < (S.ult ? 1 : 0.5)) this.voice(this.ally ? 0.3 : 0.6); },
 });
 MAKE.body = (f, seen) => {

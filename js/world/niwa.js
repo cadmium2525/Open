@@ -8,7 +8,7 @@ import { NIWA as N } from '../data/world.js';
 import { rng, damp, TAU } from '../core/util.js';
 const V3 = T.Vector3, lin = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((x) => (x / 255) ** 2.2); };
 const KC = ['#4aa8f0', '#3fc88e', '#7fd8ea', '#f0b429', '#ff7a45', '#b06cf0'], IV = '#f3ead2', WD = '#8a5a34', NV = '#262247', CO = '#f0563f', BR = '#d9a441', TL = '#2d6f7d';
-export const HUT = { x: 0, z: -8.1, r: 2.5 }, POND = { x: 7.1, z: -2.4, r: 2.35 }, GAP = 1.75, NB = 8; // 庭の中の座標 (+z が門の向き)
+export const HUT = { x: 0, z: -8.1, r: 2.5 }, POND = { x: 7.1, z: -2.4, r: 2.35 }, PROPS = [[-6.6, 5.6, 0.82], [-5.25, 6.55, 0.62], [-7.6, 4.35, 0.56], [4.6, -8.6, 0.62], [5.75, -7.9, 0.62], [6.3, 5.4, 1.1], [-2.5, 9.6, 0.15], [2.5, 9.6, 0.15], [-3.3, -4.6, 0.15], [3.3, -4.6, 0.15]] /* 太鼓・わら・えさ箱・灯り */, GAP = 1.75, NB = 8; // 庭の中の座標 (+z が門の向き)
 const BAR = Array.from({ length: NB }, (_, i) => ({ x: Math.sin(i * 0.9) * 0.16, z: 8.3 - i * 1.32, w: 1.32 - i * 0.062 })); // 長い板ほど低い音
 /** 色と材質 (k: 0 塗り 1 木 2 漆喰 3 屋根板 4 真鍮 5 わら 6 灯り 7 木琴の板 + 番号) を持つ部品の組み立て */
 class Kit extends Stone {

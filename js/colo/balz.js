@@ -7,7 +7,7 @@ export const BALZ = {
   cymbalga: [0.89, 0.97, 0.85], voltenor: [0.68, 0.75, 0.66], rinkurage: [0.79, 0.87, 0.74], tsuzumigame: [0.7, 0.66, 0.64],
   kastagai: [0.89, 0.87, 0.91], hornautil: [0.76, 0.79, 0.75], utakujira: [0.51, 0.54, 0.52], violog: [1.1, 1.0, 0.81],
   hanauta: [0.92, 0.92, 0.91], tronkabuto: [0.81, 0.81, 0.79], gakufucho: [0.96, 0.95, 0.85], mokkinmushi: [0.84, 0.88, 0.85],
-  rappasou: [0.63, 0.63, 0.59], shanshan: [0.68, 0.68, 0.76], maracaboten: [0.65, 0.66, 0.72], guitargi: [0.48, 0.55, 0.42],
+  rappasou: [0.63, 0.63, 0.59], shanshan: [0.68, 0.68, 0.76], sabogiro: [0.65, 0.66, 0.72], guitargi: [0.48, 0.55, 0.42],
   otamame: [1.07, 1.13, 0.98], orgoost: [0.73, 0.75, 0.69], yonakigasa: [1.0, 1.04, 0.96], tsukumobiwa: [0.94, 0.97, 0.84],
   fumenobake: [0.94, 1.04, 1.01], tourougan: [0.72, 0.76, 0.71], harisuisho: [0.91, 0.95, 0.97], hamoai: [0.72, 0.71, 0.85],
   iwamajiro: [0.89, 0.86, 0.85], fanfaro: [0.85, 0.84, 0.73], cymbald: [0.81, 0.91, 0.81], hyoshigi: [0.71, 0.74, 0.75],

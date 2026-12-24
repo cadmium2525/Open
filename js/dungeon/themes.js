@@ -15,7 +15,7 @@ export const THEMES = [
 ];
 /** 景色ごとに住む、新しい種類 [ふつう, 大きくてまれ] (js/zoo/data.js)。出るのは、その種類の本来の音だけ */
 const LIVE = {
-  moss: [['fanfaro', 'jabarainu', 'mokkinmushi', 'otamame', 'rappasou'], []], amber: [['iwamajiro', 'maracaboten', 'haratsuzumi', 'harisuisho'], ['cymbalga']], mirror: [['hornautil', 'yonakigasa', 'tsuzumigame', 'pokodama'], ['genryu']], ice: [['tsuraran', 'harisuisho', 'fluesagi', 'orgoost'], ['utakujira']], forge: [['tourougan', 'tsukumobiwa', 'tronkabuto', 'kastagai'], ['cymbald']],
+  moss: [['fanfaro', 'jabarainu', 'mokkinmushi', 'otamame', 'rappasou'], []], amber: [['iwamajiro', 'sabogiro', 'haratsuzumi', 'harisuisho'], ['cymbalga']], mirror: [['hornautil', 'yonakigasa', 'tsuzumigame', 'pokodama'], ['genryu']], ice: [['tsuraran', 'harisuisho', 'fluesagi', 'orgoost'], ['utakujira']], forge: [['tourougan', 'tsukumobiwa', 'tronkabuto', 'kastagai'], ['cymbald']],
   volt: [['zenmaineko', 'rinkurage', 'shanshan', 'hanauta'], ['timbald', 'voltenor']], petal: [['hyoshigi', 'otogitsune', 'metrowl', 'suzunari'], ['guitargi']], star: [['fumenobake', 'gramofon', 'wakuseil', 'triain'], ['pianogumo', 'hokiuma']], heaven: [['gakufucho', 'harpjaku', 'onsajika', 'hitorigakutai'], ['organos', 'rappajishi']], abyss: [['fumenobake', 'tsukumobiwa', 'hyoshigi', 'tsukinone'], ['voltenor', 'organos', 'pianogumo', 'timbald', 'yozoraou']],
 }; for (const t of THEMES) t.zoo = LIVE[t.id].map((l) => l.map(homeOf));
 /** 10 階ごとの主。hp は「その階のふつうの敵の何倍か」 */

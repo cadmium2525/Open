@@ -192,7 +192,7 @@ export class Pals {
   aside(c, dt) { const p = this.g.player, k = this.g.cam.c.position, ax = k.x - p.pos.x, az = k.z - p.pos.z, L = Math.hypot(ax, az); if (c.dead || this.scene || L < 1 || c.act?.f) return; const ux = ax / L, uz = az / L, dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z, al = dx * ux + dz * uz, la = dx * uz - dz * ux, W = c.r + 0.85; if (al < 0.3 || al > L + 1 || Math.abs(la) > W) return; const s = la >= 0 ? 1 : -1, v0 = (W - Math.abs(la)) * 5 * dt, x = c.pos.x + uz * s * v0, z = c.pos.z - ux * s * v0; if (this.g.world.dun?.solid?.(x, z)) return; c.pos.x = x; c.pos.z = z; }
   // --- ついてくる・戦う ---
   follow(c, dt) {
-    const g = this.g, p = g.player, fight = p.combatT > 0; c.look -= dt; if ((c.tk = (c.tk || 0) - dt) <= 0) { c.tk = 0.3; c.tgt = fight ? this.pickFoe(c) : null; } if (c.tgt && (c.tgt.dead || c.tgt.safe)) c.tgt = null; c.aggro = !!c.tgt; if (c.tgt && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 15) return this.fightAI(c, dt);
+    const g = this.g, p = g.player, fight = p.combatT > 0; if ((c.tk = (c.tk || 0) - dt) <= 0) { c.tk = 0.3; c.tgt = fight ? this.pickFoe(c) : null; } if (c.tgt && (c.tgt.dead || c.tgt.safe)) c.tgt = null; c.aggro = !!c.tgt; if (c.tgt && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 15) return this.fightAI(c, dt);
     // 並んで歩く位置: 主人公の横。縦画面は横幅がせまいので、体の大きさのぶんだけ画面の奥へずらして、いつも見えるようにする
     // (カメラの前をふさがない側を歩く。立ち止まっているあいだは場所を変えない)。動きだすまで少し待ち、止まるときはなめらかに
     c.side2 ||= 1; const y = p.yaw, nar = g.eng.camera.aspect < 1; if (p.speed > 0.6 || !c.cf) { const cy = g.cam.yaw; c.cf = [-Math.sin(cy), -Math.cos(cy)]; const q = Math.cos(y) * c.cf[0] - Math.sin(y) * c.cf[1]; if (Math.abs(q) > 0.45) c.side2 = Math.sign(q); }
