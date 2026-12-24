@@ -1,6 +1,6 @@
 // 闘技場の試合の舞台 (空の下)。迷宮の階と同じ口を持つ: ground / collide / h / solid / ceil / camOut / env / update / dispose
 import * as T from '../../lib/three.min.js';
-import { G, mat } from '../render/engine.js';
+import { G, mat, BLEND } from '../render/engine.js';
 import { clamp, damp, lerp, smooth, TAU } from '../core/util.js';
 import { kit, crowd, crowdMeshes, rankTex } from './kit.js';
 import { profile, FR } from './build.js';
@@ -12,7 +12,7 @@ export const MOOD = { E: ['#3f6fb5', 10.2], D: ['#2f8f6d', 11.4], C: ['#1f93b8',
 export class ArenaStage {
   constructor(g) {
     this.g = g; const e = (this.e = g.eng), K = (this.K = kit(e, g.world.props.base)), u = (this.u = K.mk()), M = (this.M = K.mats(u)); this.open = true; this.cov = 0.85; this.root = new T.Object3D(); e.scene.add(this.root); this.casts = []; const add = (geo, m, o = 10, cast) => { const x = new T.Mesh(geo, m); x.renderOrder = o; x.frustumCulled = false; this.root.add(x); if (cast) { e.cast(x, K.dep); this.casts.push(x); } return x; };
-    add(K.bowl(), M.stone, 11, 1); add(K.cloth(), M.stone, 13); this.sail = add(K.sails(), M.stone, 13); add(K.masts(), M.stone, 14); add(K.braz(), M.stone, 12, 1); add(K.sand(), M.sand, 10); this.fl = add(K.flames(), M.flame, 950); this.gr = [0, 1].map((i) => { const m = add(K.grille(), M.stone, 12); m.rotation.y = i * Math.PI; return m; }); this.gate = [0, 0]; this.gv = [0, 0];
+    add(K.bowl(), M.stone, 11, 1); add(K.cloth(), M.stone, 13); this.sail = add(K.sails(), M.stone, 13); add(K.masts(), M.stone, 14); add(K.braz(), M.stone, 12, 1); add(K.sand(), M.sand, 10); this.fl = add(K.flames(), M.flame, 950); this.gr = [0, 1].map((i) => { const m = add(K.grille(), M.stone, 12); m.rotation.y = i * Math.PI; return m; }); this.gate = [0, 0]; this.gv = [0, 0]; { const g2 = new T.PlaneGeometry(2, 2); g2.rotateX(-Math.PI / 2); this.rg = ['#35c8ff', '#ff4f3a'].map((c) => { const uC = { value: new T.Vector4(...lin(c), 0) }, m = add(g2, mat({ u: { uC }, vs: `in vec3 position; out vec2 vU; void main(){ vU=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fs: `in vec2 vU; uniform vec4 uC; void main(){ float r=length(vU), a=fwidth(r); float k=smoothstep(.86-a,.86+a,r)*smoothstep(1.+a*.0,1.-a*2.,r); float g=smoothstep(.2,.8,r)*step(r,.8)*.22; oC=vec4(uC.rgb*1.3/uExposure,(k*.92+g)*uC.a); }`, ...BLEND, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 15); m.visible = false; m.u = uC; return m; }); }
     this.cw = crowdMeshes(crowd(FILL[e.qk] ?? 0.7), M.crowd); for (const m of this.cw) this.root.add(m); this.cheer = 0.12; this.want = 0.12; this.clap = 0; this.wv = 0; this.wa = 0; this._scuff(); this.rank('E');
   }
   /** 砂についた跡: 動くたびに筆を置き、ゆっくりならされていく */

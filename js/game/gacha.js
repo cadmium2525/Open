@@ -14,7 +14,7 @@ export function settle(save, r) { const d = save.d; if (r.it) { save.add({ note:
 export const costOf = (n) => (n >= 10 ? RATE.ten : RATE.cost * n);
 const log = (g, r) => { g.hist.unshift({ s: r.star, i: r.id || r.it.id, t: Date.now() }); g.hist.length = Math.min(g.hist.length, 100); };
 export function pull(save, n) { const g = save.d.g, cost = costOf(n); if (!save.can({ dew: cost })) return null; save.add({ dew: -cost }); const out = []; for (let i = 0; i < n; i++) out.push(draw(g)); // はじめての 10 回は、いちばん珍しい仲間が 1 人以上
-  if (n === 10 && !save.d.seen.first10) { save.d.seen.first10 = 1; if (!out.some((o) => o.star === 5)) out[pick([6, 7, 8, 9])] = { star: 5, id: pick(S5) }; } for (const r of out) { settle(save, r); log(g, r); } save.write(); return out; }
+  const E = save.d.seen; if (!E.first10) { E.n10 = (E.n10 || 0) + n; if (out.some((o) => o.star === 5)) E.first10 = 1; else if (E.n10 >= 10) { E.first10 = 1; const L = out.map((o, i) => i).filter((i) => out[i].star === 3), l = L.filter((i) => i >= 5); out[l.length ? pick(l) : L.length ? pick(L) : n - 1] = { star: 5, id: pick(S5) }; } } for (const r of out) { settle(save, r); log(g, r); } save.write(); return out; }
 /** つぼみが満ちたとき: 好きな仲間を 1 人迎える */
 export function bloom(save, id) { const g = save.d.g; if (g.bud < RATE.bud) return null; g.bud -= RATE.bud; const r = settle(save, { star: CHARS[id].star, id, pick: 1 }); log(g, r); save.write(); return [r]; }
 /** 3D の演出: 種に朝露が落ち、芽が伸びて五線の上に並び、つぼみが開く */

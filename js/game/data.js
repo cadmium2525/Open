@@ -3,14 +3,14 @@ export const ELEMENTS = {
   fire: { n: '炎', c: '#ff7038', g: 'fire' }, water: { n: '水', c: '#3aa0ff', g: 'water' }, wind: { n: '風', c: '#66e07c', g: 'wind' },
   thunder: { n: '雷', c: '#ffd21f', g: 'thunder' }, ice: { n: '氷', c: '#8be4ff', g: 'ice' }, light: { n: '光', c: '#ff9ec4', g: 'light' }, phys: { n: '物理', c: '#ffffff', g: 'none' },
 };
-export const WEAPON_N = { sword: '片手剣', claymore: '大剣', spear: '長槍', bow: '弓', catalyst: '竪琴' };
+export const WEAPON_N = { sword: '片手剣', great: '大剣', spear: '長槍', bow: '弓', harp: '竪琴' };
 // 音と和音: 仲間ひとりひとりが 1 つの音を持つ (五音音階。どの 3 つを重ねてもきれいに響く)
 /** s 階名 / pos 五線の上の高さ (0 = いちばん下の線、1 つで半段) / semi 基準の音からの半音 */
 export const TONE = { water: { s: 'ド', pos: 0, semi: 0 }, wind: { s: 'レ', pos: 1, semi: 2 }, ice: { s: 'ミ', pos: 2, semi: 4 }, thunder: { s: 'ソ', pos: 4, semi: 7 }, fire: { s: 'ラ', pos: 5, semi: 9 }, light: { s: '高いド', pos: 7, semi: 12 } };
-/** 1 つ目の音が、和音の鳴り方 (かたちと届くところ) を決める。s: 鍵にそえる短い名 */
+/** 1 つ目の音が、和音の鳴り方 (かたちと届くところ) を決める */
 export const SHAPE = {
-  fire: { n: 'あつまる', s: '一点', d: 'せまい所へ、いちばん強く鳴る' }, water: { n: 'ひろがる', s: '広く', d: '遠くの敵まで、広く鳴る' }, wind: { n: 'つきぬける', s: '直線', d: '正面へ、まっすぐ長くのびる' },
-  thunder: { n: 'とびうつる', s: '三か所', d: '三体の敵のところで、一度に鳴る' }, ice: { n: 'くりかえす', s: '三度', d: '同じ相手のところで、三度鳴る' }, light: { n: 'ふりそそぐ', s: '雨', d: '小さな響きが、いくつも空から降る' },
+  fire: { n: 'あつまる', d: 'せまい所へ、いちばん強く鳴る' }, water: { n: 'ひろがる', d: '遠くの敵まで、広く鳴る' }, wind: { n: 'つきぬける', d: '正面へ、まっすぐ長くのびる' },
+  thunder: { n: 'とびうつる', d: '三体の敵のところで、一度に鳴る' }, ice: { n: 'くりかえす', d: '同じ相手のところで、三度鳴る' }, light: { n: 'ふりそそぐ', d: '小さな響きが、いくつも空から降る' },
 };
 /** 3 つ目の音が、和音の効き目を決める */
 export const CHORD = {
@@ -45,15 +45,15 @@ export const artsOf = (id, c) => { const o = {}; ARTS[id].forEach((st, i) => { i
 export const CHARS = {
   sora: { n: 'ソラ', t: '蒼穹の奏者', star: 4, el: 'wind', wp: 'sword', fem: false, base: [1120, 26, 62], look: { a: '#c9d8ea', b: '#e8c065', g: '#8dffa6', s: 1 }, cape: { col: '#234a8f', in: '#0e1f42', trim: '#e6bd62' }, pose: 'v_cool', voice: 0,
     sk: { n: '笛の小鳥', d: '横笛を吹き、風の小鳥を六羽はなつ。小鳥は敵を追いかけてつつく。', cd: 7, k: 2.4, kind: 'birds' }, bu: { n: '五線のうねり', d: '風でできた五線譜の大波を、正面へ続けざまに放つ。最後の一枚は敵を高く打ち上げる。', en: 60, k: 2.5, kind: 'waves', pose: 'buA' }, line: '風が呼んでる。行こう、音のある世界へ。', bio: '音を失った世界で、ただひとり風の歌を聴くことができる笛吹き。村に残された最後の楽譜を手に、眠った鐘の塔を鳴らしに行く。' },
-  akane: { n: 'アカネ', t: '祭り太鼓の打ち手', star: 4, el: 'fire', wp: 'claymore', fem: true, base: [1240, 30, 70], look: { a: '#d8c2b8', b: '#d99a3c', g: '#ff7a3a' }, cape: { col: '#7d1620', in: '#2c070b', trim: '#f0a848', w: 0.32, len: 0.7 }, pose: 'v_cool',
+  akane: { n: 'アカネ', t: '祭り太鼓の打ち手', star: 4, el: 'fire', wp: 'great', fem: true, base: [1240, 30, 70], look: { a: '#d8c2b8', b: '#d99a3c', g: '#ff7a3a' }, cape: { col: '#7d1620', in: '#2c070b', trim: '#f0a848', w: 0.32, len: 0.7 }, pose: 'v_cool',
     sk: { n: '一番太鼓', d: '大太鼓をすえ、大剣で三度打ち鳴らす。打つたびに、炎の輪が遠くまで広がる。', cd: 8, k: 2.9, kind: 'drum' }, bu: { n: '三尺玉乱れ打ち', d: '花火を次々に打ち上げる。空で開いた火の花が、敵の上に降りそそぐ。最後の一発は特大。', en: 60, k: 1.15, kind: 'hanabi', pose: 'buA' }, line: 'まどろっこしいのは苦手！ 一気に決めるよ！', bio: '琥珀の台地の祭りで、大太鼓を打っていた。音が消えて祭りがなくなった日から、大剣をばちの代わりに旅をしている。口は悪いが面倒見がよい。' },
-  mio: { n: 'ミオ', t: '水鏡の歌い手', star: 4, el: 'water', wp: 'catalyst', fem: true, base: [1060, 24, 58], look: { a: '#bfe2ff', b: '#d8e8ff', g: '#49b6ff' }, pose: 'v_calm',
+  mio: { n: 'ミオ', t: '水鏡の歌い手', star: 4, el: 'water', wp: 'harp', fem: true, base: [1060, 24, 58], look: { a: '#bfe2ff', b: '#d8e8ff', g: '#49b6ff' }, pose: 'v_calm',
     sk: { n: '水面の声', d: '歌声で、譜面に「白い音」を1つ置く。白い音は、どの音とも「ちがう音」になる。まわりの敵を押しもどし、全員の体力も少し回復する。', cd: 10, k: 1.5, heal: 0.1, kind: 'mirror' }, bu: { n: '水鏡の輪唱', d: '14秒のあいだ、鳴らした和音がもう一度こだまする。こだまするたびに、全員の体力が少し回復する。', en: 70, k: 2.4, heal: 0.03, kind: 'canon', pose: 'buB' }, line: '大丈夫、水はちゃんと覚えているから。', bio: '湖のほとりで育った歌い手。歌の木が沈黙した日から、水面に映る「昔の音」を集めている。' },
   ciel: { n: 'シエル', t: '零度の歌人形', star: 5, el: 'ice', wp: 'spear', fem: true, base: [1290, 34, 66], look: { a: '#dff4ff', b: '#7fe6e0', g: '#8ff2ff', s: 1 }, pose: 'v_cool',
     sk: { n: '氷華連槍', d: '氷の槍を扇状に突き出し、敵を凍てつかせる。', cd: 7, k: 3.0, kind: 'cone' }, bu: { n: 'アブソリュート・ゼロ', d: '巨大な氷晶を落とし、範囲内のすべてを凍らせる。', en: 70, k: 6.4, kind: 'meteor', pose: 'buB' }, line: '起動完了。あなたの体温、記録しました。', bio: '白嶺の遺跡で眠っていた、古代の歌う人形。感情を「室温」で表現するくせがある。' },
-  nox: { n: 'ノクス', t: '夜想の魔女', star: 5, el: 'thunder', wp: 'catalyst', fem: true, base: [1180, 37, 58], look: { a: '#4a3a66', b: '#e6c56a', g: '#ffdf5a' }, pose: 'v_calm',
+  nox: { n: 'ノクス', t: '夜想の魔女', star: 5, el: 'thunder', wp: 'harp', fem: true, base: [1180, 37, 58], look: { a: '#4a3a66', b: '#e6c56a', g: '#ffdf5a' }, pose: 'v_calm',
     sk: { n: '黒鍵のしもべ', d: '宙に浮く黒い鍵盤を呼び出す。ひとりでに鳴り、近くの敵へ雷を打ちつづける。', cd: 9, k: 0.85, kind: 'turret' }, bu: { n: '終夜の葬送曲', d: '空を夜に染め、無数の雷を敵に降らせる。', en: 80, k: 1.5, kind: 'storm', pose: 'buB' }, line: 'ふふ……夜はまだ、始まったばかりよ。', bio: 'しじまの庭の縁に住む魔女。誰よりも静けさを愛していたのに、本物の沈黙が来て初めて泣いた。' },
-  lumiel: { n: 'ルミエル', t: '暁光の調律師', star: 5, el: 'light', wp: 'catalyst', fem: true, base: [1230, 35, 62], look: { a: '#fff6e6', b: '#ffb3cf', g: '#ff9ec4' }, pose: 'v_cute',
+  lumiel: { n: 'ルミエル', t: '暁光の調律師', star: 5, el: 'light', wp: 'harp', fem: true, base: [1230, 35, 62], look: { a: '#fff6e6', b: '#ffb3cf', g: '#ff9ec4' }, pose: 'v_cute',
     sk: { n: '光冠', d: '光の輪を放って敵を貫き、チームの攻撃力を高める。', cd: 8, k: 2.6, buff: 0.25, kind: 'halo' }, bu: { n: '黎明のカデンツァ', d: '天から光の柱を連続で落とす。', en: 70, k: 1.9, kind: 'pillars', pose: 'buB' }, line: '朝を連れてきました。いっしょに歌いましょう？', bio: '鐘の塔の音程を合わせる一族の末裔。寝坊の常習犯だが、本人は「朝が私を待っている」と主張する。' },
   ren: { n: 'レン', t: '鐘を守る風紀長', star: 4, el: 'thunder', wp: 'sword', fem: false, base: [1160, 29, 60], look: { a: '#d5d8e6', b: '#e6bd55', g: '#ffe14a' }, cape: { col: '#23204a', in: '#100d24', trim: '#f0c659' }, pose: 'v_cool',
     sk: { n: '始業の鐘', d: '空から大きな鐘を落として、敵の動きを止める。鐘はそのまま二度ひびき、雷の輪を広げる。', cd: 8, k: 2.9, kind: 'bell' }, bu: { n: '五線斬り', d: '五本の横一線で、雷の五線を引く。最後に、終わりの線で断ち切る。', en: 60, k: 1.0, kind: 'staff', pose: 'buA' }, line: '遅刻は厳禁だ。……行くぞ。', bio: '学び舎の風紀を守り続ける青年。校舎はとうに遺跡だが、規則だけは今も守っている。' },
