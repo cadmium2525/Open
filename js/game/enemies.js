@@ -67,11 +67,18 @@ const depthOf = (u, body) => mat({ u, side: T.DoubleSide, vs: DEPTH(body), fs: `
 let GEO = null; const geos = () => (GEO ||= { slime: sphereGeo(30, 20), wisp: sphereGeo(26, 26) });
 const EXT = { bat: K(0.62, bat), knight, mimic: K(0.6, mimic), grimoire: K(0.8, (P) => mimic(P, { lord: 1 })), boss: K(0.8, nocturne), fine: K(0.8, fine), glaciel: K(0.7, glaciel), crown: K(0.8, mossCrown), ...HATGEO }; const NB = { boss: 9, golem: 7, ...BONES };
 const geoOf = (k) => geos()[k] || (GEO[k] = (LORDGEO[k] || EXT[k])(Parts, rock));
+const WHT = [1, 0.86, 0.6];
 const _lq = new T.Quaternion(), _la = new V3(); const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = v(1, 1, 1), _p = v();
 const dun_ = (g) => !!g.world.dun;
 /** 新しい種類の野生モンスターを作る係 (js/zoo/wild.js が入れる。読みこみの順番の都合) */
 export const MAKE = { zoo: null, body: null };
 export class Foe {
+  /** 音: ふだんは体の音。受けついだ技を使っているあいだだけ、その技の音になる (el0 はいつも体の音) */
+  get el() { const S = this.act?.S; return S && S.ie !== undefined ? S.ie : this.el0; }
+  set el(v) { this.el0 = v; }
+  /** 光の色も同じ */
+  get cl() { const S = this.act?.S; return S && S.ie !== undefined ? (S.ie ? COL[S.ie] : WHT) : this.cl0; }
+  set cl(v) { this.cl0 = v; }
   constructor(M, type, x, z, lv, o = {}) { this.M = M; this.g = M.g; const [k, el] = type.split('_'); this.type = type; this.kind = k; this.el = el || null; const D = (this.D = FOES[k]); this.K = MK[k] || {}; this.hopper = !!this.K.hop; this.lv = lv; const s = foeLv(lv); this.max = this.hp = Math.round(D.hp * s.hp); this.atk = D.atk * s.atk; this.r = D.r; this.h = D.h; this.mass = { golem: 5, boss: 60, slime: 1, knight: 3, mimic: 3, bat: 0.7 }[k] || (isZoo(k) ? [0, 1, 2.4, 5][this.K.w] : 0.9); this.spd = 1; this.fc = COL.dark; this.name = isZoo(k) ? spName(type) : (el ? ELEMENTS[el].n + 'の' : '') + D.n; this.pos = v(x, 0, z); this.pos.y = this.gy(); this.home = this.pos.clone(); this.vel = v(); this.yaw = rand(TAU); this.st = 'idle'; this.t = rand(2); this.seed = rand(100); this.aggro = false; this.hurtT = 0; this.barT = 0; this.frozen = 0; this.stag = 0; this.dead = false; this.dt = 0; this.cd = rand(0.5, 1.6); this.born = 0; this.sz = 1; const C = el ? EC[el] : k === 'boss' ? EC.dark : EC.none; this.col = C; const u = (this.u = { uOc: { value: new.target === Foe ? 1 : 0 }, uS: { value: new T.Vector4(1, 1, 1, this.seed) }, uD: { value: new T.Vector4(0, 0, 0, this.seed) }, uF: { value: new T.Vector4() }, uAur: { value: new T.Vector4(...C, 0) }, uC: { value: v(...C) }, uE: { value: new T.Vector4(1, el === 'ice' ? 1 : 0, 0, 0) } }); if (isZoo(k)) { MAKE.body(this, new.target === Foe || new.target === MAKE.zoo); return; } let m, d; Q.g = { low: 0.62, mid: 0.82 }[this.g.eng.qk] || 1; const geo = geoOf(o.lord?.mdl || k); if (k === 'slime') { m = slimeMat(u, !!o.lord); d = depthOf(u, BODY_SLIME); } else if (k === 'wisp' && !o.lord?.mdl) { m = wispMat(u); d = depthOf(u, BODY_WISP); } else { const n = k === 'wisp' ? 9 : NB[k]; this.rig = n; this.B = Array.from({ length: n }, () => new T.Matrix4()); u.uB = { value: this.B }; m = partMat(u, n, n === 9); d = depthOf(u, BODY_PART(n)); this.J = {}; } this.m = new T.Mesh(geo, m); this.m.frustumCulled = !!this.B; if (this.B && !geo.userData.bs) { geo.userData.bs = 1; const [y, q] = { golem: [1.3, 3], knight: [1.1, 2.7], bat: [1.6, 2.4], mimic: [0.6, 2.6], wisp: [0.9, 1.7], boss: [4, 6.4] }[k] || [1, 5]; geo.boundingSphere = new T.Sphere(v(0, y, 0), q); } this.m.renderOrder = 5; this.g.eng.scene.add(this.m); this.g.eng.cast(this.m, d, 0); this.dm = d; u.uF.value.x = 1; }
   gy(x = this.pos.x, z = this.pos.z) { const y = this.g.world.ground(x, z, (this.pos.y || 0) + 1.5); const w = this.g.world.waterAt(x, z); return Math.max(y, w - 0.15); }
   /** ねらう相手 (ふだんは主人公。連れているモンスターをねらうこともある) */

@@ -3,6 +3,7 @@ import { ELEMENTS, ITEMS, FOES } from './data.js';
 import { ST, eqStats, power } from './items.js';
 import { ZOO, OLD, DEX, FAM, isZoo } from '../zoo/data.js';
 import { ZSK } from '../zoo/skills.js';
+import { fuse, famOf, tlMul, tlMix, palOf, wear, pairKey, FLV, TLMAX } from '../zoo/fuse.js';
 export { ZOO, DEX, FAM, isZoo };
 export const MMAX = 3; // 1 人が連れられる数
 export const MLV = 50;
@@ -99,6 +100,12 @@ export const SK = {
   e_none: { n: 'おたけび', d: '気合いを入れ、10秒のあいだ攻撃力と守りを高める。', ic: 'note', ty: 'buff', cd: 18, w: 0.45, dur: 10, atk: 0.2, red: 0.18 },
 };
 Object.assign(SK, ZSK);
+/** 受けついだ技は、親の音のまま鳴る。'技@音' の名前で、音のちがう写しを用意しておく (ie: その技の音。null は白い音) */
+for (const s of Object.keys(SK)) if (SK[s].el) for (const e of [...Object.keys(ELEMENTS), 'none']) SK[`${s}@${e}`] = { ...SK[s], ie: e === 'none' ? null : e };
+/** 型 from の体が覚えていた技 s を、型 to の体へ移したときの名前 */
+export const carry = (s, from, to) => { const [b, e] = s.split('@'), q = e || split(from).el || 'none'; return !SK[b]?.el || q === (split(to).el || 'none') ? b : `${b}@${q}`; };
+/** その技の音 (k: 使う体の型)。音をもたない技は null */
+export const elOfSk = (s, k) => { const S = SK[s]; return !S?.el ? null : S.ie !== undefined ? S.ie : split(k).el; };
 const LEARN = [1, 4, 8, 13, 19, 26, 34]; // 覚えるレベル
 export const LEARNLV = LEARN;
 export const ULV = 10; // 奥義を覚えるレベル
@@ -111,7 +118,9 @@ export const homeOf = (id) => (ZOO[id]?.el ? id + '_' + ZOO[id].el : id);
 /** この世にいない型 (名前が変わった種類など) か */
 export const isKind = (k) => typeof k === 'string' && split(k).kind in MK;
 /** 覚えている技 (奥義をのぞく) */
-export const known = (m) => learnset(m.k).filter(([l, s]) => l <= m.lv && !SK[s].ult).map((x) => x[1]);
+export const known = (m) => [...new Set([...(m.ih || []), ...learnset(m.k).filter(([l, s]) => l <= m.lv && !SK[s].ult).map((x) => x[1])])];
+/** 使う奥義: 受けついだ物があれば、それを */
+export const ultM = (m) => (m.ul && SK[m.ul] ? m.ul : ultOf(m.k));
 /** 使う技 3 つ。選んでいなければ、覚えた順に新しい物から */
 export const setOf = (m) => { const kn = known(m), s = (m.sk || []).filter((x) => kn.includes(x)).slice(0, 3); for (const x of [...kn].reverse()) if (s.length < 3 && !s.includes(x)) s.push(x); return s; };
 // ---------------- 成長 ----------------
@@ -119,12 +128,12 @@ export const xpNeed = (lv) => Math.round(18 + lv * 13 + lv * lv * 1.6);
 const XPB = { slime: 10, bat: 10, wisp: 13, knight: 30, golem: 38, mimic: 45, boss: 300 };
 export const foeXp = (f) => Math.round((XPB[f.kind] || [10, 12, 24, 42][ZOO[f.kind]?.w || 0]) * (1 + (f.lv - 1) * 0.35) * (f.lord ? 8 : f.elite ? 2.4 : 1));
 /** 経験値を足す。戻り値 { up: 上がった数, sk: 覚えた技 } */
-export function addXp(m, n) { const l0 = m.lv, kn = new Set(learnset(m.k).filter((x) => x[0] <= l0).map((x) => x[1])); m.xp += Math.round(n); while (m.lv < MLV && m.xp >= xpNeed(m.lv)) { m.xp -= xpNeed(m.lv); m.lv++; } if (m.lv >= MLV) m.xp = 0; return { up: m.lv - l0, sk: learnset(m.k).filter((x) => x[0] <= m.lv && !kn.has(x[1])).map((x) => x[1]) }; }
+export function addXp(m, n) { const l0 = m.lv, kn = new Set(learnset(m.k).filter((x) => x[0] <= l0).map((x) => x[1])); m.xp += Math.round(n * (m.lv < (m.gl || 0) ? 2 : 1)); while (m.lv < MLV && m.xp >= xpNeed(m.lv)) { m.xp -= xpNeed(m.lv); m.lv++; } if (m.lv >= MLV) m.xp = 0; return { up: m.lv - l0, sk: learnset(m.k).filter((x) => x[0] <= m.lv && !kn.has(x[1])).map((x) => x[1]) }; }
 const grow = (l) => 1 + (l - 1) * 0.105 + (l - 1) ** 2 * 0.0011;
 const Z = () => ({ atk: 0, hp: 0, def: 0, atkp: 0, hpp: 0, defp: 0, cr: 0, cd: 0, eld: 0, nad: 0, skd: 0, en: 0, cdr: 0, heal: 0 });
 /** モンスターの能力 */
 export function monStats(m, list = []) {
-  const K = MK[split(m.k).kind], s = Z(), g = grow(m.lv), t = 1 + ((m.tl || 1) - 1) * 0.05; for (const e of list) if (e) { const q = eqStats(e); for (const [k, v] of [...q.m, ...q.b]) if (k in s) s[k] += v; } const N = NAT[m.nt || 0].x; for (const k in N) s[k] += N[k];
+  const K = MK[split(m.k).kind], s = Z(), g = grow(m.lv), t = tlMul(m.tl || 1); for (const e of list) if (e) { const q = eqStats(e); for (const [k, v] of [...q.m, ...q.b]) if (k in s) s[k] += v; } const N = NAT[m.nt || 0].x; for (const k in N) s[k] += N[k];
   return { hp: Math.round((K.b[0] * g * t + s.hp) * (1 + s.hpp)), atk: Math.round((K.b[1] * g * t + s.atk) * (1 + s.atkp)), def: Math.round((K.b[2] * (1 + (m.lv - 1) * 0.06) * t + s.def) * (1 + s.defp)), cr: Math.min(0.8, K.cr + s.cr + m.lv * 0.001 + naLv(m) * 0.01), cd: 0.5 + s.cd, eld: s.eld, nad: 0, skd: s.skd, en: 0, cdr: Math.min(0.45, s.cdr), heal: s.heal, pk: {} };
 }
 export const monPower = (S) => power(S);
@@ -139,6 +148,24 @@ export const randName = (k, rnd = Math.random) => { const l = NM[split(k).kind] 
 export const cleanName = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 8).join('');
 /** 新しいモンスター */
 export function makeMon(k, lv, u, rnd = Math.random) { const t = rnd(); return { u, k, nm: randName(k, rnd), lv: Math.max(1, Math.min(MLV, Math.round(lv))), xp: 0, nt: Math.floor(rnd() * NAT.length), tl: t < 0.05 ? 3 : t < 0.3 ? 2 : 1, sk: [], eq: [0, 0, 0], rt: 1000, rk: 0, w: 0, l: 0, st: 0 }; }
+// ---------------- 合体 ----------------
+/** 合体できるか。できない理由の言葉か、null */
+export const fuseNo = (m) => (m.lk ? 'お守りを付けています' : m.lv < FLV ? `Lv.${FLV}から合体できます` : null);
+/** その子の、いまの体の色 (線形の 3 色) */
+export const colOf = (m) => m.pal || palOf(m.k);
+/** 子に残せる技: 2 体が、いま覚えている技。from: 0 / 1 / 2 (どちらも) */
+export function heirs(a, b) { const t = fuse(a.k, b.k).t, o = new Map(); [a, b].forEach((m, i) => { for (const s of known(m)) { const q = carry(s, m.k, t), x = o.get(q); if (x) x.from = 2; else o.set(q, { s: q, from: i }); } }); return [...o.values()]; }
+/** 子の奥義の候補: その種類のもの、親 A のもの、親 B のもの (同じ物は 1 つに) */
+export function heirUlts(a, b) { const t = fuse(a.k, b.k).t, l = [{ s: ultOf(t), from: -1 }]; [a, b].forEach((m, i) => { const s = carry(ultM(m), m.k, t); if (!l.some((x) => x.s === s)) l.push({ s, from: i }); }); return l; }
+const leaf = (m, d = 2) => ({ k: m.k, nm: m.nm, lv: m.lv, ...(m.pr && d > 0 ? { pr: m.pr.map((q) => leaf(q, d - 1)) } : {}) });
+/** 2 体から、新しい 1 体をつくる。o: { sk 受けつぐ技 (3 つまで), ul 奥義, col 0 種の色 / 1 A の色 / 2 B の色, mk 0 なし / 1 A の族の印 / 2 B の族の印, nt 声 (0 A / 1 B) } */
+export function breed(a, b, u, o = {}, rnd = Math.random) {
+  const r = fuse(a.k, b.k), m = makeMon(r.t, 1, u, rnd), H = heirs(a, b).map((x) => x.s), P = [a, b]; m.tl = tlMix(a, b); m.nt = P[o.nt ? 1 : 0].nt; m.ih = (o.sk || H).filter((s, i, l) => H.includes(s) && l.indexOf(s) === i).slice(0, 3); m.sk = [...m.ih];
+  if (o.ul && o.ul !== ultOf(r.t) && heirUlts(a, b).some((x) => x.s === o.ul)) m.ul = o.ul; if (o.col) m.pal = wear(colOf(P[o.col - 1]), r.t); if (o.mk) { m.mk = famOf(P[o.mk - 1].k); /* 印は、親の色のまま残る */ m.mc = colOf(P[o.mk - 1]); } m.gl = Math.min(MLV, Math.round((a.lv + b.lv) / 2)); m.pr = [leaf(a), leaf(b)]; m.gn = 1 + Math.max(a.gn || 0, b.gn || 0); return m;
+}
+/** 読みこんだデータの、合体にかかわる所をたしかめる */
+export function tidy(m) { const ok = (s) => typeof s === 'string' && !!SK[s]; if (m.ih) { m.ih = [].concat(m.ih).filter((s) => ok(s) && !SK[s].ult).slice(0, 3); if (!m.ih.length) delete m.ih; } if (m.ul && !(ok(m.ul) && SK[m.ul].ult)) delete m.ul; if (m.mk && !FAM[m.mk]) delete m.mk; const p3 = (p) => Array.isArray(p) && p.length === 3 && p.every((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)); if (m.pal && !p3(m.pal)) delete m.pal; if (m.mc && (!m.mk || !p3(m.mc))) delete m.mc; if (m.pr && !(Array.isArray(m.pr) && m.pr.every((q) => q && isKind(q.k)))) delete m.pr; return m; }
+export { fuse, famOf, pairKey, FLV, TLMAX, tlMul, tlMix };
 // ---------------- 装備 ----------------
 export const MSLOT = [{ n: '牙かざり', ic: 'claw' }, { n: 'よろい', ic: 'armor' }, { n: '頭かざり', ic: 'hat' }];
 /** 頭かざりの見た目 */
