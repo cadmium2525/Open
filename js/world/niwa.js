@@ -2,33 +2,14 @@
 // 柵は 5 本の線、くいは小節線、飾りは音符。小屋は太鼓の形で、門から小屋までの木琴の道は、ふむと鳴る
 import * as T from '../../lib/three.min.js';
 import { G, mat, ADD } from '../render/engine.js';
-import { Stone } from './props.js';
+import { Kit, crv, note, lin, KC, IV, WD, NV, CO, BR, TL } from './kit.js';
+import { Cradle, CR, PAD } from './cradle.js';
 import { broadleaf } from './foliage.js';
 import { NIWA as N } from '../data/world.js';
 import { rng, damp, TAU } from '../core/util.js';
-const V3 = T.Vector3, lin = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((x) => (x / 255) ** 2.2); };
-const KC = ['#4aa8f0', '#3fc88e', '#7fd8ea', '#f0b429', '#ff7a45', '#b06cf0'], IV = '#f3ead2', WD = '#8a5a34', NV = '#262247', CO = '#f0563f', BR = '#d9a441', TL = '#2d6f7d';
-export const HUT = { x: 0, z: -8.1, r: 2.5 }, POND = { x: 7.1, z: -2.4, r: 2.35 }, PROPS = [[-6.6, 5.6, 0.82], [-5.25, 6.55, 0.62], [-7.6, 4.35, 0.56], [4.6, -8.6, 0.62], [5.75, -7.9, 0.62], [6.3, 5.4, 1.1], [-2.5, 9.6, 0.15], [2.5, 9.6, 0.15], [-3.3, -4.6, 0.15], [3.3, -4.6, 0.15]] /* 太鼓・わら・えさ箱・灯り */, GAP = 1.75, NB = 8; // 庭の中の座標 (+z が門の向き)
+const V3 = T.Vector3;
+export const HUT = { x: 0, z: -8.1, r: 2.5 }, POND = { x: 7.1, z: -2.4, r: 2.35 }, PROPS = [[-6.6, 5.6, 0.82], [-5.25, 6.55, 0.62], [-7.6, 4.35, 0.56], [4.6, -8.6, 0.62], [5.75, -7.9, 0.62], [6.3, 5.4, 1.1], [-2.5, 9.6, 0.15], [2.5, 9.6, 0.15], [-3.3, -4.6, 0.15], [3.3, -4.6, 0.15], [CR.x, CR.z, 1.45]] /* 太鼓・わら・えさ箱・灯り・ゆりかご */, GAP = 1.75, NB = 8; // 庭の中の座標 (+z が門の向き)
 const BAR = Array.from({ length: NB }, (_, i) => ({ x: Math.sin(i * 0.9) * 0.16, z: 8.3 - i * 1.32, w: 1.32 - i * 0.062 })); // 長い板ほど低い音
-/** 色と材質 (k: 0 塗り 1 木 2 漆喰 3 屋根板 4 真鍮 5 わら 6 灯り 7 木琴の板 + 番号) を持つ部品の組み立て */
-class Kit extends Stone {
-  constructor(s) { super(s); this.col = [1, 1, 1]; this.k = 0; }
-  paint(h, k = 0) { this.col = lin(h); this.k = k; return this; }
-  tri(P, M, C, U) { const t = C[0]; super.tri(P, M, [this.col[0] * t, this.col[1] * t, this.col[2] * t, this.k], U); }
-  /** 折れ線に沿った管。r は太さ (数か、0〜1 を受ける関数) */
-  tube(pts, r, seg = 6) {
-    const P = pts.map((p) => new V3(...p)), n = P.length, R = typeof r === 'function' ? r : () => r, rg = []; let up = new V3(0.013, 1, 0.021).normalize(); const t = new V3();
-    for (let i = 0; i < n; i++) { t.subVectors(P[Math.min(i + 1, n - 1)], P[Math.max(i - 1, 0)]).normalize(); const s = new V3().crossVectors(t, up); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const b = new V3().crossVectors(s, t).normalize(); up = b; const q = R(i / (n - 1)); rg.push(Array.from({ length: seg }, (_, k) => { const a = (k / seg) * TAU, d = s.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)); return [P[i].clone().addScaledVector(d, q).toArray(), d.toArray()]; })); }
-    for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = rg[i][k], b = rg[i][(k + 1) % seg], c = rg[i + 1][k], d = rg[i + 1][(k + 1) % seg]; this.tri([b[0], a[0], c[0], d[0]], [b[1], a[1], c[1], d[1]], [1]); }
-    return this; }
-  /** つぶした球 (なめらかな面) */
-  ball(x, y, z, R, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0, seg = 12, row = 8) {
-    const M = this.m.clone(), q = new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), f = (i, k) => { const a = (i / row - 0.5) * Math.PI, b = (k / seg) * TAU, u = [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)]; const P = new V3(u[0] * R * sx, u[1] * R * sy, u[2] * R * sz).applyQuaternion(q), N1 = new V3(u[0] / sx, u[1] / sy, u[2] / sz).normalize().applyQuaternion(q); return [[P.x + x, P.y + y, P.z + z], N1.toArray()]; };
-    this.m.identity(); for (let i = 0; i < row; i++) for (let k = 0; k < seg; k++) { const a = f(i, k), b = f(i, k + 1), c = f(i + 1, k + 1), d = f(i + 1, k); if (i === 0) this.tri([a[0], c[0], d[0]], [a[1], c[1], d[1]], [1]); else if (i === row - 1) this.tri([a[0], b[0], c[0]], [a[1], b[1], c[1]], [1]); else this.tri([a[0], b[0], c[0], d[0]], [a[1], b[1], c[1], d[1]], [1]); } this.m.copy(M); return this; }
-}
-const crv = (p, n) => new T.CatmullRomCurve3(p.map((q) => new V3(...q))).getPoints(n).map((q) => q.toArray());
-/** 音符。head の位置に、向き ry で */
-function note(K, x, y, z, ry, c, s = 1, flag = 0) { K.paint(c).ball(x, y, z, 0.15 * s, 1.28, 0.92, 0.75, ry, 0, 0.35); const ux = Math.cos(ry), uz = -Math.sin(ry), sx = x + ux * 0.165 * s, sz = z + uz * 0.165 * s; K.at(0, 0, 0).tube([[sx, y + 0.04 * s, sz], [sx, y + 0.72 * s, sz]], 0.024 * s, 5); if (flag) K.tube(crv([[sx, y + 0.72 * s, sz], [sx + ux * 0.1 * s, y + 0.56 * s, sz + uz * 0.1 * s], [sx + ux * 0.2 * s, y + 0.44 * s, sz + uz * 0.2 * s], [sx + ux * 0.16 * s, y + 0.28 * s, sz + uz * 0.16 * s]], 6), (t) => (0.05 - t * 0.035) * s, 5); }
 function build() {
   const K = new Kit(77), R = N.r, ga = Math.asin(GAP / R), at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r], wy = (a) => 0.055 * Math.sin(a * 6 + 0.6), r1 = rng(5);
   // 柵: 5 本の線は、ゆるく波うつ
@@ -68,7 +49,7 @@ function build() {
 }
 const LAMP = [[-2.5, 9.6, 1], [2.5, 9.6, -1], [-3.3, -4.6, 1], [3.3, -4.6, -1]];
 const VS = `in vec3 position,normal; in vec4 aC; uniform float uBar[8]; out vec3 vP,vN,vL; flat out int vK; out vec3 vC; out float vB; void main(){ vec3 p=position; int k=int(aC.w+.5); vB=0.; if(k>6){ vB=uBar[k-7]; p.y-=vB*.045; } vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vL=position; vN=mat3(modelMatrix)*normal; vK=k; vC=aC.rgb; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FS = `in vec3 vP,vN,vL; flat in int vK; in vec3 vC; in float vB; uniform vec4 uLp[5]; uniform float uGy;
+const FS = `in vec3 vP,vN,vL; flat in int vK; in vec3 vC; in float vB; uniform vec4 uLp[6]; uniform float uGy;
  void main(){ if(occl(vP,gl_FragCoord.xy)) discard; vec3 N=normalize(gl_FrontFacing?vN:-vN); vec3 V=uCam-vP; float d=length(V); V/=d; vec3 a=vC; float gl=.25,sp=.12,em=0.; float n1=texture(uNoise,vP.xz*.31+vP.y*.17).r, n2=texture(uNoise,vP.xz*.11+vP.y*vec2(.07,.19)).g; float dn=1.-smoothstep(14.,55.,d);
   if(vK==1){ float g=texture(uNoise,vec2(dot(vL.xz,vec2(1.7,1.9)),vL.y*.16)).r; float r=texture(uNoise,vec2(dot(vL.xz,vec2(5.3,4.7)),vL.y*.42)).g; a*=mix(1.,.62+.45*g+.3*r,dn); sp=.05; }
   else if(vK==2){ a*=mix(1.,.86+.24*n1,dn); a=mix(a,a*vec3(.62,.66,.5),smoothstep(.45,0.,vP.y-uGy)*smoothstep(.3,.7,n1)*.7); sp=.03; }
@@ -78,7 +59,7 @@ const FS = `in vec3 vP,vN,vL; flat in int vK; in vec3 vC; in float vB; uniform v
   else if(vK==6){ em=1.; }
   else { a*=mix(1.,.93+.1*n1,dn); sp=.22; }
   float hg=vP.y-uGy; float ao=mix(.45,1.,smoothstep(-.05,.6,hg)); if(vK==3&&N.y<-.3) ao*=.35; float sh=sunShadow(vP,N); float nl=sat(dot(N,uSunDir)); vec3 H=normalize(V+uSunDir); vec3 R=reflect(-V,N); float fr=pow(1.-sat(dot(N,V)),4.);
-  vec3 L=uSunCol*nl*sh+ambient(N)*ao; for(int i=0;i<5;i++){ vec3 q=uLp[i].xyz-vP; float r2=dot(q,q); L+=vec3(1.,.62,.26)*uLp[i].w*uNight*sat(dot(N,q)*inversesqrt(r2)*.7+.3)/(.35+r2)/max(uExposure,.4); }
+  vec3 L=uSunCol*nl*sh+ambient(N)*ao; for(int i=0;i<6;i++){ vec3 q=uLp[i].xyz-vP; float r2=dot(q,q); L+=vec3(1.,.62,.26)*uLp[i].w*uNight*sat(dot(N,q)*inversesqrt(r2)*.7+.3)/(.35+r2)/max(uExposure,.4); }
   vec3 c; if(vK==4){ vec3 e=skyCol(normalize(vec3(R.x,max(R.y,.04),R.z)))*(R.y<0.?.45:1.); c=a*(e*.95+L*.35)+a*uSunCol*pow(sat(dot(N,H)),60.)*3.*sh*nl; } else c=a*L+uSunCol*pow(sat(dot(N,H)),mix(18.,70.,sp))*sp*sh*nl*.7+skyCol(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*fr*sp*.35;
   if(em>0.) c+=vC*(.12+uNight*1.8)/max(uExposure,.4)*1.6; c+=vC*vB*.9/max(uExposure,.4); oC=vec4(fog(c,vP),d); }`;
 const WVS = `in vec3 position; out vec3 vP; out vec2 vU; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vU=position.xz; gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -87,17 +68,18 @@ const PVS = `in vec3 position; in vec4 iL; out vec2 vU; out vec3 vP; void main()
 const PFS = `in vec2 vU; in vec3 vP; void main(){ float r=length(vU); if(r>1.||uNight<.02) discard; float k=(1.-r)*(1.-r)/(.25+r*r*2.); oC=vec4(vec3(1.,.60,.24)*k*uNight*.30/max(uExposure,.4),1.); }`;
 export class Niwa {
   constructor(eng, hf, fol, props) {
-    this.e = eng; this.y = hf.h(N.x, N.z); this.c = Math.cos(N.a); this.s = Math.sin(N.a); this.r = N.r; const R = (this.root = new T.Object3D()); R.position.set(N.x, this.y, N.z); R.rotation.y = N.a; eng.scene.add(R);
-    this.k = new Float32Array(NB); this.on = new Array(NB).fill(0); const lp = [...LAMP.map(([x, z, s]) => [x + s * 0.55, 1.9, z, 2.6]), [HUT.x, 1.6, HUT.z + 3.1, 2.2]].map(([x, y, z, w]) => { const [a, b] = this.wd(x, z); return new T.Vector4(a, this.y + y, b, w); }); this.lp = lp;
+    this.e = eng; this.y = hf.h(N.x, N.z); this.c = Math.cos(N.a); this.s = Math.sin(N.a); this.r = N.r; this.ang = N.a; const R = (this.root = new T.Object3D()); R.position.set(N.x, this.y, N.z); R.rotation.y = N.a; eng.scene.add(R);
+    this.k = new Float32Array(NB); this.on = new Array(NB).fill(0); const lp = [...LAMP.map(([x, z, s]) => [x + s * 0.55, 1.9, z, 2.6]), [HUT.x, 1.6, HUT.z + 3.1, 2.2], [CR.x + Math.sin(CR.f) * 0.9, 2.3, CR.z + Math.cos(CR.f) * 0.9, 2.4]].map(([x, y, z, w]) => { const [a, b] = this.wd(x, z); return new T.Vector4(a, this.y + y, b, w); }); this.lp = lp;
     const m = (this.m = new T.Mesh(build(), mat({ u: { uBar: { value: this.k }, uLp: { value: lp }, uGy: { value: this.y } }, vs: VS, fs: FS, side: T.DoubleSide }))); m.renderOrder = 12; R.add(m); eng.cast(m, props.shm, false);
     // 小屋の前の贈り物 (たまっているときだけ見える)
     { const K = new Kit(9); K.paint(CO).at(1.25, 0.24, -5.5, 0.3).box(0.5, 0.36, 0.42, { b: 0.03 }); K.paint(IV).at(1.25, 0.59, -5.5, 0.3).box(0.55, 0.1, 0.47, { b: 0.02 }); K.paint(BR, 4).at(1.25, 0.235, -5.5, 0.3).box(0.09, 0.47, 0.49, { b: 0.01 }).box(0.57, 0.47, 0.09, { b: 0.01 }); for (const s of [1, -1]) K.ball(1.25 + s * 0.09, 0.76, -5.5 - s * 0.03, 0.09, 1.25, 0.62, 0.5, 0.3, 0, s * 0.5); const q = (this.gift = new T.Mesh(K.build(), m.material)); q.renderOrder = 12; q.visible = false; R.add(q); eng.cast(q, props.shm, false); }
     const wg = new T.CircleGeometry(POND.r + 0.1, 40); wg.rotateX(-Math.PI / 2); const w = (this.w = new T.Mesh(wg, mat({ vs: WVS, fs: WFS }))); w.position.set(POND.x, 0.11, POND.z); w.renderOrder = 11; R.add(w);
     { const c = new T.CircleGeometry(1, 28); c.rotateX(-Math.PI / 2); const g = new T.InstancedBufferGeometry(); g.index = c.index; g.setAttribute('position', c.attributes.position); g.setAttribute('iL', new T.InstancedBufferAttribute(new Float32Array(lp.flatMap((q, i) => [q.x, 0, q.z, i > 3 ? 4.2 : 3.4])), 4)); g.instanceCount = lp.length; const f = (this.f = new T.Mesh(g, mat({ ...ADD, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vs: PVS, fs: PFS }))); f.frustumCulled = false; f.renderOrder = 60; eng.scene.add(f); }
+    this.cr = new Cradle(eng, this, m.material, props); // 声のゆりかご
     // 木かげの木
     { const [x, z] = this.wd(-8.3, -3.4), g = broadleaf(131, 0, { H: 6.2, spread: 1.5, blobs: 12, blobR: 1.35, trunkR: 0.24 }), y = hf.h(x, z); g.setAttribute('iA', new T.InstancedBufferAttribute(new Float32Array([x, y - 0.1, z, 1]), 4)); g.setAttribute('iB', new T.InstancedBufferAttribute(new Float32Array([1, 0, 0.3, 1]), 4)); g.instanceCount = 1; g.boundingSphere = new T.Sphere(new V3(x, y + 4, z), 7); const t = (this.t = new T.Mesh(g, fol.mkMat(new T.Vector4(0, 1e5, 0, 0)))); t.frustumCulled = true; t.renderOrder = 5; eng.scene.add(t); eng.cast(t, fol.sm); fol.addCol(x, z, 0.36, y + 6); }
     const col = (x, z, r, h) => { const [a, b] = this.wd(x, z); fol.addCol(a, b, r, this.y + h); }, plat = (x, z, r, h) => { const [a, b] = this.wd(x, z); props.addPlat(a, b, r, this.y + h); };
-    col(HUT.x, HUT.z, 2.42, 5); plat(HUT.x, HUT.z, 2.95, 0.24); for (const s of [1, -1]) col(s * GAP, N.r - 0.05, 0.22, 2.6); for (const [x, z] of LAMP) col(x, z, 0.12, 2.2); for (const [x, z, r, h] of [[-6.6, 5.6, 0.82, 0.54], [-5.25, 6.55, 0.62, 0.82], [-7.6, 4.35, 0.56, 0.38]]) { col(x, z, r, h - 0.1); plat(x, z, r + 0.05, h); } col(4.6, -8.6, 0.62, 0.95); col(5.75, -7.9, 0.62, 0.95); col(6.3, 5.4, 0.6, 0.5); col(5.6, 5.95, 0.5, 0.5); col(7, 4.85, 0.5, 0.5); }
+    col(HUT.x, HUT.z, 2.42, 5); plat(HUT.x, HUT.z, 2.95, 0.24); for (const s of [1, -1]) col(s * GAP, N.r - 0.05, 0.22, 2.6); for (const [x, z] of LAMP) col(x, z, 0.12, 2.2); for (const [x, z, r, h] of [[-6.6, 5.6, 0.82, 0.54], [-5.25, 6.55, 0.62, 0.82], [-7.6, 4.35, 0.56, 0.38]]) { col(x, z, r, h - 0.1); plat(x, z, r + 0.05, h); } col(4.6, -8.6, 0.62, 0.95); col(5.75, -7.9, 0.62, 0.95); col(6.3, 5.4, 0.6, 0.5); col(5.6, 5.95, 0.5, 0.5); col(7, 4.85, 0.5, 0.5); /* ゆりかご: 台には上がれる。胴と腕にはぶつかる */ { const C = this.cr, c = (x, z, r, h) => { const p = C.w(x, 0, z); fol.addCol(p.x, p.z, r, this.y + h); }, q = (x, z, r, h) => { const p = C.w(x, 0, z); props.addPlat(p.x, p.z, r, this.y + h); }; q(0, 0, 1.9, 0.12); q(0, 0, 1.55, 0.21); c(0, -0.3, 0.78, 2.1); c(1.05, -0.3, 0.3, 3); c(-1.05, -0.3, 0.3, 3); for (const s of [1, -1]) q(s * PAD.x, PAD.z, 0.74, PAD.y); } }
   /** 世界 → 庭の座標 / 庭 → 世界 */
   lc(x, z) { const a = x - N.x, b = z - N.z; return [a * this.c - b * this.s, a * this.s + b * this.c]; }
   wd(x, z) { return [N.x + x * this.c + z * this.s, N.z - x * this.s + z * this.c]; }
@@ -112,5 +94,5 @@ export class Niwa {
   /** 木琴の板: 乗った瞬間に鳴る。who: 乗っているもの */
   bars(g, dt, who) { const D = [0, 2, 4, 5, 7, 9, 11, 12]; for (let i = 0; i < NB; i++) { let n = 0; for (const p of who) { const [u, w] = this.lc(p.x, p.z); if (Math.abs(w - BAR[i].z) < 0.42 && Math.abs(u - BAR[i].x) < BAR[i].w && p.y < this.y + 0.3) { n = p.me ? 2 : 1; break; } } if (n && !this.on[i]) { this.k[i] = 1; const [x, z] = this.wd(BAR[i].x, BAR[i].z), q = new V3(x, this.y + 0.3, z); g.audio.se('n_water', { vol: n > 1 ? 0.62 : 0.26, vary: 0, rate: 2 ** ((D[i] + g.audio.key() ) / 12), pos: q, gap: 0.03 }); if (n > 1 || Math.random() < 0.5) g.fx.emit(this.pn, x, this.y + 0.35, z, 0, 0.9, 0, this.nc(i), 0.26, 1.1); } this.on[i] = n; this.k[i] = damp(this.k[i], n ? 0.45 : 0, 6, dt); } }
   nc(i) { return lin(['#ff6a50', '#ff9a45', '#ffd45e', '#8fe066', '#4fd8c0', '#5fb4ff', '#8a8cff', '#e080e8'][i]).map((x) => x * 1.2 + 0.1); }
-  update(g, dt, who) { const c = this.e.camera.position, d = Math.hypot(c.x - N.x, c.z - N.z); this.d = d; const v = d < 460; if (this.root.visible !== v) { this.root.visible = v; this.t.visible = v; } this.w.visible = d < 160; this.f.visible = d < 140 && G.uNight.value > 0.02; if (d < 60) this.bars(g, dt, who); }
+  update(g, dt, who) { const c = this.e.camera.position, d = Math.hypot(c.x - N.x, c.z - N.z); this.d = d; const v = d < 460; if (this.root.visible !== v) { this.root.visible = v; this.t.visible = v; } this.w.visible = d < 160; this.f.visible = d < 140 && G.uNight.value > 0.02; if (d < 60) this.bars(g, dt, who); this.cr.update(dt, d); }
 }
