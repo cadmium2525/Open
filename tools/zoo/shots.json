@@ -12,12 +12,12 @@
   "tsuzumigame": {"hd": 0.25, "z": 0.98, "x": 0.12},
   "hornautil": {"hd": 0.2, "z": 0.98},
   "mokkinmushi": {"hd": 0.3, "z": 0.98, "x": 0.06},
-  "sabogiro": {"hd": 0.2, "z": 0.94},
+  "sabogiro": {"hd": 0.2, "z": 0.96},
   "tsukumobiwa": {"z": 0.92},
   "harisuisho": {"hd": 0.3, "z": 0.98, "x": 0.06},
   "iwamajiro": {"hd": 0.25, "z": 0.98, "x": 0.12},
   "zenmaineko": {"x": 0.08, "z": 0.86},
   "hokiuma": {"x": 0.24, "z": 0.84},
-  "timbald": {"x": 0.1},
+  "timbald": {"x": 0.06, "hd": 0.55, "z": 0.8},
   "tronkabuto": {"z": 0.88}
 }
