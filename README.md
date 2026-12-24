@@ -129,6 +129,7 @@
 - マントの長さや掛け方（`js/game/data.js` の `cape`、`js/char/cape.js` の `fit()`）を変えたら `node tools/build-cape.mjs` で計算し直してください。
 - 画面の文章を変えたら `tools/build-fonts.py` でフォントを作りなおしてください（使う文字だけを収録しているため）。
 - モンスターの体（`tools/zoo/`）を変えたら `node tools/build-zoo.mjs`、図鑑の影絵は `node tools/shoot-sil.cjs` と `python3 tools/build-sil.py` で作りなおしてください。
+- プログラムを変えたら `npx eslint@9 -c tools/eslint.config.mjs js` で、読みこみ忘れや名前のまちがいがないか確かめてください。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
 
 ### 音
