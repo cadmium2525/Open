@@ -1,18 +1,20 @@
 // セーブデータ (端末の localStorage。使えない環境ではその場かぎり)
-import { CHARS, STARTERS, lvCost, MAXLV } from './data.js';
+import { CHARS, STARTERS, lvCost, MAXLV, artsOf, RATE } from './data.js';
 import { makeMon, makeMg, addXp, MMAX, cleanName } from './mons.js';
 import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, capOf, USE } from './items.js';
 const KEY = 'echoria.v1';
-const fresh = () => ({ v: 1, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0 }])), party: [...STARTERS], items: { shard: 0, note: 0, coin: 0 }, g: { p5: 0, p4: 0, lost: false, n: 0, pick: 'ciel', hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
+const fresh = () => ({ v: 1, r: 2, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0, art: [0, 0, 0] }])), party: [...STARTERS], items: { dew: 0, note: 0, coin: 0 }, g: { n: 0, bud: 0, hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
 export const MAXMG = 120; // 持てるモンスター装備の数
 export const MAXG = 180; // 持てる装備の数
 export class Save {
-  constructor() { this.d = fresh(); this.had = false; try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg }, mon: { ...f.mon, ...d.mon, col: { ...f.mon.col, ...d.mon?.col } } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; } } } catch { /* 読めないときは最初から */ } }
+  constructor() { this.d = fresh(); this.had = false; try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg }, mon: { ...f.mon, ...d.mon, col: { ...f.mon.col, ...d.mon?.col } } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; if (!d.r) this.renew(); for (const k in this.d.chars) this.d.chars[k].art ||= [0, 0, 0]; } } } catch { /* 読めないときは最初から */ } }
+  /** 和音の仕組みになる前のセーブを引きつぐ: 共鳴石 160 → 朝露 10 / 旋律 6 段 → 重ね咲き 3 段 / 出なかった回数 → つぼみ */
+  renew() { const d = this.d, g = d.g; d.r = 2; d.items.dew = (d.items.dew || 0) + Math.ceil((d.items.shard || 0) / 16); delete d.items.shard; for (const k in d.chars) { const c = d.chars[k]; c.con = Math.min(3, Math.ceil((c.con || 0) / 2)); } d.g = { n: g.n || 0, bud: Math.min(RATE.bud, g.p5 || 0), hist: [] }; this.moved = this.had; }
   write() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); return true; } catch { return false; } }
   reset() { const o = this.d.opt; this.d = fresh(); this.d.opt = o; this.write(); }
-  char(id) { return this.d.chars[id] || { lv: 1, con: 0 }; } has(id) { return !!this.d.chars[id]; }
+  char(id) { return this.d.chars[id] || { lv: 1, con: 0, art: [0, 0, 0] }; } has(id) { return !!this.d.chars[id]; }
   /** 能力。x: 迷宮の加護など、上乗せする割合 */
-  stats(id, x) { const c = this.char(id); return total(id, c.lv, c.con, this.worn(id), x); }
+  stats(id, x) { const c = this.char(id); const S = total(id, c.lv, c.con, this.worn(id), x); S.ar = artsOf(id, c); S.cr = Math.min(1, S.cr + (S.ar.crit || 0)); return S; }
   power(id) { return power(this.stats(id)); }
   // --- 装備 ---
   gear(u) { return u ? this.d.gear.find((e) => e.u === u) || null : null; }

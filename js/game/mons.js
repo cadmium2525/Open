@@ -9,7 +9,7 @@ export const MK = {
   bat: { n: '影コウモリ', role: 'スピード', t: 'すばやく飛びこみ、急所をねらう。打たれ弱い。', b: [690, 25, 38], cr: 0.2, sp: 6.9, rg: 3.4, tame: 0.1, guts: 1.6 },
   wisp: { n: 'ウィスプ', role: '遠距離', t: '離れた場所から灯りの弾を放つ。近づかれると弱い。', b: [720, 27, 40], cr: 0.1, sp: 5.3, rg: 7.5, tame: 0.09, guts: 1.8 },
   knight: { n: '鎧騎士', role: '近接', t: '剣と盾をあやつる。連続斬りと守りの技にすぐれる。', b: [1010, 25, 70], cr: 0.1, sp: 5.1, rg: 2.3, tame: 0.055, guts: 3.6 },
-  golem: { n: '遺跡守', role: '重量', t: '動きは遅いが、一撃が重く、とても頑丈。', b: [1340, 28, 88], cr: 0.05, sp: 4.1, rg: 3.1, tame: 0.055, guts: 6 },
+  golem: { n: 'ゴーレム', role: '重量', t: '動きは遅いが、一撃が重く、とても頑丈。', b: [1340, 28, 88], cr: 0.05, sp: 4.1, rg: 3.1, tame: 0.055, guts: 6 },
   mimic: { n: 'ミミック', role: 'くせもの', t: '引き寄せてかみつく、くせのある戦い方が得意。', b: [1110, 26, 62], cr: 0.12, sp: 4.9, rg: 2.4, tame: 0.05, guts: 3.4 },
 };
 export const MKS = Object.keys(MK);
@@ -18,7 +18,7 @@ export const spName = (k) => { const { kind, el } = split(k); return (el ? ELEME
 /** 性格: 伸びやすい力と伸びにくい力 */
 export const NAT = [
   { n: 'ゆうかん', d: '攻撃力が伸びやすい', x: { atkp: 0.08, defp: -0.05 } }, { n: 'がんこ', d: '防御力が伸びやすい', x: { defp: 0.12, atkp: -0.03 } }, { n: 'のんびり', d: '体力が伸びやすい', x: { hpp: 0.09, cdr: -0.03 } }, { n: 'せっかち', d: '技の待ち時間が短い', x: { cdr: 0.07, hpp: -0.04 } },
-  { n: 'りこう', d: '技の威力が高い', x: { skd: 0.1, atkp: -0.02 } }, { n: 'いたずら', d: '会心が出やすい', x: { cr: 0.06, defp: -0.04 } }, { n: 'まけずぎらい', d: '会心の一撃が重い', x: { cd: 0.16, hpp: -0.03 } }, { n: 'やさしい', d: '体力と守りが少し高い', x: { hpp: 0.05, defp: 0.05, atkp: -0.02 } },
+  { n: 'りこう', d: '技の威力が高い', x: { skd: 0.1, atkp: -0.02 } }, { n: 'いたずら', d: 'クリティカルが出やすい', x: { cr: 0.06, defp: -0.04 } }, { n: 'まけずぎらい', d: 'クリティカルが重い', x: { cd: 0.16, hpp: -0.03 } }, { n: 'やさしい', d: '体力と守りが少し高い', x: { hpp: 0.05, defp: 0.05, atkp: -0.02 } },
 ];
 /** 有利・不利: 炎→氷→風→雷→水→炎 */
 const BEAT = { fire: 'ice', ice: 'wind', wind: 'thunder', thunder: 'water', water: 'fire' };
@@ -62,7 +62,7 @@ export const SK = {
   k5: { n: '剣圧', d: '3回の斬撃を、離れた相手までとばす。', ic: 'sword', ty: 'cut', st: 'slash', k: 0.9, cd: 10, rate: 1.3, rg: 8, seg: [[0.52, 1.35, 2.75, 1], [1.0, 1.35, 2.75, 1], [1.72, 0.8, 3.0, 1.5]], proj: 1, len: 2.2, el: 1 },
   k6: { n: '断罪の光剣', d: '相手の足もとから、光の剣をつぎつぎに突きあげる。', ic: 'ray', ty: 'line', st: 'slash', k: 1.6, cd: 14, w: 0.62, N: 7, rg: 10, el: 1 },
   k9: { n: '円卓の誓い', d: '【奥義】天からまいおりる十二の剣が、相手を取りかこんでつらぬく。', ic: 'star', ty: 'blades', k: 0.95, w: 0.7, N: 12, iv: 0.12, rg: 14, el: 1, ult: 1 },
-  // --- 遺跡守 ---
+  // --- ゴーレム ---
   g0: { n: 'うでばらい', ty: 'cut', st: 'swing', k: 1.35, rate: 1.55, rg: 3.7, seg: [[0.7, 1.25, 3.9, 1]], len: 1.12, kb: 6, stag: 2 },
   g1: { n: '岩なげ', d: '大きな岩を放り投げる。着地したまわりにも当たる。', ic: 'golem', ty: 'shots', st: 'rock', k: 1.7, cd: 7, w: 0.72, rg: 13, wv: [{ t: 0, n: 1, sp: 13, g: 14, lob: 1, size: 0.6, r: 0.6, ty: 'shard', boom: 1.9 }] },
   g2: { n: '大地のこぶし', d: '両うでをふりおろし、目の前の地面をくだく。', ic: 'golem', ty: 'quake', st: 'slam', k: 2.6, cd: 9, w: 0.95, off: 2, r: 3.3, rate: 1.2, rg: 4.2, el: 1 },
@@ -170,11 +170,11 @@ export const CHAMPS = [
 ];
 /** はじめてその階級に上がったときのほうび */
 export const RANKUP = [
-  null, { shard: 160, coin: 3000, fruit1: 5, gear: [[3, 'flower']] }, { shard: 240, coin: 6000, fruit1: 8, lure: 1, gear: [[3, 'goggle'], [3]] }, { shard: 320, coin: 11000, fruit2: 3, lure: 1, gear: [[4, 'feather'], [3]] }, { shard: 480, coin: 18000, fruit2: 5, lure: 2, gear: [[4, 'horn'], [4]] },
-  { shard: 800, coin: 30000, fruit2: 8, lure: 2, gear: [[5, 'tiara'], [4], [4]] }, { shard: 1200, coin: 50000, fruit3: 2, lure: 3, gear: [[5, 'halo'], [5], [4]] }, { shard: 2400, coin: 120000, fruit3: 5, lure: 5, gear: [[5, 'champ'], [5], [5]] },
+  null, { dew: 10, coin: 3000, fruit1: 5, gear: [[3, 'flower']] }, { dew: 15, coin: 6000, fruit1: 8, lure: 1, gear: [[3, 'goggle'], [3]] }, { dew: 20, coin: 11000, fruit2: 3, lure: 1, gear: [[4, 'feather'], [3]] }, { dew: 30, coin: 18000, fruit2: 5, lure: 2, gear: [[4, 'horn'], [4]] },
+  { dew: 50, coin: 30000, fruit2: 8, lure: 2, gear: [[5, 'tiara'], [4], [4]] }, { dew: 75, coin: 50000, fruit3: 2, lure: 3, gear: [[5, 'halo'], [5], [4]] }, { dew: 150, coin: 120000, fruit3: 5, lure: 5, gear: [[5, 'champ'], [5], [5]] },
 ];
 /** 1 戦のほうび (階級 i、勝ったか、相手の強さ) */
-export function battleReward(i, win, lv, rnd = Math.random) { const c = Math.round((160 + 190 * i + lv * 26) * (win ? 1 : 0.25)); const o = { coin: c }; const xp = Math.round(xpNeed(lv) * (win ? 0.62 : 0.2) + (win ? 30 : 10)); if (win) { o.shard = 4 + i * 3; if (rnd() < 0.5) o[i >= 6 && rnd() < 0.2 ? 'fruit3' : i >= 3 ? 'fruit2' : 'fruit1'] = 1 + (i < 3 && rnd() < 0.4 ? 1 : 0); if (rnd() < 0.08) o.lure = 1; } let gear = 0; if (win && rnd() < 0.42 + i * 0.03) { const t = rnd(), p5 = [0, 0, 0.005, 0.015, 0.04, 0.08, 0.14, 0.22][i], p4 = [0.01, 0.04, 0.09, 0.16, 0.26, 0.36, 0.45, 0.5][i]; gear = t < p5 ? 5 : t < p5 + p4 ? 4 : t < p5 + p4 + 0.45 ? 3 : 2; } return { o, xp, gear }; }
+export function battleReward(i, win, lv, rnd = Math.random) { const c = Math.round((160 + 190 * i + lv * 26) * (win ? 1 : 0.25)); const o = { coin: c }; const xp = Math.round(xpNeed(lv) * (win ? 0.62 : 0.2) + (win ? 30 : 10)); if (win) { o.dew = 1 + Math.floor(i / 3); if (rnd() < 0.5) o[i >= 6 && rnd() < 0.2 ? 'fruit3' : i >= 3 ? 'fruit2' : 'fruit1'] = 1 + (i < 3 && rnd() < 0.4 ? 1 : 0); if (rnd() < 0.08) o.lure = 1; } let gear = 0; if (win && rnd() < 0.42 + i * 0.03) { const t = rnd(), p5 = [0, 0, 0.005, 0.015, 0.04, 0.08, 0.14, 0.22][i], p4 = [0.01, 0.04, 0.09, 0.16, 0.26, 0.36, 0.45, 0.5][i]; gear = t < p5 ? 5 : t < p5 + p4 ? 4 : t < p5 + p4 + 0.45 ? 3 : 2; } return { o, xp, gear }; }
 const TRN = ['見習い', '旅の', '森の', '湖の', '砂の', '夜の', '白嶺の', '琥珀の', '港町の', '風まかせの'], TRM = ['ポポ', 'リラ', 'ジーク', 'マルタ', 'ノア', 'フィン', 'ユズ', 'カノン', 'テオ', 'サザ', 'ベル', 'クルト'];
 /** 挑戦できる相手 3 人 (少し下・同じくらい・少し上)。負けがつづくと少し手加減する */
 export function rivals(m, seed, rnd = Math.random) { const A = MKS, els = ['fire', 'water', 'wind', 'thunder', 'ice', null], used = new Set(); return [-85, 5, 95].map((d, i) => { const r = Math.max(960, m.rt + d + Math.round((rnd() - 0.5) * 24)); const A2 = A.filter((q) => !used.has(q)), ki = A2[Math.floor(rnd() * A2.length)], el = els[Math.floor(rnd() * els.length)]; used.add(ki); const k = el && !(ki === 'mimic' && rnd() < 0.5) ? ki + '_' + el : ki; const R = mkRival(k, r, { by: TRN[Math.floor(rnd() * TRN.length)] + TRM[Math.floor(rnd() * TRM.length)], tier: i }, rnd); for (let j = 0; j < 9 && R.m.nm === m.nm; j++) R.m.nm = randName(k, rnd); return R; }); }

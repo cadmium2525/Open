@@ -1,9 +1,13 @@
 // 音の再生。BGM と SE はすべて「かなでる」(github.com/cadmium2525/mp4mp3) で制作したもの
 import { clamp, rand } from './util.js';
+import { TONE } from '../game/data.js';
 const BASE = new URL('../../assets/audio/', import.meta.url).href;
 const LOOP = { title: 101.05, day: 80, night: 58.18, sakura: 48, snow: 54.86, battle: 52.6, boss: 49.23, gacha: 41.74, dungeon: 68.57, deep: 66.67, lord: 46.83, finale: 60.76, colo: 71.11, duel: 50.53, champ: 46.27 };
 const VOL = { day: 0.62, night: 0.75, sakura: 0.68, snow: 0.75, battle: 0.62, boss: 0.62, title: 0.8, gacha: 0.72, dungeon: 0.74, deep: 0.78, lord: 0.62, finale: 0.64, colo: 0.74, duel: 0.6, champ: 0.6 };
 const SEV = { step1: 0.35, step2: 0.35, step3: 0.35, ui_tap: 0.5, text: 0.25, amb_wind: 0.3, amb_sea: 0.5, amb_bug: 0.22, sword1: 0.55, sword2: 0.55, spear1: 0.55, sword3: 0.6, jump: 0.5, coin: 0.5, golem_step: 0.5, wisp: 0.4, slime1: 0.5, slime2: 0.5, charge: 0.55, cast1: 0.35, el_light: 0.6, el_water: 0.6, bat: 0.4, door: 0.7, spike: 0.5, jar: 0.6, equip: 0.6, forge: 0.6, potion: 0.6, bless: 0.6, stairs: 0.8, unlock: 0.65, mimic: 0.6, tame1: 0.55, tame2: 0.6, tame3: 0.75, amb_crowd: 0.5, cheer: 0.7, gong: 0.7, count: 0.6, trump: 0.6, gbreak: 0.75, pdodge: 0.6, win: 0.7, lose: 0.6, rankup: 0.8 };
+/** 曲の調 (ハから数えた半音)。和音の音を、いま流れている曲に合わせる */
+const KEY = { title: 2, day: 0, night: 0, sakura: 5, snow: -5, battle: 5, boss: 3, gacha: 2, dungeon: 5, deep: -5, lord: -5, finale: 5, colo: -2, duel: -2, champ: 0 };
+const ST = (n) => 2 ** (n / 12);
 export class Audio {
   constructor() { this.buf = new Map(); this.bgm = null; this.vol = { bgm: 0.8, se: 0.9 }; this.last = {}; this.loops = {}; this.ear = null; this.duck = 1; }
   /** 最初のタップで呼ぶ (iPhone はタップの中でしか音を始められない) */
@@ -17,6 +21,12 @@ export class Audio {
   preload(l) { if (this.ctx) l.forEach((n) => this.load(LOOP[n] ? n : 'se_' + n).catch(() => {})); }
   /** 効果音。pos を渡すと距離と左右を付ける */
   se(n, { vol = 1, rate = 1, vary = 0.04, pos, gap = 0.03 } = {}) { const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime; if (t - (this.last[n] || -9) < gap) return; let v = vol * (SEV[n] ?? 0.75), pan = 0; if (pos && this.ear) { const e = this.ear, dx = pos.x - e.x, dz = pos.z - e.z, d = Math.hypot(dx, dz); v *= clamp(1.15 - d / 42) ** 2; if (v < 0.015) return; pan = clamp((dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw)) / (d + 6), -0.8, 0.8); } this.last[n] = t; const p = this.load('se_' + n); const go = (b) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (1 + rand(-vary, vary)); g.gain.value = v; if (pan && c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = pan; s.connect(g).connect(q).connect(this.gS); } else s.connect(g).connect(this.gS); s.start(); }; if (p.b) go(p.b); else p.then((b) => { if (c.currentTime - t < 0.35) go(b); }).catch(() => {}); }
+  /** 流れている曲の調に合わせる倍率 */
+  tune() { return ST(KEY[this.cur] ?? 0); }
+  /** 音を 1 つ。el: 属性 (= 音の高さ) か 'white' */
+  tone(el, { vol = 1, oct = 0, pos } = {}) { const k = KEY[this.cur] ?? 0; if (el === 'white') return this.se('nwhite', { vol, vary: 0, rate: ST(k), pos }); this.se('n_' + el, { vol, vary: 0, rate: ST(k + oct), pos, gap: 0.04 }); }
+  /** 和音。l: 並んだ 3 つの音 / n: 強さ 1〜3 */
+  chord(l, end, n) { const k = KEY[this.cur] ?? 0; l.forEach((x) => this.se(x.w ? 'nwhite' : 'n_' + x.el, { vol: 0.62, vary: 0, rate: ST(k), gap: 0 })); this.se('chord' + n, { vol: [0, 0.6, 0.75, 1][n], vary: 0, rate: ST(k) }); this.se('el_' + end, { vol: 0.3 + n * 0.16 }); }
   /** 環境音のループ (音量だけ動かす) */
   amb(n, v) { const c = this.ctx; if (!c || c.state !== 'running') return; let o = this.loops[n]; if (!o) { if (v < 0.01) return; o = this.loops[n] = { v: 0 }; this.load('se_' + n).then((b) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = Math.max(0.1, b.duration - 0.08); g.gain.value = 0; s.connect(g).connect(this.gS); s.start(0, rand(0, b.duration * 0.8)); o.g = g; g.gain.setTargetAtTime(o.v * (SEV[n] ?? 0.4), c.currentTime, 0.8); }).catch(() => { delete this.loops[n]; }); } if (Math.abs(o.v - v) > 0.02) { o.v = v; o.g?.gain.setTargetAtTime(v * (SEV[n] ?? 0.4), c.currentTime, 0.8); } }
   suspend(b) { if (!this.ctx) return; (b ? this.ctx.suspend() : this.ctx.resume())?.catch?.(() => {}); }
