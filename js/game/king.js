@@ -1,6 +1,6 @@
 // 第二章の終わり: ひとつ声の王 ユニゾンとの戦い。同じ音しかゆるさない王と、ちがう音を重ねる 3 人
 import * as T from '../../lib/three.min.js';
-import { mat, layer } from '../render/engine.js';
+import { mat, layer, BLEND } from '../render/engine.js';
 import { P, COL, GLOW, OUT } from './fx.js';
 import { MAKE } from './enemies.js';
 import { Wild } from '../zoo/wild.js';
@@ -42,6 +42,12 @@ class Lanes {
   up(dt) { for (const L of this.l) { if (!L.on) continue; L.t += dt; const B = L.u.uB2.value; if (L.t < L.o.t) B.x = clamp(L.t / L.o.t); else { if (!L.s) L.o.hit?.(L.o); L.s += dt / (L.o.f || 0.5); B.x = 1; B.y = clamp(L.s, 0.001, 1); if (L.o.quiet) B.y = 1; if (L.s >= 1) { L.on = 0; L.m.visible = false; } } } }
   off() { for (const L of this.l) { L.on = 0; L.m.visible = false; } }
   drop() { for (const L of this.l) { this.g.eng.scene.remove(L.m); L.m.material.dispose(); } this.q.dispose(); }
+}
+/** 浮いている王の足もと: 真下のやわらかい影と、王をささえる 5 本の音の輪 */
+class Shade {
+  constructor(g, r) { this.g = g; const q = new T.PlaneGeometry(2, 2); q.rotateX(-Math.PI / 2); this.u = { uD: { value: new T.Vector4(1, 0, 0, 0) } }; const m = (this.m = new T.Mesh(q, mat({ u: this.u, ...BLEND, vs: 'in vec3 position; out vec2 vQ; void main(){ vQ=position.xz; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fs: `in vec2 vQ; uniform vec4 uD; void main(){ float r=length(vQ); if(r>1.) discard; float a=.62*pow(smoothstep(.92,.12,r),1.25)*uD.x; vec3 c=vec3(.035,.05,.12); float w=fwidth(r),st=0.; for(int i=0;i<5;i++){ float q=fract(float(i)*.2+uTime*.13),R=mix(.30,.98,q); st+=smoothstep(w*1.6+.004,0.,abs(r-R-.006*sin(atan(vQ.y,vQ.x)*7.+uTime*2.+float(i)*2.)))*sin(q*3.1416); } st*=.75*uD.x; float o=1.-(1.-a)*(1.-st); oC=vec4(mix(c,vec3(1.25,.80,.26),st/max(o,.001)),o); }` }))); m.scale.setScalar(r); m.renderOrder = 4; m.frustumCulled = false; g.eng.scene.add(m); }
+  put(p, y, k = 1) { this.m.position.set(p.x, y + 0.12, p.z); this.u.uD.value.x = k; }
+  drop() { this.g.eng.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }
 /** 笛の長さと、まぶた (立っているだけの王と、戦う王で同じ) */
 const face = (o, dt) => { o.pipe ||= new Float32Array(8); o.pT ||= new Float32Array(8); for (let i = 0; i < 8; i++) o.pipe[i] = damp(o.pipe[i], o.pT[i], 5, dt); };
@@ -121,6 +127,8 @@ export class KingQ {
   roam(s, dt) { const g = this.g; s.tT -= dt; if (s.air) { s.vel.y -= 14 * dt; s.pos.y += s.vel.y * dt; const y = g.world.ground(s.pos.x, s.pos.z, 1e3); if (s.pos.y <= y) { s.pos.y = y; s.vel.y = 0; s.air = false; } } if (s.to) { const x = s.to[0] - s.pos.x, z = s.to[1] - s.pos.z, L = Math.hypot(x, z); if (L < 0.4) { s.to = null; s.tT = rand(1.5, 5); } else { const a = Math.atan2(x, z); s.yaw += Math.atan2(Math.sin(a - s.yaw), Math.cos(a - s.yaw)) * Math.min(1, dt * 5); s.pos.x += Math.sin(s.yaw) * 1.5 * dt; s.pos.z += Math.cos(s.yaw) * 1.5 * dt; } } else if (s.tT < 0) { if (Math.random() < 0.5) { const a = rand(TAU), r = rand(1.5, 5); const q = [s.home[0] + Math.sin(a) * r, s.home[1] + Math.cos(a) * r], P = g.player.pos; if (Math.hypot(q[0] - P.x, q[1] - P.z) > 7) s.to = q; else s.tT = 0.6; } else { s.joy = 1.2; s.vel.y = 3.2; s.air = true; s.tT = rand(2, 5); g.fx.emit(P.note, s.pos.x, s.pos.y + 2.2, s.pos.z, rand(-0.3, 0.3), 1, 0, TC[s.i], 0.34, 1.5); if (Math.hypot(g.player.pos.x - s.pos.x, g.player.pos.z - s.pos.z) < 16) g.audio.tone(EL6[s.i], { vol: 0.28, pos: s.pos }); } } }
   /** 兵の服を、その子の音の色にそめる */
   dye(s, i) { const c = TC[i], U = s.u.uPal.value; U[2].set(c[0] * 0.55 + 0.02, c[1] * 0.55 + 0.02, c[2] * 0.55 + 0.02); s.u.uC.value.set(...c); s.tc = c; }
+  /** カメラ用: 王の場所と頭の高さ */
+  big() { const b = this.b; return b && !b.dead ? { x: b.pos.x, z: b.pos.z, top: 2.6 * SZ } : null; }
   acts(l) { const g = this.g, S = this.S, p = g.player.pos; if (!S || g.event || g.busy) return; const k = S.k.pos; if (Math.hypot(k.x - p.x, k.z - p.z) < (S.w ? 4.6 : 8.5) && Math.abs(k.y - p.y) < 4) l.push(S.w ? { id: 'kg', t: '王と話す', ic: 'note', fn: () => this.chat() } : { id: 'kg', t: '王に会う', ic: 'boss', fn: () => this.start() }); }
   async chat() {
     const g = this.g; if (g.busy) return; g.setControl(false); g.busy = true; g.pals.unoffer(); g.ui.show(false); this.D.kc = (this.D.kc || 0) + 1; await this.talk(CHAT[(this.D.kc - 1) % CHAT.length], this.S.k); const r = await g.ui.dialog('ひとつ声の王 ユニゾン', '<p style="text-align:center">王は、指揮棒をくるりと回した。</p>', [['またね', 0], ['もう一度、手合わせする', 1]]); g.busy = false; g.ui.show(true); g.setControl(true); if (r === 1) this.start(true);
@@ -164,7 +172,9 @@ export class KingQ {
   /** 光の帯が鳴る */
   strike(b, o, k) { const g = this.g, A = this.A; if (b.over || g.event?.b !== b) return; g.audio.se('k_pipe', { vol: 0.8, vary: 0, rate: g.audio.tune(), gap: 0.05 }); g.audio.tone('light', { vol: 0.45, oct: -12 }); g.cam.shake(0.3); for (const t of b.marks()) if (Lanes.at(o, t.pos.x - A.x, t.pos.z - A.z) && t.pos.y < A.y + 3.4) t.hurt(b.atk * k, v(t.pos.x - Math.sin(o.a), A.y, t.pos.z - Math.cos(o.a)), { kb: 4, heavy: true, boss: true }); }
   // ---------------- 毎フレーム ----------------
-  tick(dt) {
+  /** 王の真下の影 (立って待つ王・戦う王・場面の王で同じ) */
+  shade() { const g = this.g, f = this.b && !this.b.gone && g.foes.list.includes(this.b) ? this.b : null, o = f || this.S?.k; if (!o || !o.m.visible) { if (this.sd) { this.sd.drop(); this.sd = null; } return; } const z = f ? SZ : this.S.w ? SZ1 : SZ; this.sd ||= new Shade(g, 1); this.sd.m.scale.setScalar(z * 1.75); this.sd.put(o.pos, o.pos.y); }
+  tick(dt) { this.shade();
     const g = this.g; if (g.event?.k !== 'king') { this.stage(dt); return; } const b = this.b; this.lanes?.up(dt); if (!b) return; this.beat = (this.beat + dt * (this.mc && this.mc.t > this.mc.t0 ? 1.62 : 0)) % 1000; if (!g.event.on) return; this.marchUp(dt);
     if (this.law) { const c = this.ct; if ((c.t -= dt) <= 0) { c.t = 0.62; c.n++; if (c.n % 2) g.audio.tone(this.law.el, { vol: 0.34 }); if (c.n % 24 === 20) { g.ui.bossSay('そろえよ！'); b.tell(b.pos.x, b.pos.z, 4, 1); } if (c.n % 24 === 22) { g.audio.se('boss_slam', { vol: 0.8 }); g.fx.ground(b.pos, 1, 24, 1.5, COL[this.law.el], 4, 1.4); b.waves.push({ r: 1, x: b.pos.x, z: b.pos.z }); } } }
     if (b.ph === 3 && !b.over && (this.chT -= dt) < 0) { this.chT = 9; const f = pick(this.sl.filter((x) => x.md === 'free')); if (f) { const q = v(f.pos.x, f.pos.y + 1.8, f.pos.z), p = g.player.pos, c = f.tc; f.joy = 1.2; f.vel.y = 3.4; f.air = true; g.audio.tone(EL6[f.i], { vol: 0.7 }); for (let i = 0; i < 6; i++) g.fx.emit(P.note, q.x, q.y + i * 0.1, q.z, (p.x - q.x) / 0.8, 1.2, (p.z - q.z) / 0.8, c, 0.36, 0.8, { dl: i * 0.05 }); g.fx.after(0.8, () => { g.score.gain(8, g.player.cur); if (!this.ch1) { this.ch1 = 1; g.ui.toastBuff('兵の歌声が、背中をおしてくれる', '#ffe9b8'); } }); } }
