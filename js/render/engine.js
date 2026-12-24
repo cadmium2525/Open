@@ -9,13 +9,13 @@ export const G = { // 全マテリアル共有のユニフォーム
   uCam: { value: new T.Vector3() }, uSunDir: { value: new T.Vector3(0.4, 0.7, 0.4).normalize() }, uSunCol: { value: new T.Vector3(3, 2.8, 2.5) },
   uAmbUp: { value: new T.Vector3(0.4, 0.6, 1) }, uAmbHor: { value: new T.Vector3(0.5, 0.6, 0.7) }, uAmbDn: { value: new T.Vector3(0.2, 0.2, 0.15) }, uPlayer: { value: new T.Vector3() }, uFogTint: { value: new T.Vector3(1, 1, 1) },
   uWind: { value: new T.Vector4(0.8, 0.6, 1, 0) }, uFog: { value: new T.Vector4(0.00042, 0.006, 12, 0) },
-  uMap: { value: new T.Vector4(-1024, -1024, 1 / 2048, 1024) }, uTA: { value: new T.Vector3() }, uTB: { value: new T.Vector3() },
+  uMap: { value: new T.Vector4(-1024, -1024, 1 / 2048, 1024) }, uTnA: { value: new T.Vector3() }, uTnB: { value: new T.Vector3() },
   uHeight: { value: null }, uNormTex: { value: null }, uMaskA: { value: null }, uMaskB: { value: null }, uNoise: { value: null }, uSkyLUT: { value: null }, uTerrShadow: { value: null }, uHist: { value: null }, uHush: { value: null }, uHushR: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },
   uShadow: { value: null }, uShM: { value: [new T.Matrix4(), new T.Matrix4()] }, uShInfo: { value: new T.Vector4(1 / 1024, 0, 0, 0) }, uRes: { value: new T.Vector2(1, 1) }, uPrevVP: { value: new T.Matrix4() },
 };
 /** いま立っている層 (地上 / 空島) の地面。草や足もとの輪のように、操作キャラのまわりに描く物が使う */
 export const layer = { cur: null };
-export const LAY = Object.fromEntries(['uMap', 'uTA', 'uTB', 'uHeight', 'uNormTex', 'uMaskA', 'uHush', 'uTerrShadow'].map((k) => [k, { get value() { return (layer.cur?.[k] || G[k]).value; } }]));
+export const LAY = Object.fromEntries(['uMap', 'uTnA', 'uTnB', 'uHeight', 'uNormTex', 'uMaskA', 'uHush', 'uTerrShadow'].map((k) => [k, { get value() { return (layer.cur?.[k] || G[k]).value; } }]));
 /** 共有ユニフォームつきのマテリアル */
 export function mat({ vs, fs, u = {}, defs = {}, noise = false, common = true, ...o }) {
   const pre = HEAD + (common ? COMMON : '') + (noise ? NOISE : '');

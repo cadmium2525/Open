@@ -1,0 +1,52 @@
+// 第二章: 空の上のできごと。島ごとの空模様、昇る水とはずむ雲、五線の帯の音符、雨といなずま
+import * as T from '../../lib/three.min.js';
+import { G, mat, BLEND } from '../render/engine.js';
+import { P, COL } from './fx.js';
+import { MOOD, SKYWP } from '../data/sky.js';
+import { clamp, damp, rand, smooth, TAU } from '../core/util.js';
+const v = (x, y, z) => new T.Vector3(x, y, z); const EL6 = ['water', 'wind', 'ice', 'thunder', 'fire', 'light'];
+export class Upper {
+  constructor(g) { this.g = g; this.base = null; this.k = 0; this.M = null; this.ph = 0; this.wt = 0; this.bT = 4; this.run = 0; this.dim = 0; }
+  get is() { return this.g.world.isles; }
+  get d() { return this.g.save.d.sky; }
+  /** 地上の時刻。島の上で夜や嵐に見えていても、地上の時間はふつうに進んでいる */
+  get hour() { return this.base ?? this.g.sky.hour; }
+  pass(h) { if (this.base !== null) this.base = h; else this.g.sky.setTime(h); }
+  /** いまいる島 (いなければ null) */
+  get isle() { return this.g.world.dun ? null : this.g.world.lay?.I || null; }
+  /** 空の景色を読みこみ、道の音叉を置き、進みぐあいを反映する */
+  async open(tick) { if (this.is) return; const W = this.g.world; await W.openSky(tick); for (const w of SKYWP) { const o = this.is.list.find((q) => q.I.id === w.isle); w.y = o.F.top(w.x, w.z); W.props._wp(w); } this.sync(true); }
+  sync(now) { const D = this.g.save.d, L = this.is.land, A = this.d.a; let n = 0; for (const k in L.S) { const on = A[k] ? 1 : 0; L.S[k].go = on; if (now) L.S[k].awk.value = on; if (on) n++; } this.is.staff.open = n >= 5 ? 99 : 1.02 + n; for (const w of SKYWP) if (D.wps[w.id]) this.g.world.props.wps[w.id].on = 1; }
+  // ---------------- 毎フレーム (歩きまわっているあいだ) ----------------
+  tick(dt) { if (!this.is) return; this.mood(dt); this.notes(dt); if (this.k > 0.02 && this.M?.rain) this.storm(dt); else if (this.rm) this.rm.visible = false; }
+  /** 島に近づくほど、その島の空の色になる。snap: すぐに切りかえる (移動のあと) */
+  mood(dt, snap) {
+    const g = this.g, S = g.sky, p = g.player.pos; let b = null, k = 0; for (const o of this.is.list) { const M = MOOD[o.I.id]; if (!M) continue; const q = smooth(o.I.R + 82, o.I.R + 8, Math.hypot(p.x - o.I.x, p.z - o.I.z)) * smooth(78, 30, Math.abs(p.y - o.I.y - 6)); if (q > k) { k = q; b = M; } }
+    if (b && b !== this.M) { if (this.k > 0.05 && this.M) k = 0; else this.M = b; } this.k = snap ? k : damp(this.k, k, 1.9, dt); if (!k && this.k < 0.004) { this.k = 0; if (this.base !== null) { S.weather = S.storm = 0; S.setTime(this.base); this.base = null; this.dim = 0; G.uWind.value.z = this.wz; } return; }
+    if (this.base === null) { this.base = S.hour; this.wz = G.uWind.value.z; } const M = this.M; let h = this.base; if (M.h !== undefined) { let d = (((M.h - h) % 24) + 24) % 24; if (d > 20) d -= 24; h += d * this.k; } h = ((h % 24) + 24) % 24; const w = (M.w || 0) * this.k; this.dim = (M.dim || 0) * this.k; G.uWind.value.z = this.wz * (1 + (M.wind || 0) * this.k);
+    if (snap || (++this.ph % 2 === 0 && (Math.abs(h - S.hour) > 0.012 || Math.abs(w - S.weather) > 0.004))) { S.weather = w; S.storm = (M.storm || 0) * this.k; S.setTime(h); this.fg = G.uFog.value.x; } if (M.fog && this.fg) G.uFog.value.x = this.fg + M.fog * this.k; if (snap) S.need = true;
+  }
+  /** 帯の音符: 触れた順に鳴る。1 区間をぜんぶ鳴らすと、はじめてのときは朝露がもらえる */
+  notes() {
+    const g = this.g, S = this.is.staff, R = S.on; if (!R) { this.run = 0; this.rk = -1; return; } const n = S.pick(R); if (!n) return; if (n.k !== this.rk) { this.rk = n.k; this.run = 0; } this.run++; const el = EL6[n.d], c = COL[el]; g.audio.tone(el, { vol: 0.9, oct: n.d === 3 && n.i === 0 ? -12 : 0 }); g.fx.burst(P.star, n.p, 9, c, { sp: 4, size: 0.26, drag: 3 }); g.fx.burst(P.note, n.p, 3, c, { sp: 2, up: 1.5, size: 0.26, life: 1, drag: 1.6 }); g.player.sta = 100;
+    const N = S.notes.filter((q) => q.k === n.k).length; if (this.run === N) { this.run = 0; const first = !(this.d.nt ||= {})[n.k]; g.audio.se('g_star', { vol: 0.7 }); g.fx.ringBurst(P.star, g.player.pos, 20, COL.gold, { R: 0.6, sp: 5, up: 1, size: 0.3, drag: 2.4 }); if (first) { this.d.nt[n.k] = 1; g.give({ dew: 8, coin: 400 }); } g.ui.toastBuff('ひとふし、歌いきった！', 'light'); }
+  }
+  // ---------------- 嵐 ----------------
+  _rain() {
+    const n = 700, A = new Float32Array(n * 4).map(() => Math.random()), q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('iR', new T.InstancedBufferAttribute(A, 4)); q.instanceCount = n; q.boundingSphere = new T.Sphere(v(0, 0, 0), 1e9);
+    this.ru = { uK: { value: 0 } }; const m = (this.rm = new T.Mesh(q, mat({ ...BLEND, u: this.ru, side: T.DoubleSide, vs: `in vec3 position; in vec4 iR; uniform float uK; out vec2 vQ; out float vA; void main(){ vec3 B=vec3(34.,20.,34.),dir=normalize(vec3(uWind.x*.42,-1.,uWind.y*.42)); float sp=22.+iR.w*8.; vec3 p=iR.xyz*B+dir*uTime*sp; p=mod(p-uCam+B*.5,B)-B*.5+uCam; float d=length(p-uCam); vec3 V=(uCam-p)/max(d,.01),X=normalize(cross(dir,V)); float w=.0045+d*.00085,L=.95+.7*iR.w; vec3 q=p+X*position.x*w-dir*position.y*L; vQ=position.xy; vA=uK*step(iR.w,uK*1.1)*smoothstep(1.2,3.,d)*smoothstep(17.,9.,d); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`, fs: `in vec2 vQ; in float vA; void main(){ float a=vA*(1.-abs(vQ.x))*sin(vQ.y*3.14)*.62; vec3 c=(uAmbUp*1.9+uSunCol*.3+vec3(.10,.12,.18)); oC=vec4(c,a); }` }))); m.frustumCulled = false; m.renderOrder = 955; (this.g.world.out || this.g.eng.scene).add(m);
+  }
+  storm(dt) {
+    if (!this.rm) this._rain(); const g = this.g, k = this.k; this.rm.visible = k > 0.05; this.ru.uK.value = clamp(k * 1.15 - 0.15); if (k < 0.6 || (this.bT -= dt) > 0) return; this.bT = rand(4.5, 10); const I = this.is.list[4].I, p = g.player.pos, a = rand(TAU), r = rand(26, 78), x = I.x + Math.sin(a) * r, z = I.z + Math.cos(a) * r, on = this.is.at(x, z), y1 = on ? on.F.top(x, z) : I.y - 90, d = Math.hypot(x - p.x, z - p.z); if (d < 9) return;
+    const top = v(x + rand(-14, 14), I.y + 120, z + rand(-14, 14)), end = v(x, y1, z), c = [0.75, 0.7, 1]; for (const [dl, w] of [[0, 1.1], [0.07, 0.6], [0.16, 1.3]]) g.fx.after(dl, () => { g.fx.bolt(top, end, c, w, 0.2, 0.09); for (let i = 0; i < 2; i++) { const q = top.clone().lerp(end, rand(0.25, 0.7)); g.fx.bolt(q, q.clone().add(v(rand(-26, 26), rand(-30, -10), rand(-26, 26))), c, w * 0.4, 0.16, 0.14); } }); const near = clamp(1.2 - d / 90); g.eng.look.flash.set(0.8, 0.82, 1, 0.10 + near * 0.26); if (on) { g.fx.burst(P.spark, end, 16, c, { sp: 9, up: 5, size: 0.14, g: 12 }); g.fx.ground(end, 0.4, 4, 0.5, c); } g.fx.after(0.12 + d / 160, () => { g.audio.se('el_thunder', { vol: 0.3 + near * 0.5, rate: 0.5 + near * 0.18 }); if (near > 0.5) g.cam.shake(near * 0.3); });
+  }
+  // ---------------- 動き (player から) ----------------
+  /** 昇る水の中: 羽衣がひらいて、上へ運ばれる。中心へ引きよせ、出口では島のほうへ押し出す */
+  lift(p, dt, l, mag) {
+    if (p.mode !== 'glide') { const w = p.mode === 'swim' || p.mode === 'ground'; p.mode = 'glide'; p.dash = null; p.vel.y = Math.max(p.vel.y, w ? 3 : 0); if (p.cur.a.an.busy) p.cur.a.an.stop(0.15); if (this.lc !== l || !(this.lt > 0)) { this.g.audio.se('splash', { vol: 0.5, rate: 1.25 }); this.g.audio.se('glide', { vol: 0.6 }); this.g.fx.ringBurst(P.drop, p.pos, 14, COL.ice, { R: 0.5, sp: 2.5, up: 5, size: 0.09, g: 6 }); } this.lc = l; }
+    this.lt = 0.6; const up = l.y1 - p.pos.y, E = l.big ? 9 : 1.6, out = up < E; p.vel.y = damp(p.vel.y, out ? l.v * (0.35 + 0.65 * clamp(up / E)) + 1.5 : l.v, l.big ? 1.8 : 4, dt); p.sta = Math.min(100, p.sta + dt * 30); if (out) { p.gl.x = damp(p.gl.x, l.px, 4, dt); p.gl.z = damp(p.gl.z, l.pz, 4, dt); p.yaw += Math.atan2(Math.sin(Math.atan2(l.px, l.pz) - p.yaw), Math.cos(Math.atan2(l.px, l.pz) - p.yaw)) * Math.min(1, dt * 3); } else { p.pos.x = damp(p.pos.x, l.x, 1.5 * (1 - mag * 0.6), dt); p.pos.z = damp(p.pos.z, l.z, 1.5 * (1 - mag * 0.6), dt); }
+    if (Math.random() < dt * (l.big ? 40 : 18)) { const a = rand(TAU), r = l.r * rand(0.3, 0.9); this.g.fx.emit(P.drop, p.pos.x + Math.cos(a) * r, p.pos.y + rand(-2, 2), p.pos.z + Math.sin(a) * r, 0, l.v * rand(0.9, 1.5), 0, COL.ice, rand(0.05, 0.12), 0.7); }
+  }
+  /** はずむ雲: 高く跳ねかえる。雲ごとに音の高さがちがう */
+  boing(p, b) { const g = this.g; p.vel.y = b.v * (p.mode === 'plunge' ? 1.18 : 1); if (p.mode === 'plunge') p.cur.a.an.stop(0.1); p.mode = 'air'; p.air = 0.3; p.fallY = p.pos.y; p.sta = Math.min(100, p.sta + 40); p.pos.y = b.y + 0.05; g.audio.tone(EL6[b.i % 6], { vol: 0.8 }); g.audio.se('jump', { rate: 1.5 }); g.audio.se('slime1', { vol: 0.5, rate: 0.7 }); g.fx.ringBurst(P.smoke, v(p.pos.x, b.y, p.pos.z), 12, [0.95, 0.98, 1], { R: 0.6, sp: 3.4, up: 1, size: 0.5, drag: 3, end: 2.2 }); g.fx.burst(P.note, p.pos, 4, COL[EL6[b.i % 6]], { sp: 2, up: 3, size: 0.26, life: 1.1, drag: 1.5 }); }
+}
