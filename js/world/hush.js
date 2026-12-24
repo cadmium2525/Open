@@ -11,7 +11,7 @@ export class Hush {
   constructor(hf) {
     this.d = new Uint8Array(N * N); const t = (this.t = new T.DataTexture(this.d, N, N, T.RedFormat)); t.minFilter = t.magFilter = T.LinearFilter; G.uHush.value = t; this.R = G.uHushR.value; this.L = this.R.map(() => null); this.i = 0;
     // 野に散らばる「しみ」(塔を起こすと、そのまわりから消える)
-    this.b = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; const n = noise(x / 118 + 3.7, z / 118 + 9.1) * 0.62 + noise(x / 47 + 31, z / 47 + 5) * 0.38; this.b[j * N + i] = sm(0.6, 0.68, n) * sm(58, 34, hf.h(x, z)) /* 山の斜面には出さない */ * sm(38, 80, Math.hypot(x - SPAWN.x, z - SPAWN.z)) * sm(240, 300, Math.hypot(x + 580, z + 480)); }
+    this.b = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; const n = noise(x / 215 + 3.7, z / 215 + 9.1) * 0.8 + noise(x / 84 + 31, z / 84 + 5) * 0.2; this.b[j * N + i] = sm(0.58, 0.7, n) * sm(58, 34, hf.h(x, z)) /* 山の斜面には出さない */ * sm(38, 80, Math.hypot(x - SPAWN.x, z - SPAWN.z)) * sm(240, 300, Math.hypot(x + 580, z + 480)); }
   }
   /** いまのセーブに合わせて塗りなおす */
   bake(D) {
@@ -20,7 +20,7 @@ export class Hush {
     this.t.needsUpdate = true;
   }
   /** (x,z) の色のぬけ具合 0〜1 */
-  at(x, z) { const f = (a) => clamp(Math.floor(((a + W / 2) / W) * N), 0, N - 1); let v = sm(0.4, 0.6, this.d[f(z) * N + f(x)] / 255); for (const r of this.R) v *= 1 - r.w * sm(r.z, r.z - 3, Math.hypot(x - r.x, z - r.y)); return v; }
+  at(x, z) { const f = (a) => clamp(Math.floor(((a + W / 2) / W) * N), 0, N - 1); let v = sm(0.4, 0.6, this.d[f(z) * N + f(x)] / 255); for (const r of this.R) v *= 1 - Math.min(r.w, 1) * sm(r.z, r.z - 3, Math.hypot(x - r.x, z - r.y)); return v; }
   /** 音がひびいて、輪のかたちに色がもどる。keep: もどったままの秒数 (0 = 塗りなおしが済むまで) */
   ring(x, z, R, keep = 14, slot) { const i = slot ?? 1 + (this.i = (this.i + 1) % 3); this.R[i].set(x, z, 0.5, 1); this.L[i] = { t: 0, R, keep, grow: 0.5 + R * 0.028 }; }
   /** 群れをたおした・塔を起こした: 大きな輪が広がり、そのまま色がのこる */

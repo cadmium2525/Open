@@ -15,7 +15,7 @@ export class Terrain {
         float dg=length(xz-vec2(-580.,-480.)); float cor=smoothstep(250.,130.,dg+n0*60.);
         vec2 p=xz*.21; vec2 p2=mat2(.8,.6,-.6,.8)*xz*.043;
         float wR=smoothstep(.17,.36,sl+(n1-.5)*.16+(n0-.5)*.08); float wSn=B.b*smoothstep(.70,.42,sl+(n1-.5)*.12); float ld=length(xz-vec2(0.,90.)); float wS=max(smoothstep(5.2,2.6,vP.y+n0*1.6),smoothstep(17.7,16.7,vP.y+n1*.5)*step(ld,262.)); float wP=A.g;
-        vec4 g=tx(p,0.)*mix(1.,0.,far*.6)+tx(p2,0.)*far*.6; vec3 tint=grassTint(xz); vec3 gc=tint*(.45+1.05*g.r); 
+        vec4 g=tx(p,0.)*mix(1.,0.,far*.6)+tx(p2,0.)*far*.6; vec3 tint=grassTintL(xz,.34); vec3 gc=tint*(.45+1.05*g.r); 
         float pet=smoothstep(.58,.72,texture(uNoise,xz*.33).g*.6+texture(uNoise,xz*.031).r*.5); gc=mix(gc,vec3(.80,.42,.50),pet*B.r*.62*(1.-far*.5)); gc=mix(gc,vec3(.62,.26,.05),pet*B.g*.5);
         vec3 col=gc; float hh=g.a; vec3 nd=texture(uNrm,vec3(p,0.)).xyz*2.-1.; float rough=.95,ao=1.;
         if(wS>.01){ vec4 t=tx(xz*.17,3.); float k=smoothstep(.25,.6,wS+(t.a-hh)*.35); vec3 sc=t.rgb*vec3(1.62,1.38,1.02); col=mix(col,sc,k); hh=mix(hh,t.a,k); nd=mix(nd,texture(uNrm,vec3(xz*.17,3.)).xyz*2.-1.,k); }

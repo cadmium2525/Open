@@ -1,6 +1,6 @@
 // 一度読み込んだデータを端末に残し、2 回目からの起動を速くする (通信が切れていても遊べる)
 // 素材 (assets/) を差し替えたら VER を上げること
-const VER = 'echoria-14';
+const VER = 'echoria-15';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('echoria-') && n !== VER).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
