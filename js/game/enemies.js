@@ -157,7 +157,7 @@ export class Foes {
   /** 迷宮: 遠くの敵は眠らせておく */
   wake(p, R = 27) { for (const f of this.list) { const s = !f.dead && !f.aggro && Math.hypot(f.pos.x - p.x, f.pos.z - p.z) > R; if (s !== !!f.sleep) { f.sleep = s; f.m.visible = !s; if (!s) f.place(); } } }
   alive(camp) { return this.list.filter((f) => !f.dead && f.camp === camp).length; }
-  update(dt) { const d = dt * this.scale; for (const f of this.list) { if (!f.sleep) f.update(d); f.sho?.up(d); } if (this.list.some((f) => f.gone)) this.clear((f) => f.gone); }
+  update(dt) { if (this.g.tk % 30 === 0) for (const f of this.list) if (!f.sleep && !f.lord && f.d < 24 && f.born >= 1) this.g.save.dex(f.type); /* 図鑑に「見た」とつける */ const d = dt * this.scale; for (const f of this.list) { if (!f.sleep) f.update(d); f.sho?.up(d); } if (this.list.some((f) => f.gone)) this.clear((f) => f.gone); }
   get fighting() { return this.list.some((f) => f.aggro && !f.dead); }
 }
 void lerp;

@@ -1,13 +1,14 @@
 // セーブデータ (端末の localStorage。使えない環境ではその場かぎり)
 import { CHARS, STARTERS, lvCost, MAXLV, artsOf, RATE } from './data.js';
-import { makeMon, makeMg, addXp, MMAX, cleanName } from './mons.js';
+import { makeMon, makeMg, addXp, MMAX, cleanName, DEX, isKind } from './mons.js';
 import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, capOf, USE } from './items.js';
-const KEY = 'echoria.v1';
-const fresh = () => ({ v: 1, r: 2, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0, art: [0, 0, 0] }])), party: [...STARTERS], items: { dew: 0, note: 0, coin: 0 }, g: { n: 0, bud: 0, hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
+export const KEY = 'echoria.v1';
+const fresh = () => ({ v: 1, r: 2, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0, art: [0, 0, 0] }])), party: [...STARTERS], items: { dew: 0, note: 0, coin: 0 }, g: { n: 0, bud: 0, hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, box: [], dex: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
 export const MAXMG = 120; // 持てるモンスター装備の数
+export const BOX = 120; // 庭に預けられるモンスターの数
 export const MAXG = 180; // 持てる装備の数
 export class Save {
-  constructor() { this.d = fresh(); this.had = false; let s = null; try { s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s.replaceAll('"w":"catalyst"', '"w":"harp"').replaceAll('"w":"claymore"', '"w":"great"')); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg }, mon: { ...f.mon, ...d.mon, col: { ...f.mon.col, ...d.mon?.col } } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; if (!d.r) { try { localStorage.setItem(KEY + '.old', s); } catch { /* 空きがないとき */ } this.renew(); } for (const k in this.d.chars) this.d.chars[k].art ||= [0, 0, 0]; } } } catch { /* 読めないときは最初から。元のデータは残しておく */ this.d = fresh(); this.had = false; if (s) { this.lost = true; try { localStorage.setItem(KEY + '.bad', s); } catch { /* 空きがないとき */ } } } }
+  constructor() { this.d = fresh(); this.had = false; let s = null; try { s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s.replaceAll('"w":"catalyst"', '"w":"harp"').replaceAll('"w":"claymore"', '"w":"great"')); if (d.v === 1) { const f = fresh(); this.d = { ...f, ...d, items: { ...f.items, ...d.items }, g: { ...f.g, ...d.g }, opt: { ...f.opt, ...d.opt }, stat: { ...f.stat, ...d.stat }, dg: { ...f.dg, ...d.dg }, mon: { ...f.mon, ...d.mon, col: { ...f.mon.col, ...d.mon?.col } } }; for (const k in this.d.chars) if (!CHARS[k]) delete this.d.chars[k]; this.d.party = this.d.party.filter((k) => this.d.chars[k]).slice(0, 3); for (const k of STARTERS) if (this.d.party.length < 3 && !this.d.party.includes(k)) this.d.party.push(k); this.had = d.talked >= 0; if (!d.r) { try { localStorage.setItem(KEY + '.old', s); } catch { /* 空きがないとき */ } this.renew(); } for (const k in this.d.chars) this.d.chars[k].art ||= [0, 0, 0]; { const M = this.d.mon; const ok = (l) => (Array.isArray(l) ? l : []).filter((m) => m && isKind(m.k)); M.box = ok(M.box); for (const k in M.list) M.list[k] = ok(M.list[k]); for (const k in M.seen) this.dex(k, 2); for (const m of [...Object.values(M.list).flat(), ...M.box]) this.dex(m.k, 2); } } } } catch { /* 読めないときは最初から。元のデータは残しておく */ this.d = fresh(); this.had = false; if (s) { this.lost = true; try { localStorage.setItem(KEY + '.bad', s); } catch { /* 空きがないとき */ } } } }
   /** 和音の仕組みになる前のセーブを引きつぐ: 共鳴石 160 → 朝露 10 / 旋律 6 段 → 重ね咲き 3 段 / 出なかった回数 → つぼみ */
   renew() { const d = this.d, g = d.g; d.r = 2; d.items.dew = (d.items.dew || 0) + Math.ceil((d.items.shard || 0) / 16); delete d.items.shard; for (const k in d.chars) { const c = d.chars[k]; c.con = Math.min(3, Math.ceil((c.con || 0) / 2)); } d.g = { n: g.n || 0, bud: Math.min(RATE.bud, g.p5 || 0), hist: [] }; this.moved = this.had; }
   write() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); return true; } catch { return false; } }
@@ -33,20 +34,25 @@ export class Save {
   scrap(l) { let n = 0, k = 0; const S = new Set(l.filter((e) => !e.k && !this.owner(e.u)).map((e) => e.u)); this.d.gear = this.d.gear.filter((e) => { if (!S.has(e.u)) return true; n += eqOre(e); k++; return false; }); if (n) this.add({ ore: n }); return { n: k, ore: n }; }
   forge(e, n = 1) { let k = 0; while (k < n && e.e < MAXE) { const q = eqCost(e); if (!this.can(q)) break; this.add({ ore: -q.ore, coin: -q.coin }); e.e++; k++; } if (k) this.write(); return k; }
   // --- モンスター ---
-  mons(id) { return (this.d.mon.list[id] ||= []); }
+  /** その人が連れているモンスター ('box' は預かり所の庭) */
+  mons(id) { return id === 'box' ? this.d.mon.box : (this.d.mon.list[id] ||= []); }
+  /** 庭も入れて、いま何体いるか */
+  get owned() { return Object.values(this.d.mon.list).reduce((a, l) => a + l.length, 0) + this.d.mon.box.length; }
   /** u のモンスターと、連れている人 */
-  mon(u) { const L = this.d.mon.list; for (const id in L) { const m = L[id].find((q) => q.u === u); if (m) return { m, id, i: L[id].indexOf(m) }; } return null; }
+  mon(u) { const L = this.d.mon.list; for (const id in L) { const m = L[id].find((q) => q.u === u); if (m) return { m, id, i: L[id].indexOf(m) }; } const i = this.d.mon.box.findIndex((q) => q.u === u); return i >= 0 ? { m: this.d.mon.box[i], id: 'box', i } : null; }
   newMon(k, lv) { return makeMon(k, lv, this.d.mon.uid++); }
   /** 迎える。いっぱいなら false */
-  addMon(id, m) { const l = this.mons(id); if (l.length >= MMAX) return false; l.push(m); this.d.mon.got++; this.d.mon.seen[m.k] = 1; if (l.length === 1) this.d.mon.act[id] = 0; return true; }
+  addMon(id, m) { const l = this.mons(id); if (l.length >= (id === 'box' ? BOX : MMAX)) return false; l.push(m); this.d.mon.got++; this.d.mon.seen[m.k] = 1; if (this.dex(m.k, 2)) (this.d.mon.dxn ||= {})[m.k.split('_')[0]] = 1; if (l.length === 1 && id !== 'box') this.d.mon.act[id] = 0; return true; }
+  /** 図鑑につける。v: 1 見た / 2 仲間にした。はじめて仲間にした種類なら true */
+  dex(k, v = 1) { const D = this.d.mon.dex, i = String(k).split('_')[0], o = D[i] || 0; if (o >= v || !DEX.includes(i)) return false; D[i] = v; return v === 2; }
   /** 手放す。着けていた装備は持ち物へもどる */
-  freeMon(u) { const o = this.mon(u); if (!o) return; const l = this.mons(o.id), D = this.d.mon; l.splice(o.i, 1); if (D.act[o.id] >= l.length) D.act[o.id] = Math.max(0, l.length - 1); else if (D.act[o.id] > o.i) D.act[o.id]--; }
+  freeMon(u) { const o = this.mon(u); if (!o) return; const l = this.mons(o.id), D = this.d.mon; l.splice(o.i, 1); if (o.id === 'box') return; if (D.act[o.id] >= l.length) D.act[o.id] = Math.max(0, l.length - 1); else if (D.act[o.id] > o.i) D.act[o.id]--; }
   /** ほかの人へ預ける。いっぱいなら、相手の u2 と入れ替える */
-  handMon(u, to, u2) { const o = this.mon(u); if (!o || o.id === to) return false; const a = this.mons(o.id), b = this.mons(to); if (u2) { const j = b.findIndex((m) => m.u === u2); if (j < 0) return false; [a[o.i], b[j]] = [b[j], a[o.i]]; return true; } if (b.length >= MMAX) return false; const D = this.d.mon, keep = a[D.act[o.id] || 0]; b.push(a.splice(o.i, 1)[0]); D.act[o.id] = Math.max(0, a.indexOf(keep)); return true; }
+  handMon(u, to, u2) { const o = this.mon(u); if (!o || o.id === to) return false; const a = this.mons(o.id), b = this.mons(to); if (u2) { const j = b.findIndex((m) => m.u === u2); if (j < 0) return false; [a[o.i], b[j]] = [b[j], a[o.i]]; return true; } if (b.length >= (to === 'box' ? BOX : MMAX)) return false; const D = this.d.mon, keep = a[D.act[o.id] || 0]; b.push(a.splice(o.i, 1)[0]); if (o.id !== 'box') D.act[o.id] = Math.max(0, a.indexOf(keep)); return true; }
   nameMon(u, n) { const o = this.mon(u); n = cleanName(n); if (!o || !n) return false; o.m.nm = n; return true; }
   mg(u) { return u ? this.d.mon.gear.find((e) => e.u === u) || null : null; }
   mgWorn(m) { return (m.eq || []).map((u) => this.mg(u)); }
-  mgOwner(u) { const L = this.d.mon.list; for (const id in L) for (const m of L[id]) if (m.eq.includes(u)) return m; return null; }
+  mgOwner(u) { const L = this.d.mon.list; for (const id in L) for (const m of L[id]) if (m.eq.includes(u)) return m; return this.d.mon.box.find((m) => m.eq.includes(u)) || null; }
   newMg(f, r, o) { const D = this.d.mon, e = makeMg(f, r, D.uid++, o); if (r <= D.auto || D.gear.length >= MAXMG) { e.ore = eqOre(e); this.add({ ore: e.ore }); return e; } e.nw = 1; D.gear.push(e); return e; }
   wearMg(m, s, e) { const old = m.eq[s]; if (e) { if (e.s !== s + 10) return false; const o = this.mgOwner(e.u); if (o === m) return false; if (o) o.eq[s] = old; e.nw = 0; } m.eq[s] = e ? e.u : 0; return true; }
   scrapMg(l) { let n = 0, k = 0; const S = new Set(l.filter((e) => !e.k && !this.mgOwner(e.u)).map((e) => e.u)), D = this.d.mon; D.gear = D.gear.filter((e) => { if (!S.has(e.u)) return true; n += eqOre(e); k++; return false; }); if (n) this.add({ ore: n }); return { n: k, ore: n }; }

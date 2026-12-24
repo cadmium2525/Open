@@ -2,7 +2,7 @@
 // 群れをたおす・塔を起こすと、色はずっともどる。和音を鳴らしたまわりも、しばらくのあいだ色づく
 import * as T from '../../lib/three.min.js';
 import { G } from '../render/engine.js';
-import { CAMPS, TOWERS, SPAWN } from '../data/world.js';
+import { CAMPS, TOWERS, SPAWN, NIWA } from '../data/world.js';
 import { clamp } from '../core/util.js';
 const N = 256, W = 2048, sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -16,7 +16,7 @@ export class Hush {
   /** いまのセーブに合わせて塗りなおす */
   bake(D) {
     const C = CAMPS.map((c) => [c.x, c.z, !!D.camps[c.id]]), W3 = TOWERS.map((t) => [t.x, t.z, !!D.towers[t.id]]), all = W3.every((t) => t[2]) || D.boss > 0;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; let v = all ? 0 : this.b[j * N + i]; for (const t of W3) { const d = Math.hypot(x - t[0], z - t[1]); if (t[2]) v *= sm(300, 420, d); else v = Math.max(v, sm(120, 70, d)); } for (const c of C) { const d = Math.hypot(x - c[0], z - c[1]); if (d > 90) continue; if (c[2]) v *= sm(46, 84, d); else if (!all) v = Math.max(v, sm(74, 40, d)); } this.d[j * N + i] = Math.round(v * 255); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; let v = all ? 0 : this.b[j * N + i]; for (const t of W3) { const d = Math.hypot(x - t[0], z - t[1]); if (t[2]) v *= sm(300, 420, d); else v = Math.max(v, sm(120, 70, d)); } for (const c of C) { const d = Math.hypot(x - c[0], z - c[1]); if (d > 90) continue; if (c[2]) v *= sm(46, 84, d); else if (!all) v = Math.max(v, sm(74, 40, d)); } this.d[j * N + i] = Math.round(v * sm(19, 34, Math.hypot(x - NIWA.x, z - NIWA.z)) * 255); /* 庭の中では、音がやまない */ }
     this.t.needsUpdate = true;
   }
   /** (x,z) の色のぬけ具合 0〜1 */

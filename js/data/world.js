@@ -15,6 +15,7 @@ export const WAYPOINTS = [
   { id: 'snow', name: '白嶺の麓', x: 96, z: -318 },
   { id: 'coast', name: '潮騒の浜', x: -420, z: 650 },
   { id: 'garden', name: 'しじまの庭', x: -430, z: -330 },
+  { id: 'niwa', name: '預かり所の庭', x: 94.2, z: 459.4 },
 ];
 export const TOWERS = [
   { id: 'tw', name: '薄紅の鐘の塔', x: -640, z: 60, el: 'wind', lv: 3, wave: [['slime_wind', 3], ['golem', 1]] },
@@ -24,6 +25,8 @@ export const TOWERS = [
 export const ARENA = { id: 'arena', name: 'しじまの庭', x: -560, z: -480, r: 46 };
 /** 逆さ楽堂の入口 (rot: 門の正面の向き) */
 export const GATE = { id: 'dun', name: '逆さ楽堂の門', x: 34, z: 573, rot: -1.82 };
+/** 預かり所の庭: 連れていないモンスターが過ごす所 (r: 柵の半径, a: 門の向き) */
+export const NIWA = { id: 'niwa', name: '預かり所の庭', x: 104, z: 442, y: 24.35, r: 13.4, a: -0.7 };
 /** コロシアム: 湖へ向かう道のそば (a: 正面の門の向き、東の道を向く) */
 export const COLO = { id: 'colo', name: 'コロシアム', x: -52, z: 382, y: 16, a: Math.PI / 2 };
 export const CAMPS = [
@@ -44,7 +47,7 @@ export const CAMPS = [
 /** 新しい種類のすみか。h: 出る時刻 [から, まで] (なければ、いつでも)。最初の依頼を終えると現れる。boss: 物語の最後の戦いのあとだけ */
 export const NESTS = [
   // 始まりの丘
-  { id: 'h1', x: -18, z: 512, lv: 1, mobs: [['otamame', 2], ['rappasou', 1]] }, { id: 'h2', x: 118, z: 556, lv: 2, mobs: [['mokkinmushi', 2], ['jabarainu', 1]] }, { id: 'h3', x: -70, z: 462, lv: 2, mobs: [['suzudori', 2], ['otamame', 1]] }, { id: 'h4', x: 130, z: 436, lv: 2, mobs: [['jabarainu', 2], ['rappasou', 1]] }, { id: 'h5', x: -280, z: 402, lv: 3, mobs: [['zenmaineko', 2]] }, { id: 'h6', x: -128, z: 340, lv: 4, mobs: [['hitorigakutai', 1]] },
+  { id: 'h1', x: -18, z: 512, lv: 1, mobs: [['otamame', 2], ['rappasou', 1]] }, { id: 'h2', x: 118, z: 556, lv: 2, mobs: [['mokkinmushi', 2], ['jabarainu', 1]] }, { id: 'h3', x: -70, z: 462, lv: 2, mobs: [['suzudori', 2], ['otamame', 1]] }, { id: 'h4', x: 152, z: 404, lv: 2, mobs: [['jabarainu', 2], ['rappasou', 1]] }, { id: 'h5', x: -280, z: 402, lv: 3, mobs: [['zenmaineko', 2]] }, { id: 'h6', x: -128, z: 340, lv: 4, mobs: [['hitorigakutai', 1]] },
   { id: 'h7', x: -70, z: 596, lv: 2, h: [18.5, 5], mobs: [['violog', 2], ['triain', 1]] }, { id: 'h8', x: -140, z: 470, lv: 3, h: [18.5, 5], mobs: [['triain', 2], ['violog', 1]] },
   // 歌の木の湖畔
   { id: 'l1', x: 96, z: 352, lv: 2, mobs: [['pokodama', 3]] }, { id: 'l2', x: -120, z: 262, lv: 4, mobs: [['onsajika', 1], ['gakufucho', 2]] }, { id: 'l3', x: 176, z: 226, lv: 5, mobs: [['harpjaku', 1], ['pokodama', 1]] }, { id: 'l4', x: 316, z: 108, lv: 5, mobs: [['tsuzumigame', 2]] }, { id: 'l5', x: -50, z: 296, lv: 5, h: [18.5, 5], mobs: [['tsukinone', 2]] }, { id: 'l6', x: 140, z: 280, lv: 5, h: [18.5, 5], mobs: [['yonakigasa', 2]] },
