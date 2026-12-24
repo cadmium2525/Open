@@ -7,6 +7,7 @@ export const HEAD = `precision highp float; precision highp int; precision highp
 export const COMMON = `
 uniform float uTime, uExposure, uCloudCover, uNight, uWet, uHide;
 uniform vec3 uCam, uSunDir, uSunCol, uAmbUp, uAmbHor, uAmbDn, uPlayer, uFogTint;
+uniform vec4 uMap; uniform vec3 uTA, uTB; // uMap: 地面の図の左上 xz, 1/広さ, 細かさ (空島では、島ごとの図に切りかわる)
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
 uniform sampler2D uHeight, uNormTex, uMaskA, uMaskB, uNoise, uSkyLUT, uTerrShadow, uHist, uHush;
@@ -19,10 +20,10 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 // カメラと操作キャラのあいだに入った物を網目状に透かす
 float occA(vec3 p){ vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c); if(L>13.) return 0.; c/=L; vec3 f=p-uCam; float a=dot(f,c); if(a<0.||a>L-.45) return 0.; return smoothstep(.86,.50,length(f-c*a)); }
 bool occl(vec3 p,vec2 fc){ float a=occA(p); return a>0.&&ign(fc)<a*1.02; }
-float hgt(vec2 xz){ vec2 t=(xz+1024.)*.5-.5; ivec2 i=ivec2(floor(t)); vec2 f=t-vec2(i); ivec2 m=ivec2(1023);
+float hgt(vec2 xz){ vec2 t=(xz-uMap.xy)*(uMap.z*uMap.w)-.5; ivec2 i=ivec2(floor(t)); vec2 f=t-vec2(i); ivec2 m=ivec2(int(uMap.w)-1);
   float a=texelFetch(uHeight,clamp(i,ivec2(0),m),0).r,b=texelFetch(uHeight,clamp(i+ivec2(1,0),ivec2(0),m),0).r,c=texelFetch(uHeight,clamp(i+ivec2(0,1),ivec2(0),m),0).r,d=texelFetch(uHeight,clamp(i+ivec2(1,1),ivec2(0),m),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
-vec2 wuv(vec2 xz){ return (xz+1024.)/2048.; }
+vec2 wuv(vec2 xz){ return (xz-uMap.xy)*uMap.z; }
 vec3 terrN(vec2 xz){ vec2 n=texture(uNormTex,wuv(xz)).xy*2.-1.; n*=abs(n); return normalize(vec3(n.x,max(.06,sqrt(max(0.,1.-dot(n,n)))),n.y)); }
 vec2 skyUV(vec3 d){ float e=asin(clamp(d.y,-1.,1.))/(PI*.5); vec2 h=normalize(d.xz+1e-5), s=normalize(uSunDir.xz+1e-5); float az=acos(clamp(dot(h,s),-1.,1.))/PI; return vec2(az*.984+.008,.5+.5*sign(e)*sqrt(abs(e))*.985); }
 vec3 skyCol(vec3 d){ return texture(uSkyLUT,skyUV(d)).rgb; }
@@ -39,7 +40,7 @@ float hushLine(vec2 xz){ float s=texture(uHush,wuv(xz)).r; if(s<.02||s>.42) retu
 // 広がっていく輪のふち (w が 1 をこえているあいだだけ光る)
 float hushEdge(vec2 xz){ float e=0.; for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>1.) e+=(r.w-1.)*smoothstep(1.7,0.,abs(length(xz-r.xy)-r.z+1.2)); } return e; }
 // 草の色 (地面と草の葉で共有して境目をなくす)
-vec3 grassTintL(vec2 xz,float lk){ vec4 b=texture(uMaskB,wuv(xz)); float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g; vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(mix(pale(g,hush(xz,n2)),vec3(.80,.74,.58),hushLine(xz)*lk),vec3(.17,.12,.26),c)+vec3(.75,.68,.34)*hushEdge(xz); }
+vec3 grassTintL(vec2 xz,float lk){ if(uMap.w<1000.){ float n=texture(uNoise,xz*.009).r,n2=texture(uNoise,xz*.031+.37).g; vec3 g=mix(uTA,uTB,smoothstep(.22,.8,n)); return mix(g,mix(uTB,vec3(dot(uTB,vec3(.34,.5,.16)))*vec3(1.25,1.1,.6),.4),smoothstep(.55,.85,n2)*.5); } vec4 b=texture(uMaskB,wuv(xz)); float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g; vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(mix(pale(g,hush(xz,n2)),vec3(.80,.74,.58),hushLine(xz)*lk),vec3(.17,.12,.26),c)+vec3(.75,.68,.34)*hushEdge(xz); }
 vec3 grassTint(vec2 xz){ return grassTintL(xz,.12); }
 `;
 /** フラグメント専用 (影) */
