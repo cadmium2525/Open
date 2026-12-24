@@ -1,4 +1,6 @@
 // モンスターの頭かざり。輪の半径を 0.5 とし、原点は頭に載る高さ (前は +z)
+import { ZOO } from '../zoo/data.js';
+import { HSEAT } from '../zoo/hatfix.js';
 import * as T from '../../lib/three.min.js';
 import { tube, body, plate, lin, spl } from './sculpt.js';
 import { ball, feather, K } from './lords.js';
@@ -25,4 +27,6 @@ const SEAT = { slime: [-1, 0, 1.06, 0, 1.06, -0.06, 0], wisp: [-1, 0, 1.4, 0, 0.
 const FIX = { slime: { ribbon: [0.3, 0.12, 0.14, 0.72, 0.1, -0.5], halo: [0, 0.18, 0, 0.9, 0, 0], horn: [0, -0.06, 0, 1.02, 0, 0] }, wisp: { ribbon: [0.24, 0.02, 0.1, 0.75, 0, -0.5] }, bat: { ribbon: [0, 0.02, 0.06, 0.85, 0, 0] }, knight: { ribbon: [0, 0.06, -0.22, 0.95, 0, 0] }, golem: { ribbon: [0.2, 0.02, 0.05, 0.8, 0, -0.3] }, mimic: { ribbon: [0.42, -0.02, 0.1, 0.8, 0, -0.35] } };
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
 /** 頭かざりを、いまの骨・ゆれに合わせて置く */
-export function seat(c, h, kind) { const a = SEAT[c.kind], f = FIX[c.kind]?.[kind] || [0, 0, 0, 1, 0, 0]; let sc = a[4] * f[3]; if (c.kind === 'slime') { const U = c.u.uS.value; _p.set((a[1] + f[0]) * U.x, (a[2] + f[1]) * U.y, (a[3] + f[2]) * U.x).multiplyScalar(U.z); sc *= U.z * (0.5 + U.x * 0.5); } else if (c.kind === 'wisp') { const z = c.sz; _p.set(a[1] + f[0], a[2] + f[1] + Math.sin(c.seed + performance.now() * 0.002) * 0.02, a[3] + f[2]).multiplyScalar(z); sc *= z; } else _p.set(a[1] + f[0], a[2] + f[1], a[3] + f[2]); _q.setFromEuler(_e.set(a[5] + f[4], 0, a[6] + f[5], 'YXZ')); _m.compose(_p, _q, _s.setScalar(sc)); if (a[0] >= 0) h.matrix.multiplyMatrices(c.B[a[0]], _m); else h.matrix.copy(_m); h.matrixWorldNeedsUpdate = true; }
+/** 新しい種類は、焼いた形から調べた頭のてっぺん (js/zoo/size.js) に、手直し (HSEAT) を重ねる */
+const zseat = (k) => { const q = ZOO[k].seat || [0, 0, 1, 0, 0.5, 0], o = HSEAT[k] || {}; return (SEAT[k] = [o.b ?? q[0], o.x ?? q[1] ?? 0, o.y ?? q[2] ?? 0.8, o.z ?? q[3] ?? 0, o.s ?? Math.max(0.26, q[4] ?? 0.4), o.rx ?? q[5] ?? 0, o.rz ?? 0]); };
+export function seat(c, h, kind) { const a = SEAT[c.kind] || zseat(c.kind), f = FIX[c.kind]?.[kind] || [0, 0, 0, 1, 0, 0]; let sc = a[4] * f[3]; if (c.kind === 'slime') { const U = c.u.uS.value; _p.set((a[1] + f[0]) * U.x, (a[2] + f[1]) * U.y, (a[3] + f[2]) * U.x).multiplyScalar(U.z); sc *= U.z * (0.5 + U.x * 0.5); } else if (c.kind === 'wisp') { const z = c.sz; _p.set(a[1] + f[0], a[2] + f[1] + Math.sin(c.seed + performance.now() * 0.002) * 0.02, a[3] + f[2]).multiplyScalar(z); sc *= z; } else _p.set(a[1] + f[0], a[2] + f[1], a[3] + f[2]); _q.setFromEuler(_e.set(a[5] + f[4], 0, a[6] + f[5], 'YXZ')); _m.compose(_p, _q, _s.setScalar(sc)); if (a[0] >= 0) h.matrix.multiplyMatrices(c.B[a[0]], _m); else h.matrix.copy(_m); h.matrixWorldNeedsUpdate = true; }

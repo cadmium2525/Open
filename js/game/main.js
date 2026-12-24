@@ -6,6 +6,9 @@ import { World } from '../world/world.js';
 import { FX, P as PT, COL } from './fx.js';
 import { Foes } from './enemies.js';
 import { Pals } from './pals.js';
+import '../zoo/wild.js';
+import { homeOf } from './mons.js';
+import { preload } from '../zoo/body.js';
 import { Combat } from './combat.js';
 import { Score } from './chord.js';
 import { Player, Actor } from './player.js';
@@ -17,12 +20,13 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { UIx, WN } from '../ui/ui.js';
 import { CHARS, QUESTS, FOES, ELEMENTS } from './data.js';
-import { SPAWN, WAYPOINTS, TOWERS, ARENA, GATE, COLO, CAMPS, CHESTS, TREE_OF_ECHO } from '../data/world.js';
+import { SPAWN, WAYPOINTS, TOWERS, ARENA, GATE, COLO, CAMPS, NESTS, awake, CHESTS, TREE_OF_ECHO } from '../data/world.js';
 import { Dungeon } from '../dungeon/dungeon.js';
 import { Colo } from '../colo/colo.js';
 import { loadCharData } from '../char/character.js';
 import { clamp, damp, rand, smooth, TAU } from '../core/util.js';
 const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z); const $ = (s) => document.querySelector(s); const qs = new URLSearchParams(location.search); const sleep = (t) => new Promise((r) => setTimeout(r, t));
+const ALLC = [...CAMPS, ...NESTS.map((c) => ({ ...c, mobs: c.mobs.map(([k, n]) => [homeOf(k), n]) }))];
 const CREW = { dew: [3, 8, 20], coin: [200, 600, 1500], note: [3, 7, 16] };
 const GATE_R = 5.2, LIVE = { party: 1, mon: 1, colo: 1 }; // LIVE: 3D を動かしたまま開く画面
 /** ホーム画面から開いたときだけ、時計の分だけ短くなる高さを画面いっぱいまで伸ばす (iPhone の癖への対処) */
@@ -40,7 +44,7 @@ class Game {
   /** 実際に数枚描いて、画質を決める */
   async bench() { const gl = this.eng.r.getContext(), px = new Uint8Array(4); const run = () => { let b = 1e9; for (let i = 0; i < 4; i++) { const t = performance.now(); this.frame(0.016, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) b = Math.min(b, performance.now() - t); } return b; }; const t = run(); this.benchMs = t; const k = this.eng.qk; if (k === 'mid') { if (t > 26) this.eng.setQuality('low'); else if (t < 7.5) this.eng.setQuality('high'); } else if (k === 'high') { if (t > 22) this.eng.setQuality(t > 60 ? 'low' : 'mid'); } this.sky.setCloudRes(); await sleep(0); }
   /** 初めて出たときに止まらないよう、敵やエフェクトのシェーダーを先に作る */
-  warmUp() { const f = ['slime_fire', 'wisp_ice', 'golem', 'boss', 'bat_fire', 'knight_fire', 'mimic_fire'].map((t, i) => this.foes.spawn(t, SPAWN.x + i, SPAWN.z, 1)); this.fx.emit(0, 0, -50, 0, 0, 0, 0, [1, 1, 1], 0.1, 0.1); try { this.eng.r.compile(this.eng.scene, this.eng.camera); } catch { /* 先読みできなくても遊べる */ } f.forEach((x) => x.dispose()); this.foes.list = []; }
+  warmUp() { const f = ['slime_fire', 'wisp_ice', 'golem', 'boss', 'bat_fire', 'knight_fire', 'mimic_fire', 'otamame'].map((t, i) => this.foes.spawn(t, SPAWN.x + i, SPAWN.z, 1)); this.fx.emit(0, 0, -50, 0, 0, 0, 0, [1, 1, 1], 0.1, 0.1); try { this.eng.r.compile(this.eng.scene, this.eng.camera); } catch { /* 先読みできなくても遊べる */ } f.forEach((x) => x.dispose()); this.foes.list = []; }
   restore() { const D = this.save.d, pr = this.world.props; CHESTS.forEach((c, i) => { if (D.chests[i]) pr.openChest(pr.chests[i], true); }); for (const id in D.wps) if (pr.wps[id]) pr.wps[id].on = 1; for (const id in D.towers) if (pr.towers[id]) pr.towers[id].on = 1; pr.harmony = this.harmony(); this.world.hush.bake(D); }
   harmony() { const D = this.save.d; return Object.keys(D.towers).length * 0.27 + (D.boss ? 0.19 : 0); }
   /** 題名: 山を背に立つ 3 人のうしろを、五線の帯が流れる */
@@ -125,7 +129,7 @@ class Game {
   wall(dt) { const f = this.fence, p = this.player.pos; const a0 = Math.atan2(p.x - f.x, p.z - f.z), d = f.r - Math.hypot(p.x - f.x, p.z - f.z); const n = d < 9 ? 5 : 2; for (let i = 0; i < n; i++) { const a = d < 9 && i < 4 ? a0 + rand(-0.24, 0.24) : rand(TAU); const x = f.x + Math.sin(a) * (f.r + 0.5), z = f.z + Math.cos(a) * (f.r + 0.5); this.fx.emit(i % 3 ? PT.glow : PT.note, x, this.world.hf.h(x, z) + rand(0, 2.5), z, 0, rand(0.5, 1.6), 0, COL.dark, rand(0.14, 0.34), 1.1); } void dt; }
   /** 世界の進行 (群れ・時刻・曲・環境音・場所の名前) */
   world_(dt) { const p = this.player, D = this.save.d, x = p.pos.x, z = p.pos.z; this.world.site.update(this, dt); this.world.hush.update(dt); if (this.tk % 20 === 0) this.hs = this.world.hush.at(x, z); D.stat.time += dt; this.ht = (this.ht || 0) + dt; if (this.ht > 1.5) { const h = (this.sky.hour + this.ht / 52) % 24; this.ht = 0; if (!this.noTime) this.sky.setTime(h); } if (this.tk % 9 === 0) { const l = this.findActs(); if (this.input.take('act') && l[0] && this.control) l[0].fn(); this.input.take('act'); } this.pals.keys(this.input); if (this.input.take('map')) this.openMenu('map'); if (this.input.take('menu')) this.openMenu('menu'); if (this.input.take('party')) this.openMenu('party'); if (this.input.take('gacha')) this.openMenu('gacha'); if (this.input.take('bag')) this.openMenu('bag'); if (this.input.take('item') && this.control) this.dun.useItem(D.qk); this.dun.itT = Math.max(0, this.dun.itT - dt);
-    if (this.tk % 31 === 0) { if (!this.event) for (const c of CAMPS) { const d = Math.hypot(c.x - x, c.z - z); if (d < 92) this.foes.camp(c, Date.now() - (D.camps[c.id] || 0) < 300000); else if (d > 135 && this.foes.camps.has(c.id)) this.foes.uncamp(c.id); } this.checkQuest(); }
+    if (this.tk % 31 === 0) { if (!this.event) for (const c of D.quest > 0 ? ALLC : CAMPS) { const d = Math.hypot(c.x - x, c.z - z), up = awake(c, this.sky.hour) && (!c.boss || D.boss); if (d < 92 && up) this.foes.camp(c, Date.now() - (D.camps[c.id] || 0) < 300000); else if ((d > 135 || (!up && d > 34 && !this.foes.list.some((f) => f.camp === c.id && f.aggro))) && this.foes.camps.has(c.id)) this.foes.uncamp(c.id); } this.checkQuest(); }
     if (this.tk % 47 === 0) { const r = (p.region = this.world.region(x, z)); this.audio.quiet(this.hs || 0); const w = [...WAYPOINTS, ...TOWERS, ARENA, GATE, COLO].find((k) => Math.hypot(k.x - x, k.z - z) < (k === COLO ? 66 : 48)); if (w && this.area !== w.id && !this.event) { this.area = w.id; if (this.arT === undefined || performance.now() - this.arT > 5000) { this.arT = performance.now(); if (!$('.ban') && !this.foes.fighting) /* 戦っている間は、地名で相手を隠さない */ this.ui.banner(w.name, w.el ? '眠れる鐘の塔' : ''); } } const h = this.sky.hour, nt = h > 18.6 || h < 5.2; if (this.foes.list.some((f) => f.aggro && !f.dead && f.d < 24)) this.bt = 4; else this.bt = (this.bt || 0) - dt * 47; if (this.event?.k === 'boss') { if (this.event.on) this.audio.play('boss'); } else if (this.event?.k === 'tower' && !this.event.on && this.busy) { /* 演出中 */ } else this.audio.play(this.bt > 0 ? 'battle' : r === 'snow' ? 'snow' : r === 'sakura' ? 'sakura' : nt ? 'night' : 'day', this.bt > 0 ? 0.7 : 2.6); const H = 0.25 + this.world.props.harmony * 0.75, alt = clamp((p.pos.y - 20) / 160); this.audio.amb('amb_wind', 0.25 + alt * 0.6 + (p.mode === 'glide' ? 0.4 : 0)); const sea = clamp(1 - p.pos.y / 26) * clamp((Math.hypot(x, z) - 520) / 260); this.audio.amb('amb_sea', sea); this.audio.amb('amb_bird', nt || r === 'snow' || r === 'corrupt' ? 0 : H * (1 - alt) * 0.8 * (1 - (this.hs || 0))); this.audio.amb('amb_bug', nt && r !== 'snow' && r !== 'corrupt' ? H * 0.8 * (1 - (this.hs || 0)) : 0); }
     if (this.tk % 600 === 0) this.persist(); }
 }

@@ -1,5 +1,6 @@
 // 逆さ楽堂: 10 階ごとの景色・出る敵・主 (ボス) のデータ
 // 色はすべて明るさに比例した値 (リニア)。wall/floor/feat: 石組みの模様の番号 (stage.js の PAT)
+import { homeOf } from '../game/mons.js';
 export const THEMES = [
   { id: 'moss', air: [0, 60], n: '苔むす前庭', en: 'Mossy Forecourt', base: [0.42, 0.39, 0.34], second: [0.09, 0.17, 0.04], acc: [0.55, 0.42, 0.2], emi: [0.25, 1.0, 0.65], fog: [0.035, 0.055, 0.045], lamp: [1.0, 0.55, 0.2], lk: 1.15, amb: [0.065, 0.10, 0.105], wall: 0, floor: 0, feat: 'niche', cover: 0.75, gloss: 0.45, kind: 'torch', shaft: [0.55, 0.8, 0.5], rose: [0.62, 0.9, 0.55], rose2: [0.9, 0.72, 0.25], flag: [0.05, 0.16, 0.10], prop: ['jar', 'rubble', 'fern', 'fern', 'candle', 'broken', 'statue', 'tomb'], mobs: ['slime_wind', 'slime_water', 'wisp_wind'], add: 'bat_wind' },
   { id: 'amber', air: [0, 80], n: '琥珀の坑道', en: 'Amber Mines', base: [0.36, 0.265, 0.185], second: [0.50, 0.32, 0.13], acc: [0.42, 0.22, 0.08], emi: [1.0, 0.5, 0.08], fog: [0.06, 0.034, 0.015], lamp: [1.0, 0.6, 0.22], lk: 1.2, ek: 1.7, amb: [0.045, 0.048, 0.075], wall: 1, floor: 1, feat: 'wood', cover: 0.5, gloss: 0.12, kind: 'lantern', prop: ['crystal', 'rubble', 'crate', 'barrel', 'barrel'], mobs: ['slime_fire', 'bat_fire', 'golem_fire'], add: 'wisp_fire' },
@@ -12,6 +13,11 @@ export const THEMES = [
   { id: 'heaven', hole: 1, void: 18, air: [2, 45], n: '白亜の天宮', en: 'Alabaster Palace', base: [0.68, 0.66, 0.62], second: [0.8, 0.56, 0.22], acc: [0.86, 0.6, 0.24], emi: [1.0, 0.82, 0.42], fog: [0.15, 0.145, 0.14], lamp: [1.0, 0.84, 0.55], lk: 0.6, amb: [0.40, 0.50, 0.68], wall: 8, floor: 8, feat: 'window', cover: 0.45, gloss: 0.9, kind: 'lamp', shaft: [1.0, 0.86, 0.6], rose: [1.0, 0.84, 0.52], rose2: [0.30, 0.55, 1.0], flag: [0.06, 0.09, 0.26], web: 3, prop: ['jar', 'petal', 'crystal', 'statue', 'candle', 'broken'], mobs: ['knight_light', 'wisp_light', 'golem_light'], add: 'bat_light' },
   { id: 'abyss', hole: 0.5, void: 19, air: [4, 100], n: 'しじまの底', en: 'Abyss of Silence', base: [0.12, 0.11, 0.145], second: [0.2, 0.03, 0.24], acc: [0.25, 0.18, 0.38], emi: [0.62, 0.10, 0.78], fog: [0.014, 0.007, 0.036], lamp: [0.95, 0.62, 0.86], lk: 1.1, amb: [0.040, 0.055, 0.115], wall: 9, floor: 9, feat: 'crystal', cover: 0.6, gloss: 0.85, kind: 'crystal', rose: [0.85, 0.22, 0.62], rose2: [0.28, 0.30, 1.0], flag: [0.12, 0.015, 0.11], prop: ['crystal', 'rubble', 'jar', 'broken', 'statue', 'candle', 'tomb'], mobs: ['knight_thunder', 'golem_ice', 'wisp_fire', 'bat_thunder'], add: 'knight_fire' },
 ];
+/** 景色ごとに住む、新しい種類 [ふつう, 大きくてまれ] (js/zoo/data.js)。出るのは、その種類の本来の音だけ */
+const LIVE = {
+  moss: [['fanfaro', 'jabarainu', 'mokkinmushi', 'otamame', 'rappasou'], []], amber: [['iwamajiro', 'maracaboten', 'haratsuzumi', 'harisuisho'], ['cymbalga']], mirror: [['hornautil', 'yonakigasa', 'tsuzumigame', 'pokodama'], ['genryu']], ice: [['tsuraran', 'harisuisho', 'fluesagi', 'orgoost'], ['utakujira']], forge: [['tourougan', 'tsukumobiwa', 'tronkabuto', 'kastagai'], ['cymbald']],
+  volt: [['zenmaineko', 'rinkurage', 'shanshan', 'hanauta'], ['timbald', 'voltenor']], petal: [['hyoshigi', 'otogitsune', 'metrowl', 'suzunari'], ['guitargi']], star: [['fumenobake', 'gramofon', 'wakuseil', 'triain'], ['pianogumo', 'hokiuma']], heaven: [['gakufucho', 'harpjaku', 'onsajika', 'hitorigakutai'], ['organos', 'rappajishi']], abyss: [['fumenobake', 'tsukumobiwa', 'hyoshigi', 'tsukinone'], ['voltenor', 'organos', 'pianogumo', 'timbald', 'yozoraou']],
+}; for (const t of THEMES) t.zoo = LIVE[t.id].map((l) => l.map(homeOf));
 /** 10 階ごとの主。hp は「その階のふつうの敵の何倍か」 */
 export const LORDS = [
   { n: '苔の大王 モスロード', t: '前庭を呑みこんだ王', foe: ['slime_wind', 3.0], hp: 13, atk: 1.0, spd: 1.15, minions: ['slime_water', 2], say: 'ぷるる…… ゴゴゴゴ……', sp: ['rain', 'ring'], say2: 'ぷるるる！ ゴゴゴッ！！' },

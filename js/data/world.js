@@ -41,6 +41,26 @@ export const CAMPS = [
   { id: 'c12', x: -330, z: 610, lv: 3, mobs: [['slime_water', 4]] },
   { id: 'c13', x: 420, z: 560, lv: 4, mobs: [['slime_water', 2], ['golem', 1]] },
 ];
+/** 新しい種類のすみか。h: 出る時刻 [から, まで] (なければ、いつでも)。最初の依頼を終えると現れる。boss: 物語の最後の戦いのあとだけ */
+export const NESTS = [
+  // 始まりの丘
+  { id: 'h1', x: -18, z: 512, lv: 1, mobs: [['otamame', 2], ['rappasou', 1]] }, { id: 'h2', x: 118, z: 556, lv: 2, mobs: [['mokkinmushi', 2], ['jabarainu', 1]] }, { id: 'h3', x: -70, z: 462, lv: 2, mobs: [['suzudori', 2], ['otamame', 1]] }, { id: 'h4', x: 130, z: 436, lv: 2, mobs: [['jabarainu', 2], ['rappasou', 1]] }, { id: 'h5', x: -280, z: 402, lv: 3, mobs: [['zenmaineko', 2]] }, { id: 'h6', x: -128, z: 340, lv: 4, mobs: [['hitorigakutai', 1]] },
+  { id: 'h7', x: -70, z: 596, lv: 2, h: [18.5, 5], mobs: [['violog', 2], ['triain', 1]] }, { id: 'h8', x: -140, z: 470, lv: 3, h: [18.5, 5], mobs: [['triain', 2], ['violog', 1]] },
+  // 歌の木の湖畔
+  { id: 'l1', x: 96, z: 352, lv: 2, mobs: [['pokodama', 3]] }, { id: 'l2', x: -120, z: 262, lv: 4, mobs: [['onsajika', 1], ['gakufucho', 2]] }, { id: 'l3', x: 176, z: 226, lv: 5, mobs: [['harpjaku', 1], ['pokodama', 1]] }, { id: 'l4', x: 316, z: 108, lv: 5, mobs: [['tsuzumigame', 2]] }, { id: 'l5', x: -50, z: 296, lv: 5, h: [18.5, 5], mobs: [['tsukinone', 2]] }, { id: 'l6', x: 140, z: 280, lv: 5, h: [18.5, 5], mobs: [['yonakigasa', 2]] },
+  // 薄紅の森
+  { id: 's1', x: -396, z: 250, lv: 4, mobs: [['suzunari', 2], ['shanshan', 1]] }, { id: 's2', x: -566, z: 224, lv: 5, mobs: [['otogitsune', 2]] }, { id: 's3', x: -500, z: 96, lv: 5, mobs: [['hanauta', 3]] }, { id: 's4', x: -600, z: -40, lv: 7, mobs: [['guitargi', 1], ['shanshan', 1]] }, { id: 's5', x: -410, z: 130, lv: 5, h: [18.5, 5], mobs: [['metrowl', 2]] },
+  // 琥珀の台地
+  { id: 'a1', x: 536, z: 161, lv: 5, mobs: [['maracaboten', 2], ['iwamajiro', 1]] }, { id: 'a2', x: 628, z: 66, lv: 6, mobs: [['haratsuzumi', 1], ['iwamajiro', 1]] }, { id: 'a3', x: 460, z: 4, lv: 7, mobs: [['tronkabuto', 1]] }, { id: 'a4', x: 590, z: -140, lv: 7, mobs: [['hamoai', 1]] }, { id: 'a5', x: 709, z: 14, lv: 8, mobs: [['rappajishi', 1]] }, { id: 'a6', x: 490, z: -110, lv: 8, mobs: [['cymbalga', 1]] },
+  // 潮騒の浜
+  { id: 'b1', x: -392, z: 684, lv: 3, mobs: [['kastagai', 3]] }, { id: 'b2', x: -477, z: 638, lv: 4, mobs: [['awagasa', 2], ['kastagai', 1]] }, { id: 'b3', x: -278, z: 690, lv: 4, h: [18.5, 5], mobs: [['rinkurage', 3]] }, { id: 'b4', x: -430, z: 604, lv: 8, h: [4, 8], mobs: [['utakujira', 1]] },
+  // 白嶺
+  { id: 'n1', x: 160, z: -434, lv: 7, mobs: [['tsuraran', 3]] }, { id: 'n2', x: 228, z: -332, lv: 8, mobs: [['harisuisho', 2]] }, { id: 'n3', x: 150, z: -290, lv: 8, mobs: [['fuekoryu', 2]] }, { id: 'n4', x: -88, z: -236, lv: 7, mobs: [['fluesagi', 1], ['tsuraran', 1]] }, { id: 'n5', x: 390, z: -520, lv: 12, h: [18.5, 5], mobs: [['hokiuma', 1]] },
+  // しじまの庭
+  { id: 'g1', x: -376, z: -310, lv: 9, mobs: [['tourougan', 2]] }, { id: 'g2', x: -402, z: -346, lv: 10, h: [18.5, 5], mobs: [['orgoost', 2], ['tsukumobiwa', 1]] }, { id: 'g3', x: -560, z: -480, boss: 1, lv: 14, h: [22, 3], mobs: [['yozoraou', 1]] },
+];
+/** いまの時刻に出ているか */
+export const awake = (c, h) => !c.h || (c.h[0] > c.h[1] ? h >= c.h[0] || h < c.h[1] : h >= c.h[0] && h < c.h[1]);
 // 道 (地形をならして土の道にする)
 export const PATHS = [
   [[10, 575], [8, 540], [30, 490], [22, 430], [10, 370], [20, 312]],

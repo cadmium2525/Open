@@ -1,0 +1,23 @@
+{
+  "pokodama": {"hd": 0, "z": 0.98},
+  "awagasa": {"hd": 0, "z": 0.98},
+  "tsuraran": {"hd": 0, "z": 0.98},
+  "otogitsune": {"z": 0.9, "x": 0.06},
+  "jabarainu": {"hd": 0.45, "z": 1.12, "x": 0.2, "y": 0.1},
+  "rappajishi": {"x": 0.14, "z": 0.84},
+  "gakufucho": {"yaw": 0.45, "hd": 0.15, "z": 0.86, "t": 1.26},
+  "organos": {"x": 0.24, "z": 0.84},
+  "genryu": {"x": 0.18, "z": 0.94, "y": 0.06},
+  "cymbalga": {"hd": 0.25, "z": 0.96, "x": 0.14},
+  "tsuzumigame": {"hd": 0.25, "z": 0.98, "x": 0.12},
+  "hornautil": {"hd": 0.2, "z": 0.98},
+  "mokkinmushi": {"hd": 0.3, "z": 0.98, "x": 0.06},
+  "maracaboten": {"hd": 0.2, "z": 0.94},
+  "tsukumobiwa": {"z": 0.92},
+  "harisuisho": {"hd": 0.3, "z": 0.98, "x": 0.06},
+  "iwamajiro": {"hd": 0.25, "z": 0.98, "x": 0.12},
+  "zenmaineko": {"x": 0.08, "z": 0.86},
+  "hokiuma": {"x": 0.24, "z": 0.84},
+  "timbald": {"x": 0.1},
+  "tronkabuto": {"z": 0.88}
+}

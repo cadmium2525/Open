@@ -4,11 +4,12 @@ import { GL } from './glyph.js';
 import { CHARS, CID, ELEMENTS, TONE, ITEMS } from '../game/data.js';
 import { RC, ST, pc, eqStats, eqCost, eqOre, fmt, MAXE } from '../game/items.js';
 import { MAXMG } from '../game/save.js';
-import { MK, MKS, MMAX, MLV, NAT, SK, split, spName, learnset, basicOf, ultOf, known, setOf, xpNeed, monStats, monPower, randName, cleanName, MSLOT, mgName, mgIcon, FRUITS, RANKS, ULV } from '../game/mons.js';
+import { ZOO, MK, MKS, MMAX, MLV, NAT, SK, split, spName, learnset, basicOf, ultOf, known, setOf, xpNeed, monStats, monPower, randName, cleanName, MSLOT, mgName, mgIcon, FRUITS, RANKS, ULV } from '../game/mons.js';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }; const UI = new URL('../../assets/ui/', import.meta.url).href; const $ = (s, r = document) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
 const ELS = [null, 'fire', 'water', 'wind', 'thunder', 'ice', 'light'];
 /** モンスターの顔 (1 枚の絵から切り出す) */
-export const mpic = (k, c = '') => { const { kind, el: e } = split(k); return `<i class="mp ${c}" style="--x:${ELS.indexOf(e)};--y:${MKS.indexOf(kind)};--ec:${e ? ELEMENTS[e].c : '#dfe6f7'}"></i>`; };
+const ZI = Object.keys(ZOO);
+export const mpic = (k, c = '') => { const { kind, el: e } = split(k), z = ZI.indexOf(kind); if (z >= 0) return `<i class="mp z ${c}" style="--x:${z % 9};--y:${(z / 9) | 0};--ec:${e ? ELEMENTS[e].c : '#e9e2cf'}"></i>`; return `<i class="mp ${c}" style="--x:${ELS.indexOf(e)};--y:${MKS.indexOf(kind)};--ec:${e ? ELEMENTS[e].c : '#dfe6f7'}"></i>`; };
 const ecOf = (k) => { const e = split(k).el; return e ? ELEMENTS[e].c : '#e9e2cf'; };
 const mtile = (e, x = '') => `<span class="gti r${e.r}">${ic(mgIcon(e))}<s>${stars(e.r)}</s>${e.e ? `<b>+${e.e}</b>` : ''}${x}</span>`;
 const PT = ['ふつう', '光る才能', 'まれな才能'];

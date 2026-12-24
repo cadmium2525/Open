@@ -3,6 +3,9 @@
 import { rng } from '../core/util.js';
 import { THEMES, themeOf, isBoss, isRest } from './themes.js';
 import { planRoom } from './vault.js';
+import { MK } from '../game/mons.js';
+/** 群れの中での重さ (3 は大きな敵) */
+const wt = (t) => { const k = t.split('_')[0]; return k === 'knight' ? 3 : MK[k].w; };
 export const C = 5, PITCH = 7, PAD = 3;
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 /** 階の性格: normal / guard (番人を倒すと階段が開く) / seal (響晶をすべて灯すと開く) / horde (大広間の連戦) / vault (宝の階) / boss / rest */
@@ -64,8 +67,9 @@ function build(f, seed) {
   }
   for (const K of cor) if (f > 12 && K.cells.length > 1 && r() < 0.22) { const c = K.cells[K.cells.length >> 1]; F.spikes.push({ x: wx(c[0]), z: wz(c[1]), s: 1.7, ph: r() * 4 }); }
   // --- 敵の群れ ---
-  const pool = [...th.mobs, ...(f % 10 > 4 ? [th.add] : [])], small = pool.filter((t) => !/golem|knight/.test(t)), heavy = pool.filter((t) => /golem|knight/.test(t)); const sm = small.length ? small : pool;
-  const pack = (R, pts, o = {}) => { const list = []; let left = pts; while (left > 0.4 && list.length < 7) { const h = heavy.length && left >= 2.2 && r() < 0.42; list.push(h ? pick(heavy) : pick(sm)); left -= h ? 2.3 : 1; } const n = list.length, a0 = r() * 6.28, Rr = Math.min(R.rx, R.rz) * 0.5; F.packs.push({ r: R.i, mobs: list.map((t, i) => { let x = R.cx + Math.cos(a0 + (i / n) * 6.283) * Rr * (n > 1 ? 1 : 0), z = R.cz + Math.sin(a0 + (i / n) * 6.283) * Rr * (n > 1 ? 1 : 0); for (const c of F.cols) if (Math.hypot(c[0] - x, c[1] - z) < 1.8) { x += (R.cx - x) * 0.45; z += (R.cz - z) * 0.45; } return { t, x, z }; }), ...o }); };
+  /* 階ごとに、その景色に住む種類から何種かを選ぶ (同じ景色でも、階によって顔ぶれが変わる) */ const Z = th.zoo || [[], []], ln = Z[0].filter((t) => wt(t) < 3), za = shuf([...ln]).slice(0, f < 3 ? 1 : 2), zb = Z[1].length && f % 10 !== 1 && r() < (f % 10 > 5 ? 0.62 : 0.42) ? [pick(Z[1])] : [];
+  const pool = [...th.mobs, ...(f % 10 > 4 ? [th.add] : []), ...za, ...za], small = pool.filter((t) => wt(t) < 3), heavy = [...pool.filter((t) => wt(t) === 3), ...zb]; F.kinds = [...new Set([...za, ...zb])]; const sm = small.length ? small : pool;
+  const pack = (R, pts, o = {}) => { const list = []; let left = pts; while (left > 0.4 && list.length < 7) { const h = heavy.length && left >= 2.2 && r() < 0.42, t = h ? pick(heavy) : pick(sm); list.push(t); left -= h ? 2.3 : wt(t) === 2 ? 1.5 : 1; } const n = list.length, a0 = r() * 6.28, Rr = Math.min(R.rx, R.rz) * 0.5; F.packs.push({ r: R.i, mobs: list.map((t, i) => { let x = R.cx + Math.cos(a0 + (i / n) * 6.283) * Rr * (n > 1 ? 1 : 0), z = R.cz + Math.sin(a0 + (i / n) * 6.283) * Rr * (n > 1 ? 1 : 0); for (const c of F.cols) if (Math.hypot(c[0] - x, c[1] - z) < 1.8) { x += (R.cx - x) * 0.45; z += (R.cz - z) * 0.45; } return { t, x, z }; }), ...o }); };
   const lvk = Math.min(1.6, f * 0.022); for (const R of rooms) { const area = Math.min(1.35, (R.w * R.h) / 14); if (R.type === 'fight') pack(R, (2.1 + lvk + r() * 1.2) * area); else if (R.type === 'treasure' && r() < 0.6) pack(R, 1.6 + lvk * 0.6); else if (R.type === 'goal' && kind !== 'guard' && r() < 0.7) pack(R, 1.7 + lvk); else if (R.type === 'ambush') pack(R, 2.8 + lvk * 1.3, { wait: 1 }); else if (R.type === 'horde') for (let w = 0; w < 3; w++) pack(R, 3.2 + lvk * 1.2 + w * 0.8, { wait: 1, wave: w }); }
   if (kind === 'guard') { const e = pick(heavy.length ? heavy : sm); F.packs.push({ r: goal.i, elite: 1, mobs: [{ t: e, x: goal.cx, z: goal.cz, elite: 1 }, ...(f > 20 ? [{ t: pick(sm), x: goal.cx + 3, z: goal.cz + 1.5 }, { t: pick(sm), x: goal.cx - 3, z: goal.cz - 1.5 }] : [])] }); }
   // --- 壁の飾り ---

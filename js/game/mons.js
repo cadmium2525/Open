@@ -1,20 +1,29 @@
 // モンスター: 種類・技・成長・声・装備・階級のデータと計算 (画面や 3D に関わらない、純粋な計算だけ)
 import { ELEMENTS, ITEMS, FOES } from './data.js';
 import { ST, eqStats, power } from './items.js';
+import { ZOO, OLD, DEX, FAM, isZoo } from '../zoo/data.js';
+import { ZSK } from '../zoo/skills.js';
+export { ZOO, DEX, FAM, isZoo };
 export const MMAX = 3; // 1 人が連れられる数
 export const MLV = 50;
-/** 種類ごとの素の力。sp: 走る速さ / rg: 得意な間合い / tame: なつきやすさ / guts: ひるみにくさ */
+/** 種類ごとの素の力。sp: 走る速さ / rg: 得意な間合い / tame: なつきやすさ / guts: ひるみにくさ / w: 重さ 1〜3 / hop: はねて進む / fly: 飛ぶ / met: 硬い体 / rock: 岩の技 */
 export const MK = {
-  slime: { n: 'スライム', role: 'バランス', t: 'はねて戦う、ぷるぷるの相棒。守りと回復もこなす。', b: [900, 22, 52], cr: 0.08, sp: 5.4, rg: 2.4, tame: 0.11, guts: 2.2 },
-  bat: { n: '影コウモリ', role: 'スピード', t: 'すばやく飛びこみ、急所をねらう。打たれ弱い。', b: [690, 25, 38], cr: 0.2, sp: 6.9, rg: 3.4, tame: 0.1, guts: 1.6 },
-  wisp: { n: 'ウィスプ', role: '遠距離', t: '離れた場所から灯りの弾を放つ。近づかれると弱い。', b: [720, 27, 40], cr: 0.1, sp: 5.3, rg: 7.5, tame: 0.09, guts: 1.8 },
-  knight: { n: '鎧騎士', role: '近接', t: '剣と盾をあやつる。連続斬りと守りの技にすぐれる。', b: [1010, 25, 70], cr: 0.1, sp: 5.1, rg: 2.3, tame: 0.055, guts: 3.6 },
-  golem: { n: 'ゴーレム', role: '重量', t: '動きは遅いが、一撃が重く、とても頑丈。', b: [1340, 28, 88], cr: 0.05, sp: 4.1, rg: 3.1, tame: 0.055, guts: 6 },
-  mimic: { n: 'ミミック', role: 'くせもの', t: '引き寄せてかみつく、くせのある戦い方が得意。', b: [1110, 26, 62], cr: 0.12, sp: 4.9, rg: 2.4, tame: 0.05, guts: 3.4 },
+  slime: { n: 'スライム', role: 'バランス', t: 'はねて戦う、ぷるぷるの相棒。守りと回復もこなす。', b: [900, 22, 52], cr: 0.08, sp: 5.4, rg: 2.4, tame: 0.11, guts: 2.2, w: 1, hop: 1 },
+  bat: { n: '影コウモリ', role: 'スピード', t: 'すばやく飛びこみ、急所をねらう。打たれ弱い。', b: [690, 25, 38], cr: 0.2, sp: 6.9, rg: 3.4, tame: 0.1, guts: 1.6, w: 1, fly: 1 },
+  wisp: { n: 'ウィスプ', role: '遠距離', t: '離れた場所から灯りの弾を放つ。近づかれると弱い。', b: [720, 27, 40], cr: 0.1, sp: 5.3, rg: 7.5, tame: 0.09, guts: 1.8, w: 1, fly: 1 },
+  knight: { n: '鎧騎士', role: '近接', t: '剣と盾をあやつる。連続斬りと守りの技にすぐれる。', b: [1010, 25, 70], cr: 0.1, sp: 5.1, rg: 2.3, tame: 0.055, guts: 3.6, w: 2, met: 1 },
+  golem: { n: 'ゴーレム', role: '重量', t: '動きは遅いが、一撃が重く、とても頑丈。', b: [1340, 28, 88], cr: 0.05, sp: 4.1, rg: 3.1, tame: 0.055, guts: 6, w: 3, met: 1, rock: 1 },
+  mimic: { n: 'ミミック', role: 'くせもの', t: '引き寄せてかみつく、くせのある戦い方が得意。', b: [1110, 26, 62], cr: 0.12, sp: 4.9, rg: 2.4, tame: 0.05, guts: 3.4, w: 2, hop: 1 },
 };
-export const MKS = Object.keys(MK);
+/** 前からいる種類 (体は js/game の中で作る) と、新しい種類 (js/zoo) をひとつの表にまとめる */
+const OS = { slime: 's', bat: 'b', wisp: 'w', knight: 'k', golem: 'g', mimic: 'm' }; for (const k in OS) { const c = OS[k]; Object.assign(MK[k], { id: k, f: OLD[k].f, hab: OLD[k].hab, dx: OLD[k].t, a: c + '0', l: [1, 2, 3, 4, 5, 6].map((i) => c + i), u: c + '9' }); }
+for (const k in ZOO) MK[k] = ZOO[k];
+/** 野生のときの強さ (重さの組と、種類ごとの力から) */
+const WC = [null, { hp: 150, atk: 122, coin: 34, note: [1, 2], en: 3 }, { hp: 330, atk: 158, coin: 85, note: [2, 4], en: 6 }, { hp: 620, atk: 212, coin: 160, note: [4, 7], en: 10 }], WB = [0, 850, 1050, 1280];
+for (const k in ZOO) { const d = ZOO[k], c = WC[d.w]; FOES[k] = { ...c, n: d.n, hp: Math.round(c.hp * (d.b[0] / WB[d.w]) * (0.7 + d.b[2] / 190)), atk: Math.round(c.atk * (0.45 + d.b[1] * 0.022)), sp: d.sp * 0.52, r: d.r, h: d.h + d.hv }; }
+export const MKS = Object.keys(OS);
 export const split = (k) => { const [a, e] = k.split('_'); return { kind: a, el: e && ELEMENTS[e] ? e : null }; };
-export const spName = (k) => { const { kind, el } = split(k); return (el ? ELEMENTS[el].n + 'の' : '') + MK[kind].n; };
+export const spName = (k) => { const { kind, el } = split(k); return (el && ZOO[kind]?.el !== el ? ELEMENTS[el].n + 'の' : '') + MK[kind].n; };
 /** 声: 鳴き声の調子。伸びやすい力がひとつある */
 export const NAT = [
   { n: 'マルカート', d: 'はっきりした声。攻撃力が伸びやすい', x: { atkp: 0.06 } }, { n: 'テヌート', d: '長くたもつ声。防御力が伸びやすい', x: { defp: 0.1 } }, { n: 'ラルゴ', d: 'ゆったりした声。体力が伸びやすい', x: { hpp: 0.07 } }, { n: 'プレスト', d: 'とても速い声。技の待ち時間が短い', x: { cdr: 0.05 } },
@@ -89,13 +98,18 @@ export const SK = {
   e_light: { n: 'ひかりの輪', d: '相手の足もとから、光の柱をふきあげる。', ic: 'ray', ty: 'pillar', k: 2.2, cd: 10, w: 0.5, r: 2.2, delay: 0.5, rg: 12, el: 1 },
   e_none: { n: 'おたけび', d: '気合いを入れ、10秒のあいだ攻撃力と守りを高める。', ic: 'note', ty: 'buff', cd: 18, w: 0.45, dur: 10, atk: 0.2, red: 0.18 },
 };
+Object.assign(SK, ZSK);
 const LEARN = [1, 4, 8, 13, 19, 26, 34]; // 覚えるレベル
 export const LEARNLV = LEARN;
 export const ULV = 10; // 奥義を覚えるレベル
 /** その種類が覚える技 [レベル, 技の名前] */
-export const learnset = (k) => { const { kind, el } = split(k), c = { slime: 's', bat: 'b', wisp: 'w', knight: 'k', golem: 'g', mimic: 'm' }[kind]; const o = [1, 2, 3, 4, 5, 6].map((i) => c + i); o.splice(3, 0, 'e_' + (el || 'none')); return [...o.map((s, i) => [LEARN[i], s]), [ULV, c + '9']].sort((a, b) => a[0] - b[0]); };
-export const basicOf = (k) => ({ slime: 's0', bat: 'b0', wisp: 'w0', knight: 'k0', golem: 'g0', mimic: 'm0' }[split(k).kind]);
-export const ultOf = (k) => basicOf(k)[0] + '9';
+export const learnset = (k) => { const { kind, el } = split(k), o = [...MK[kind].l]; o.splice(3, 0, 'e_' + (el || 'none')); return [...o.map((s, i) => [LEARN[i], s]), [ULV, MK[kind].u]].sort((a, b) => a[0] - b[0]); };
+export const basicOf = (k) => MK[split(k).kind].a;
+export const ultOf = (k) => MK[split(k).kind].u;
+/** 種類の名前から、ふだんの音をもつ型の名前へ (例: pokodama → pokodama_water) */
+export const homeOf = (id) => (ZOO[id]?.el ? id + '_' + ZOO[id].el : id);
+/** この世にいない型 (名前が変わった種類など) か */
+export const isKind = (k) => typeof k === 'string' && split(k).kind in MK;
 /** 覚えている技 (奥義をのぞく) */
 export const known = (m) => learnset(m.k).filter(([l, s]) => l <= m.lv && !SK[s].ult).map((x) => x[1]);
 /** 使う技 3 つ。選んでいなければ、覚えた順に新しい物から */
@@ -103,7 +117,7 @@ export const setOf = (m) => { const kn = known(m), s = (m.sk || []).filter((x) =
 // ---------------- 成長 ----------------
 export const xpNeed = (lv) => Math.round(18 + lv * 13 + lv * lv * 1.6);
 const XPB = { slime: 10, bat: 10, wisp: 13, knight: 30, golem: 38, mimic: 45, boss: 300 };
-export const foeXp = (f) => Math.round((XPB[f.kind] || 10) * (1 + (f.lv - 1) * 0.35) * (f.lord ? 8 : f.elite ? 2.4 : 1));
+export const foeXp = (f) => Math.round((XPB[f.kind] || [10, 12, 24, 42][ZOO[f.kind]?.w || 0]) * (1 + (f.lv - 1) * 0.35) * (f.lord ? 8 : f.elite ? 2.4 : 1));
 /** 経験値を足す。戻り値 { up: 上がった数, sk: 覚えた技 } */
 export function addXp(m, n) { const l0 = m.lv, kn = new Set(learnset(m.k).filter((x) => x[0] <= l0).map((x) => x[1])); m.xp += Math.round(n); while (m.lv < MLV && m.xp >= xpNeed(m.lv)) { m.xp -= xpNeed(m.lv); m.lv++; } if (m.lv >= MLV) m.xp = 0; return { up: m.lv - l0, sk: learnset(m.k).filter((x) => x[0] <= m.lv && !kn.has(x[1])).map((x) => x[1]) }; }
 const grow = (l) => 1 + (l - 1) * 0.105 + (l - 1) ** 2 * 0.0011;
@@ -116,7 +130,7 @@ export function monStats(m, list = []) {
 export const monPower = (S) => power(S);
 // ---------------- 名前 ----------------
 const NM = { slime: ['ぷるり', 'まるもち', 'ゼリー', 'ぽよん', 'しずく', 'ぷにすけ', 'たぷたぷ', 'ラムネ'], bat: ['クロ', 'ばたこ', 'ヤミ', 'こうた', 'ルナ', 'パタパタ', 'シャドウ', 'キキ'], wisp: ['ともしび', 'ヒカリ', 'ふわり', 'ランプ', 'ゆらぎ', 'ホタル', 'コハク', 'ミラ'], knight: ['カイト', 'シルド', 'アーサー', 'ガラハド', 'てつまる', 'レオン', 'ガウェイン', 'ナイト'], golem: ['いわお', 'ゴロ', 'どっしり', 'ドルメン', 'やまと', 'イワン', 'タイタン', 'ロック'], mimic: ['パクパク', 'たからばこ', 'ミミ', 'がぶりん', 'トレジャ', 'はらぺこ', 'カパカパ', 'ベロ'] };
-export const randName = (k, rnd = Math.random) => { const l = NM[split(k).kind]; return l[Math.floor(rnd() * l.length)]; };
+export const randName = (k, rnd = Math.random) => { const l = NM[split(k).kind] || ZOO[split(k).kind].nm; return l[Math.floor(rnd() * l.length)]; };
 /** 名前をととのえる (8 文字まで。記号のうち画面を壊す物は外す) */
 export const cleanName = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 8).join('');
 /** 新しいモンスター */
@@ -177,6 +191,6 @@ export const RANKUP = [
 export function battleReward(i, win, lv, rnd = Math.random) { const c = Math.round((160 + 190 * i + lv * 26) * (win ? 1 : 0.25)); const o = { coin: c }; const xp = Math.round(xpNeed(lv) * (win ? 0.62 : 0.2) + (win ? 30 : 10)); if (win) { o.dew = 1 + Math.floor(i / 3); if (rnd() < 0.5) o[i >= 6 && rnd() < 0.2 ? 'fruit3' : i >= 3 ? 'fruit2' : 'fruit1'] = 1 + (i < 3 && rnd() < 0.4 ? 1 : 0); if (rnd() < 0.08) o.lure = 1; } let gear = 0; if (win && rnd() < 0.42 + i * 0.03) { const t = rnd(), p5 = [0, 0, 0.005, 0.015, 0.04, 0.08, 0.14, 0.22][i], p4 = [0.01, 0.04, 0.09, 0.16, 0.26, 0.36, 0.45, 0.5][i]; gear = t < p5 ? 5 : t < p5 + p4 ? 4 : t < p5 + p4 + 0.45 ? 3 : 2; } return { o, xp, gear }; }
 const TRN = ['見習い', '旅の', '森の', '湖の', '砂の', '夜の', '白嶺の', '琥珀の', '港町の', '風まかせの'], TRM = ['ポポ', 'リラ', 'ジーク', 'マルタ', 'ノア', 'フィン', 'ユズ', 'カノン', 'テオ', 'サザ', 'ベル', 'クルト'];
 /** 挑戦できる相手 3 人 (少し下・同じくらい・少し上)。負けがつづくと少し手加減する */
-export function rivals(m, seed, rnd = Math.random) { const A = MKS, els = ['fire', 'water', 'wind', 'thunder', 'ice', null], used = new Set(); return [-85, 5, 95].map((d, i) => { const r = Math.max(960, m.rt + d + Math.round((rnd() - 0.5) * 24)); const A2 = A.filter((q) => !used.has(q)), ki = A2[Math.floor(rnd() * A2.length)], el = els[Math.floor(rnd() * els.length)]; used.add(ki); const k = el && !(ki === 'mimic' && rnd() < 0.5) ? ki + '_' + el : ki; const R = mkRival(k, r, { by: TRN[Math.floor(rnd() * TRN.length)] + TRM[Math.floor(rnd() * TRM.length)], tier: i }, rnd); for (let j = 0; j < 9 && R.m.nm === m.nm; j++) R.m.nm = randName(k, rnd); return R; }); }
+export function rivals(m, seed, rnd = Math.random) { const els = ['fire', 'water', 'wind', 'thunder', 'ice', null], used = new Set(), A = DEX.filter((q) => { const K = MK[q]; return K.w < 3 || m.rt > (K.tame < 0.03 ? 1500 : 1180); }); return [-85, 5, 95].map((d, i) => { const r = Math.max(960, m.rt + d + Math.round((rnd() - 0.5) * 24)); const A2 = A.filter((q) => !used.has(q)), ki = A2[Math.floor(rnd() * A2.length)], el = els[Math.floor(rnd() * els.length)]; used.add(ki); const k = isZoo(ki) ? homeOf(ki) : el && !(ki === 'mimic' && rnd() < 0.5) ? ki + '_' + el : ki; const R = mkRival(k, r, { by: TRN[Math.floor(rnd() * TRN.length)] + TRM[Math.floor(rnd() * TRM.length)], tier: i }, rnd); for (let j = 0; j < 9 && R.m.nm === m.nm; j++) R.m.nm = randName(k, rnd); return R; }); }
 export function mkRival(k, r, o = {}, rnd = Math.random) { const m = makeMon(k, rateLv(r), -1, rnd); if (o.nm) m.nm = o.nm; const g = rateGear(r), gear = []; for (const s of [10, 11, 12]) { const q = Math.min(5, Math.floor(g) + (rnd() < g % 1 ? 1 : 0)); if (q > 0) { const e = makeMg(Math.max(1, m.lv), q, 0, { s, hd: o.hd }, rnd); e.e = Math.min(10, Math.round(g * 1.4)); gear.push(e); } } return { ...o, m, r, gear, mul: rateMul(r), ai: rateAi(r) }; }
 void FOES;
