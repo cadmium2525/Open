@@ -9,6 +9,11 @@ export class Cam {
   play(keys, { root, ry = 0, len, blend = 0.45, done, abs = false, lift } = {}) { this.cut = { keys, t: 0, len: len ?? keys.at(-1).t, root: root?.clone() || new V3(), ry, blend, done, abs, lift }; }
   stop() { if (this.cut) { const d = this.cut.done; this.cut = null; this.back = 1; d?.(); } }
   /** 迷宮: 注視点から少しずつ下がる道すじを作る。壁に触れたら沿って滑り、狭ければ広い側へ回りこんで見下ろす */
+  /** 下り坂では、後ろの地面にぶつかって寄ってしまうので、寄るかわりに少し見下ろして、いつもの距離をたもつ */
+  slope(dt, st) {
+    const g = this.g, hf = g.world.hf; let w = 0; const k = clamp((this.pitch + 0.02) / 0.14); if (!g.world.dun && !this.cut && k > 0 && !st.swim) { const D = this.dist * (this.c.aspect < 1 ? 1.22 : 1) * (st.boss ? 1.45 : 1), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw), T = this.tgt; const ok = (p) => { const c = Math.cos(p) * D, s = Math.sin(p) * D; for (let i = 2; i <= 6; i++) { const t = i / 6; if (T.y + s * t < hf.h(T.x + sx * c * t, T.z + sz * c * t) + 0.55) return 0; } return 1; }; for (w = 0; w < 0.61; w += 0.1) if (ok(this.pitch + w)) break; if (w >= 0.61) w = 0; /* 崖なら、これまでどおり寄る */ w *= k; }
+    this.lf = damp(this.lf || 0, w, w > (this.lf || 0) ? 5 : 1.8, dt); if (this.lf < 0.002) this.lf = 0; return this.lf;
+  }
   trace(du, dir, D, W, dt, st) {
     const S = 0.16, n = Math.ceil(D / S), T = this.tgt; const q = this._q; q.copy(T); du.camOut(q, 0.5); let m = 0; W.length = 0; W.push(q.x, q.y, q.z); let y = T.y;
     for (let i = 1; i <= n; i++) { q.x += dir.x * S; q.z += dir.z * S; du.camOut(q, 0.6); y += dir.y * S; q.y = Math.max(y, 0.3); if (du.solid(q.x, q.z) || du.h(q.x, q.z) + 0.25 > q.y || !du.los(T.x, T.z, q.x, q.z)) break; W.push(q.x, q.y, q.z); m = i; }
@@ -25,7 +30,7 @@ export class Cam {
     // 戦いのあいだ、指を離していれば、相手が画面に入るようゆっくり回りこむ
     if (st.foe && this.idle > 0.7 && !this.cut) { let d = Math.atan2(p.x - st.foe.x, p.z - st.foe.z) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const lim = port ? 0.30 : 0.52; if (Math.abs(d) > lim) this.yaw += (d - Math.sign(d) * lim) * (1 - Math.exp(-1.5 * clamp((this.idle - 0.7) * 1.2) * dt)); }
     const h = st.h * (st.swim ? 0.98 : 0.86); const want = this._w ||= new V3(); want.set(p.x, p.y + h, p.z); if (this.snapN) { this.tgt.copy(want); this.snapN = false; this.d = this.dist; this.up = 0; } this.tgt.x = damp(this.tgt.x, want.x, 18, dt); this.tgt.z = damp(this.tgt.z, want.z, 18, dt); this.tgt.y = damp(this.tgt.y, want.y, 9, dt); if (this.tgt.distanceTo(want) > 6) this.tgt.copy(want);
-    const pt = Math.min(1.25, this.pitch + (this.sq || 0) * 0.62), cp = Math.cos(pt), dir = (this._d ||= new V3()).set(Math.sin(this.yaw) * cp, Math.sin(pt), Math.cos(this.yaw) * cp); // 背の高い主と戦うときは、近づくほど引いて見上げる (上半身が画面から出ないように)
+    const pt = Math.min(1.25, this.pitch + (this.sq || 0) * 0.62 + this.slope(dt, st)), cp = Math.cos(pt), dir = (this._d ||= new V3()).set(Math.sin(this.yaw) * cp, Math.sin(pt), Math.cos(this.yaw) * cp); // 背の高い主と戦うときは、近づくほど引いて見上げる (上半身が画面から出ないように)
     let up = 0; if (st.big) { const b = st.big, dd = Math.hypot(b.x - p.x, b.z - p.z), front = -((b.x - p.x) * Math.sin(this.yaw) + (b.z - p.z) * Math.cos(this.yaw)) / Math.max(dd, 0.01); const H = b.top - 1.3, L = this.dist * 1.7 + dd * Math.max(0.2, front); up = clamp((Math.atan2(H, L) - 0.2) / 0.34, 0, 1) * clamp(0.35 + front) * clamp((17 - dd) / 6); } this.up = damp(this.up || 0, up, up > (this.up || 0) ? 2.6 : 1.6, dt); if (this.up < 0.002) this.up = 0;
     const D = this.dist * (port ? 1.22 : 1) * (st.boss ? 1.45 + (port ? 0.3 : 0.62) * this.up : 1); const q = (this._q ||= new V3()), dun = g.world.dun, W = (this._path ||= []);
     if (dun?.camOut) this.trace(dun, dir, D, W, dt, st); else { let free = D; const N = 12; for (let i = 1; i <= N; i++) { const t = (i / N) * D; q.copy(this.tgt).addScaledVector(dir, t); const gh = Math.max(g.world.hf.h(q.x, q.z), g.world.ground(q.x, q.z, q.y, 0.1), g.world.site.top(q.x, q.z)) + 0.28; if (q.y < gh) { free = Math.max(0.7, ((i - 1) / N) * D + 0.12); break; } } this.sq = 0; this.d = free < this.d ? damp(this.d, free, 22, dt) : damp(this.d, free, 3.2, dt); }

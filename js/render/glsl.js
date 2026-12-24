@@ -9,7 +9,8 @@ uniform float uTime, uExposure, uCloudCover, uNight, uWet, uHide;
 uniform vec3 uCam, uSunDir, uSunCol, uAmbUp, uAmbHor, uAmbDn, uPlayer, uFogTint;
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
-uniform sampler2D uHeight, uNormTex, uMaskA, uMaskB, uNoise, uSkyLUT, uTerrShadow, uHist;
+uniform sampler2D uHeight, uNormTex, uMaskA, uMaskB, uNoise, uSkyLUT, uTerrShadow, uHist, uHush;
+uniform vec4 uHushR[4]; // しじまに色がもどる輪: x,z 中心, z 半径, w 強さ
 uniform sampler2DShadow uShadow; uniform mat4 uShM[2]; uniform vec4 uShInfo; // x 1/size
 uniform vec2 uRes;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -30,8 +31,13 @@ vec3 ambient(vec3 n){ float u=n.y*.5+.5; vec3 c=mix(uAmbDn,uAmbHor,sat(u*2.)); r
 vec3 fog(vec3 col,vec3 wp){ vec3 v=wp-uCam; float d=length(v); vec3 dir=v/max(d,.001); float k=uFog.y; float dy=dir.y*d*k; float t=abs(dy)>1e-3?(1.-exp(-dy))/dy:1.; float od=uFog.x*exp(-max(uCam.y-10.,0.)*k)*t*max(d-uFog.z,0.);
   vec3 T=exp(-od*vec3(.72,.92,1.3)); vec3 s=skyCol(normalize(vec3(dir.x,max(dir.y,.015)+.02,dir.z))); float mu=sat(dot(dir,uSunDir)); s+=uSunCol*.035*pow(mu,6.)*(1.-uNight); return col*T+s*uFogTint*(1.-T); }
 float viewDepth(vec3 wp){ return length(wp-uCam); }
+// しじま: 音が消えて、色のぬけた所 (0〜1)。n: ふちをみだすノイズ
+float hush(vec2 xz,float n){ float s=texture(uHush,wuv(xz)).r; if(s<.05) return 0.; s=smoothstep(.40,.53,s+(n-.5)*.55); for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>0.) s*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return s; }
+vec3 pale(vec3 c,float s){ float l=dot(c,vec3(.34,.56,.10)); return mix(c,vec3(.94,.92,1.14)*(l*.95+.25),s); }
+// 広がっていく輪のふち (w が 1 をこえているあいだだけ光る)
+float hushEdge(vec2 xz){ float e=0.; for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>1.) e+=(r.w-1.)*smoothstep(1.7,0.,abs(length(xz-r.xy)-r.z+1.2)); } return e; }
 // 草の色 (地面と草の葉で共有して境目をなくす)
-vec3 grassTint(vec2 xz){ vec4 b=texture(uMaskB,wuv(xz)); float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g; vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(g,vec3(.17,.12,.26),c); }
+vec3 grassTint(vec2 xz){ vec4 b=texture(uMaskB,wuv(xz)); float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g; vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(pale(g,hush(xz,n2)),vec3(.17,.12,.26),c)+vec3(.75,.68,.34)*hushEdge(xz); }
 `;
 /** フラグメント専用 (影) */
 export const FRAG = `
