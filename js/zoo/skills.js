@@ -113,6 +113,6 @@ export const ZSK = {
   z_u_volt: { n: '雷鳴アリア', d: '【奥義】翼をひろげて歌い、いかずちを雨のように落とす。', ic: 'star', ty: 'pillar', st: 'roar', k: 1.35, w: 0.8, N: 9, iv: 0.2, r: 2.3, delay: 0.42, rg: 15, el: 1, ult: 1 },
   z_u_whale: { n: '海の子守歌', d: '【奥義】深い歌声で、まわりを静かな海にしずめる。味方は回復する。', ic: 'star', ty: 'field', k: 0.95, w: 0.8, r: 6, dur: 4.6, iv: 0.46, rg: 13, slow: 1.4, regen: 0.34, el: 1, ult: 1, pt: 'drop' },
   z_u_storm: { n: '天の連ね太鼓', d: '【奥義】背中の太鼓を打ちならし、あたり一面にいかずちを落としつづける。', ic: 'star', ty: 'pillar', st: 'roar', k: 1.22, w: 0.85, N: 11, iv: 0.17, r: 2.5, delay: 0.42, rg: 15, el: 1, ult: 1 },
-  z_u_sun: { n: '日の出のカンタータ', d: '【奥義】背中の日輪が燃えあがり、大きな光の柱がつぎつぎに立つ。', ic: 'star', ty: 'pillar', st: 'roar', k: 2.05, w: 0.9, N: 6, iv: 0.3, r: 3.1, delay: 0.55, rg: 15, el: 1, ult: 1 },
+  z_u_sun: { n: '日の出のカンタータ', d: '【奥義】背中の大銅鑼が鳴りわたり、大きな光の柱がつぎつぎに立つ。', ic: 'star', ty: 'pillar', st: 'roar', k: 2.05, w: 0.9, N: 6, iv: 0.3, r: 3.1, delay: 0.55, rg: 15, el: 1, ult: 1 },
   z_u_king: { n: '夜空の戴冠', d: '【奥義】星座の光を呼び、天から十二の柱をおろす。', ic: 'star', ty: 'blades', k: 1.0, w: 0.7, N: 13, iv: 0.12, rg: 15, el: 1, ult: 1 },
 };

@@ -30,7 +30,7 @@ vec3 skyCol(vec3 d){ return texture(uSkyLUT,skyUV(d)).rgb; }
 float cloudShadow(vec2 xz){ vec2 p=xz*.00115+uWind.xy*uWind.w*.0011; float n=texture(uNoise,p).r*.6+texture(uNoise,p*2.7+.3).g*.4; return 1.-smoothstep(.66-uCloudCover*.32,.86-uCloudCover*.28,n)*.62; }
 vec3 ambient(vec3 n){ float u=n.y*.5+.5; vec3 c=mix(uAmbDn,uAmbHor,sat(u*2.)); return mix(c,uAmbUp,sat(u*2.-1.)); }
 vec3 fog(vec3 col,vec3 wp){ vec3 v=wp-uCam; float d=length(v); vec3 dir=v/max(d,.001); float k=uFog.y; float dy=dir.y*d*k; float t=abs(dy)>1e-3?(1.-exp(-dy))/dy:1.; float od=uFog.x*exp(-max(uCam.y-10.,0.)*k)*t*max(d-uFog.z,0.);
-  vec3 T=exp(-od*vec3(.72,.92,1.3)); vec3 s=skyCol(normalize(vec3(dir.x,max(dir.y,.015)+.02,dir.z))); float mu=sat(dot(dir,uSunDir)); s+=uSunCol*.035*pow(mu,6.)*(1.-uNight); return col*T+s*uFogTint*(1.-T); }
+  vec3 T=exp(-od*vec3(.72,.92,1.3))*(1.-smoothstep(2200.,5000.,d)); vec3 s=skyCol(normalize(vec3(dir.x,max(dir.y,.015)+.02,dir.z))); float mu=sat(dot(dir,uSunDir)); s+=uSunCol*.035*pow(mu,6.)*(1.-uNight); return col*T+s*uFogTint*(1.-T); }
 float viewDepth(vec3 wp){ return length(wp-uCam); }
 // しじま: 音が消えて、色のぬけた所 (0〜1)。n: ふちをみだすノイズ
 float hush(vec2 xz,float n){ float s=texture(uHush,wuv(xz)).r; if(s<.05) return 0.; s=smoothstep(.40,.53,s+(n-.5)*.55); for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>0.) s*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return s; }

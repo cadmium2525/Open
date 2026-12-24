@@ -11,7 +11,7 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 export const nCh = (D) => { const g = Object.keys(D.chests).filter((k) => /^\d+$/.test(k)).length, s = D.sky.on ? SKYCH.filter((c) => D.chests[c.id]).length : 0; return [g + s, CHESTS.length + (D.sky.on ? SKYCH.length : 0)]; };
 /** 帯の道すじ (0 = 地上、1〜6 = 島) */
 const PT = [[62, 604], [116, 506], [248, 424], [106, 334], [250, 252], [112, 164], [212, 62]], W = 340, VHT = 640;
-const TC = { water: '#4aa8f0', wind: '#3fc88e', ice: '#7fd8ea', thunder: '#f0b429', fire: '#ff7a45', light: '#fff3c2' };
+const TC = { water: '#4aa8f0', wind: '#58cf72', ice: '#7fd8ea', thunder: '#f5bd1f', fire: '#ff7038', light: '#ff9ec4' };
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const at = (s) => { const i = Math.max(0, Math.min(PT.length - 2, Math.floor(s))), t = s - i, q = (k) => PT[Math.max(0, Math.min(PT.length - 1, k))]; return [0, 1].map((x) => cr(q(i - 1)[x], q(i)[x], q(i + 1)[x], q(i + 2)[x], t)); };
 const LINES = (() => { const L = [[], [], [], [], []]; for (let s = -0.35; s <= 6.4001; s += 0.05) { const p = at(Math.max(0, s)), a = at(Math.max(0, s) - 0.02), b = at(Math.max(0, s) + 0.02), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ex = s < 0 ? s * 90 : 0; for (let i = 0; i < 5; i++) L[i].push([p[0] + (dx / l) * ex + (-dy / l) * (i - 2) * 8.5, p[1] + (dy / l) * ex + (dx / l) * (i - 2) * 8.5].map((x) => x.toFixed(1)).join(' ')); } return L; })();

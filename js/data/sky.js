@@ -34,6 +34,8 @@ export const MOOD = { i3: { h: 22.7 }, i4: { h: 16.9, w: 0.12 }, i5: { h: 16, w:
 /** 道の音叉。島の座標 [u, v] */
 const wp = (i, u, v) => ({ id: 's' + i, isle: 'i' + i, name: ISLES[i - 1].name, x: ISLES[i - 1].x + u, z: ISLES[i - 1].z + v, sky: 1 });
 export const SKYWP = [wp(1, 44, 23), wp(2, -49, -10), wp(3, -42, -9), wp(4, 3.4, 50), wp(5, 51, 10), wp(6, 0, 27)];
+/** 島の住人の立つ所 [u, v] (js/game/folk.js) */
+export const FOLKAT = [[40, 14.5], [-42.5, -13.5], [-39.5, 2], [-5.2, 45], [52, -4.5], [6.2, 24.5]];
 /** 空のモンスターのすみか [島, u, v, Lv, [種類, 数]…] */
 const nest = (id, i, u, v, lv, ...mobs) => { const I = ISLES[i - 1], f = I.flat.find((q) => Math.hypot(q[0] - u, q[1] - v) < q[2]); return { id, isle: I.id, sky: 1, x: I.x + u, z: I.z + v, y: I.y + (f ? f[3] : 4), lv, mobs }; };
 export const SKYNESTS = [

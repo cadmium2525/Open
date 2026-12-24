@@ -3,16 +3,16 @@ import * as T from '../../lib/three.min.js';
 import { Stone } from './props.js';
 import { TAU } from '../core/util.js';
 const V3 = T.Vector3; export const lin = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((x) => (x / 255) ** 2.2); };
-export const KC = ['#4aa8f0', '#3fc88e', '#7fd8ea', '#f0b429', '#ff7a45', '#b06cf0'], IV = '#f3ead2', WD = '#8a5a34', NV = '#262247', CO = '#f0563f', BR = '#d9a441', TL = '#2d6f7d';
+export const KC = ['#4aa8f0', '#3fc88e', '#7fd8ea', '#f0b429', '#ff7a45', '#ff8fbc'], IV = '#f3ead2', WD = '#8a5a34', NV = '#262247', CO = '#f0563f', BR = '#d9a441', TL = '#2d6f7d';
 /** 色と材質 (k: 0 塗り 1 木 2 漆喰 3 屋根板 4 真鍮 5 わら 6 灯り 7 木琴の板 + 番号) を持つ部品の組み立て */
 export class Kit extends Stone {
   constructor(s) { super(s); this.col = [1, 1, 1]; this.k = 0; }
   paint(h, k = 0) { this.col = lin(h); this.k = k; return this; }
   tri(P, M, C, U) { const t = C[0]; super.tri(P, M, [this.col[0] * t, this.col[1] * t, this.col[2] * t, this.k], U); }
-  /** 折れ線に沿った管。r は太さ (数か、0〜1 を受ける関数) */
-  tube(pts, r, seg = 6) {
+  /** 折れ線に沿った管。r は太さ (数か、0〜1 を受ける関数)。fx, fy: 横と縦のつぶし */
+  tube(pts, r, seg = 6, fx = 1, fy = 1) {
     const P = pts.map((p) => new V3(...p)), n = P.length, R = typeof r === 'function' ? r : () => r, rg = []; let up = new V3(0.013, 1, 0.021).normalize(); const t = new V3();
-    for (let i = 0; i < n; i++) { t.subVectors(P[Math.min(i + 1, n - 1)], P[Math.max(i - 1, 0)]).normalize(); const s = new V3().crossVectors(t, up); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const b = new V3().crossVectors(s, t).normalize(); up = b; const q = R(i / (n - 1)); rg.push(Array.from({ length: seg }, (_, k) => { const a = (k / seg) * TAU, d = s.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)); return [P[i].clone().addScaledVector(d, q).toArray(), d.toArray()]; })); }
+    for (let i = 0; i < n; i++) { t.subVectors(P[Math.min(i + 1, n - 1)], P[Math.max(i - 1, 0)]).normalize(); const s = new V3().crossVectors(t, up); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const b = new V3().crossVectors(s, t).normalize(); up = b; const q = R(i / (n - 1)); rg.push(Array.from({ length: seg }, (_, k) => { const a = (k / seg) * TAU, d = s.clone().multiplyScalar(Math.cos(a) / fx).addScaledVector(b, Math.sin(a) / fy).normalize(); return [P[i].clone().addScaledVector(s, Math.cos(a) * q * fx).addScaledVector(b, Math.sin(a) * q * fy).toArray(), d.toArray()]; })); }
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = rg[i][k], b = rg[i][(k + 1) % seg], c = rg[i + 1][k], d = rg[i + 1][(k + 1) % seg]; this.tri([b[0], a[0], c[0], d[0]], [b[1], a[1], c[1], d[1]], [1]); }
     return this; }
   /** つぶした球 (なめらかな面) */

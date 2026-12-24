@@ -6,7 +6,7 @@ import { broadleaf } from './foliage.js';
 import { RUINS, WAYPOINTS, TOWERS, CHESTS, TREE_OF_ECHO, ARENA } from '../data/world.js';
 import { rng, clamp, damp, smooth } from '../core/util.js';
 const V3 = T.Vector3, TAU = Math.PI * 2;
-export const EL_COL = { fire: [1, 0.32, 0.08], water: [0.12, 0.5, 1], wind: [0.2, 1, 0.62], thunder: [0.66, 0.32, 1], ice: [0.45, 0.88, 1], light: [1, 0.84, 0.42], none: [0.8, 0.9, 1], dark: [0.62, 0.12, 1] };
+export const EL_COL = { fire: [1, 0.32, 0.08], water: [0.12, 0.5, 1], wind: [0.3, 1, 0.42], thunder: [1, 0.74, 0.12], ice: [0.45, 0.88, 1], light: [1, 0.5, 0.7], none: [0.8, 0.9, 1], dark: [0.62, 0.12, 1] };
 export class Stone {
   constructor(seed) { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.r = rng(seed); this.m = new T.Matrix4(); }
   tri(P, N, C, U = [[0, 0], [0, 0], [0, 0], [0, 0]]) { const b = this.p.length / 3; P.forEach((p, k) => { const v = _a.set(...p).applyMatrix4(this.m); this.p.push(v.x, v.y, v.z); const n = _b.set(...(N.length === P.length && Array.isArray(N[0]) ? N[k] : N)).transformDirection(this.m); this.n.push(n.x, n.y, n.z); this.c.push(...C); this.u.push(...U[k]); }); this.i.push(b, b + 1, b + 2); if (P.length > 3) this.i.push(b, b + 2, b + 3); }

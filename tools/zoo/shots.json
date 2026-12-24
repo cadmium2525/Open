@@ -31,6 +31,6 @@
   "arpeggiorochi": {"x": 0.1, "z": 0.92},
   "clarabbit": {"hd": 0.3, "z": 0.92},
   "timpuru": {"hd": 0},
-  "solario": {"z": 0.86, "x": 0.1},
+  "solario": {"z": 0.72, "hd": 0.55, "x": 0.06},
   "tamporon": {"hd": 0.1}
 }
