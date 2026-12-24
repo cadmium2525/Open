@@ -3,6 +3,7 @@ import * as T from '../../lib/three.min.js';
 import { G, mat } from '../render/engine.js';
 import { ISLES, SZ, SN, rim, under, sm } from '../data/sky.js';
 import { Staff } from './staff.js';
+import { Skyland } from './skyland.js';
 import { loadImage, imagePixels, clamp } from '../core/util.js';
 const V3 = T.Vector3, V4 = T.Vector4, BASE = new URL('../../assets/world/', import.meta.url).href, TAU = Math.PI * 2, C = SZ / SN, AN = 720;
 export const TONES = { water: [0.12, 0.5, 1.0], wind: [0.16, 0.86, 0.42], ice: [0.4, 0.86, 1.0], thunder: [1.0, 0.72, 0.12], fire: [1.0, 0.3, 0.1], light: [1.0, 0.5, 0.78] };
@@ -53,7 +54,7 @@ const EVS = `in vec3 position,normal; in vec4 aK; out vec3 vP,vN; out vec4 vK; v
 const EFS = `in vec3 vP,vN; in vec4 vK; void main(){ float x=vK.x,y=vK.y,tp=vK.w; float a=0.,sh0=0.,tip=0.; float d=length(vP-uCam);
   if(tp<.5){ /* 短い草のふち */ for(int i=0;i<4;i++){ float f=float(i),q=x*(5.2+f*1.3)+f*7.3; float id=floor(q),r=hash12(vec2(id,f*3.+1.)),l=(.40+.60*r)*(1.-f*.09); float w=.62*(1.-pow(y/max(l,.01),1.4)); float b=abs(fract(q)-.5+(r-.5)*.5*y); if(y<l&&b<w){ a=1.; sh0=.35+.65*r-.12*f; tip=y/l; } } }
   else { /* 長いつる: 茎と、たがいちがいの葉 */ float q=x*.52+vK.z*3.7,id=floor(q),r=hash12(vec2(id,5.+vK.z)),r2=hash12(vec2(id,9.)); float l=.25+.75*r*r; if(r2>.38&&y<l){ float yy=y*vK.z; float cx=(fract(q)-.5)/.52+.10*sin(yy*2.1+r*20.); float st=step(abs(cx),.022*(1.-.5*y/l)); float p=yy*3.4+r*7.,pi=floor(p),pf=fract(p); float sd=mod(pi,2.)*2.-1.; vec2 lp=vec2(cx*sd-.10,(pf-.5)/3.4); lp=mat2(.8,-.6,.6,.8)*lp; float lf=step(length(lp*vec2(1.,2.1))-.085*(1.15-.5*y/l),0.); float fl=step(.84,hash12(vec2(id,pi)))*step(length(vec2(cx*sd-.10,(pf-.5)/3.4)),.055); a=max(st,max(lf,fl)); sh0=.35+.5*hash12(vec2(pi,id)); tip=fl>.5?2.:.4; } }
-  if(a<.5) discard; vec3 V=normalize(uCam-vP); vec3 al=mix(uTA,uTB,sat(.16+.62*sh0+.25*min(tip,1.)-.2*y+.25*(texture(uNoise,vP.xz*.07).r-.5)))*mix(.62,1.12,min(tip,1.)); if(tip>1.5) al=vec3(.85,.80,.62); float s=sunShadow(vP,vN); float nl=sat(dot(normalize(vN+vec3(0.,.35,0.)),uSunDir)*.62+.30); float bk=pow(sat(dot(-V,uSunDir)*.5+.5),3.5); vec3 c=al*(uSunCol*nl*s+ambient(vN)*mix(.95,.55,y))+al*vec3(1.25,1.35,.55)*uSunCol*bk*s*.5; oC=vec4(fog(c,vP),d); }`;
+  if(a<.5||(tp<.5&&ign(gl_FragCoord.xy)<smoothstep(55.,110.,d))) discard; vec3 V=normalize(uCam-vP); vec3 al=mix(uTA,uTB,sat(.16+.62*sh0+.25*min(tip,1.)-.2*y+.25*(texture(uNoise,vP.xz*.07).r-.5)))*mix(.62,1.12,min(tip,1.)); if(tip>1.5) al=vec3(.85,.80,.62); float s=sunShadow(vP,vN); float nl=sat(dot(normalize(vN+vec3(0.,.35,0.)),uSunDir)*.62+.30); float bk=pow(sat(dot(-V,uSunDir)*.5+.5),3.5); vec3 c=al*(uSunCol*nl*s+ambient(vN)*mix(.95,.55,y))+al*vec3(1.25,1.35,.55)*uSunCol*bk*s*.5; oC=vec4(fog(c,vP),d); }`;
 
 export class Isles {
   constructor(world) { this.w = world; this.e = world.e; this.root = new T.Object3D(); (world.out || this.e.scene).add(this.root); this.list = []; this.plats = []; }
@@ -65,7 +66,7 @@ export class Isles {
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * 4, a = ((q * 2 * N + j) * N + i) * 4, b = (((q * 2 + 1) * N + j) * N + i) * 4; M[o] = m[a]; M[o + 1] = m[a + 1]; M[o + 2] = m[a + 2]; M[o + 3] = m[b]; }
       this._isle(new Field(I, H, M, gnd)); tick?.(); await y();
     }
-    this.staff = new Staff(this); return this;
+    this.staff = new Staff(this); await y(); this.land = new Skyland(this); return this;
   }
   _isle(F) {
     const I = F.I, t = this.w.terr, u = { ...F.u, uAlb: { value: t.alb.texture }, uNrm: { value: t.nrm.texture }, uRk: { value: new V3(...I.rk) }, uTone: { value: new V3(...TONES[I.tone]) }, uYB: { value: new T.Vector2(I.x, I.z) } }; const m = mat({ u, vs: VS, fs: FS }); const o = { F, I, u, m: [], x: new V3(I.x, I.y, I.z) };
@@ -89,7 +90,7 @@ export class Isles {
   }
   _edge(F) {
     const I = F.I, S = 300, P = [], Nn = [], K = [], X = []; const lay = (k, off, len, row, z, tp) => { const b0 = P.length / 3; for (let s = 0; s <= S; s++) { const a = ((s % S) / S) * TAU - Math.PI, R = F.rim(a) * k, sn = Math.sin(a), cs = Math.cos(a), y = F.top(I.x + sn * R, I.z + cs * R) - I.y + 0.04, ln = len * (tp ? 1 : 0.75 + 0.5 * Math.abs(Math.sin(a * 17 + z))); for (let r = 0; r <= row; r++) { const t = r / row, out = off + (tp ? 0.42 * Math.min(1, t * 6) : 0.55 * Math.sin(Math.min(1, t * 1.25) * 1.57)); P.push(sn * (R + out), y - ln * (tp ? t : t * t), cs * (R + out)); Nn.push(sn, 0.2, cs); K.push((s / S) * I.R * TAU, t, z, tp); } } for (let s = 0; s < S; s++) for (let r = 0; r < row; r++) { const a = b0 + s * (row + 1) + r, b = a + row + 1; X.push(a, a + 1, b, b, a + 1, b + 1); } };
-    lay(0.972, 0.0, 0.55, 2, 1, 0); lay(0.984, 0.05, 0.75, 2, 2, 0); lay(0.996, 0.06, 0.95, 3, 3, 0); lay(0.998, 0.02, 5.2, 5, 5.2, 1);
+    lay(0.991, 0.02, 0.62, 2, 1, 0); lay(0.9985, 0.03, 0.95, 3, 3, 0); lay(0.998, 0.02, 5.2, 5, 5.2, 1);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 4)); g.setIndex(X); g.computeBoundingSphere(); return g;
   }
   /** その点がある島 (上から見て) */
@@ -100,6 +101,6 @@ export class Isles {
   /** 島の横腹や裏側の岩に、めりこまない */
   collide(p, r) { const o = this.at(p.x, p.z); if (!o) return false; const h = o.F.top(p.x, p.z); if (p.y > h - 2.2) return false; const u = p.x - o.I.x, v = p.z - o.I.z, a = Math.atan2(u, v), R = o.F.rim(a), k = Math.hypot(u, v) / R; if (p.y + 1.6 < o.I.y - under(o.I, k, a)) return false; p.x = o.I.x + Math.sin(a) * (R + r); p.z = o.I.z + Math.cos(a) * (R + r); return true; }
   update(dt, cam, foc) {
-    for (const o of this.list) { const d = cam.distanceTo(o.x), n = d < o.I.R + 130; o.m[0].visible = n; o.m[1].visible = !n; o.edge.visible = d < o.I.R + 260; for (const p of o.pool) p.visible = d < 520; } this.staff.update(dt); void foc; void G;
+    for (const o of this.list) { const d = cam.distanceTo(o.x), n = d < o.I.R + 130; o.m[0].visible = n; o.m[1].visible = !n; o.edge.visible = d < o.I.R + 260; for (const p of o.pool) p.visible = d < 520; } this.staff.update(dt); this.land.update(dt, cam); void foc; void G;
   }
 }
