@@ -47,6 +47,8 @@ export class Upper {
   }
   // ---------------- 毎フレーム (歩きまわっているあいだ) ----------------
   tick(dt) { if (!this.is) return; this.mood(dt); this.notes(dt); this.q.tick(dt); if (this.k > 0.02 && this.M?.rain) this.storm(dt); else if (this.rm) this.rm.visible = false; }
+  /** いまいる空の曲。まだ王の歌に染まっている上の 2 島は、ひとつの声だけ。島から島へ渡っているあいだは、前の島の曲のまま */
+  song(nt) { const id = (this.sg = this.isle?.id || this.sg || 'i1'), on = this.d.a[id]; return id === 'i3' ? 'star' : (id === 'i5' || id === 'i6') && !on ? 'hush' : nt ? 'star' : 'sky'; }
   /** 島に近づくほど、その島の空の色になる。snap: すぐに切りかえる (移動のあと) */
   mood(dt, snap) {
     if (!this.is) return; const g = this.g, S = g.sky, p = g.player.pos; let b = null, k = 0; for (const o of this.is.list) { const M = (this.d.a[o.I.id] && MOOD[o.I.id + '_']) || MOOD[o.I.id]; if (!M) continue; const q = smooth(o.I.R + 82, o.I.R + 8, Math.hypot(p.x - o.I.x, p.z - o.I.z)) * smooth(78, 30, Math.abs(p.y - o.I.y - 6)); if (q > k) { k = q; b = M; } }

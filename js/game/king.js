@@ -72,7 +72,7 @@ export class Unison extends Wild {
   }
   rest1() { this.set('chase'); const k = [1, 0.8, 0.62][this.ph - 1]; this.cd = rand(1.1, 1.9) * k; if (this.last === 'kmarch') this.mT2 = 15; }
   /** 光がまっすぐ落ちる */
-  drop1(x, z, r, k) { const g = this.g, y = this.pos.y, q = v(x, g.world.ground(x, z, y + 3), z); g.fx.column(0, q, r * 0.62, 13, 0.6, GA, 1); g.fx.ground(q, 0.4, r * 1.25, 0.5, GA, 4, 1.4); g.fx.burst(P.star, v(x, q.y + 0.4, z), 7, WH, { sp: 6, up: 3, size: 0.24, drag: 2.4 }); g.audio.se('golem_hit', { pos: q, vol: 0.6, rate: 1.25 }); g.cam.shake(clamp(0.4 - Math.hypot(g.player.pos.x - x, g.player.pos.z - z) * 0.03, 0, 0.3)); this.hurtP(r, k, { x, z, y: q.y, kb: 5, heavy: r > 3, hy: 3 }); }
+  drop1(x, z, r, k) { const g = this.g, y = this.pos.y, q = v(x, g.world.ground(x, z, y + 3), z); g.fx.column(0, q, r * 0.62, 13, 0.6, GA, 1); g.fx.ground(q, 0.4, r * 1.25, 0.5, GA, 4, 1.4); g.fx.burst(P.star, v(x, q.y + 0.4, z), 7, WH, { sp: 6, up: 3, size: 0.24, drag: 2.4 }); g.audio.se('k_pipe', { pos: q, vol: 0.9, vary: 0, rate: g.audio.tune(), gap: 0.05 }); g.cam.shake(clamp(0.4 - Math.hypot(g.player.pos.x - x, g.player.pos.z - z) * 0.03, 0, 0.3)); this.hurtP(r, k, { x, z, y: q.y, kb: 5, heavy: r > 3, hy: 3 }); }
   /** 命令のあいだは、まんなかへ */
   toC(dt) { const A = this.g.king.A; this.pos.x = damp(this.pos.x, A.x, 2.4, dt); this.pos.z = damp(this.pos.z, A.z, 2.4, dt); this.face(this.P.pos.x, this.P.pos.z, 2, dt); }
 }
@@ -143,7 +143,7 @@ export class KingQ {
   // ---------------- 命令: すべての音が、ひとつになる ----------------
   setLaw(el) { this.law = el ? { el } : null; this.g.score.law = this.law; this.g.ui.lawIn?.(this.law); }
   decree(b) {
-    const g = this.g, A = this.A, V = g.score.voices(), el = pick(V.length ? V : ['light']), l = this.obey().slice(0, 3); this.mc = null; this.lanes.off(); if (!l.length) { b.ph++; b.set('chase'); return; } b.nC++; b.safe = true; b.set('kchoir'); g.score.reset(); g.audio.se('boss_roar', { vol: 0.6 }); g.audio.se('k_law', { vol: 0.9 }); g.cam.shake(0.7); g.eng.look.radial = 1; g.fx.ground(b.pos, 1, 26, 1.4, COL[el], 4, 1.4); this.halo(6.2); this.ct = { t: 0.4, n: 0 }; const s0 = rand(TAU);
+    const g = this.g, A = this.A, V = g.score.voices(), el = pick(V.length ? V : ['light']), l = this.obey().slice(0, 3); this.mc = null; this.lanes.off(); if (!l.length) { b.ph++; b.set('chase'); return; } b.nC++; b.safe = true; b.set('kchoir'); g.score.reset(); g.audio.se('boss_roar', { vol: 0.6 }); g.audio.se('k_law', { vol: 0.9, vary: 0, rate: g.audio.tune() * 2 ** ((TONE[el].semi > 7 ? TONE[el].semi - 12 : TONE[el].semi) / 12) }); g.cam.shake(0.7); g.eng.look.radial = 1; g.fx.ground(b.pos, 1, 26, 1.4, COL[el], 4, 1.4); this.halo(6.2); this.ct = { t: 0.4, n: 0 }; const s0 = rand(TAU);
     g.ui.bossSay(b.nC > 1 ? '……なぜ、そろわぬ！ 声を、ひとつに！' : '声をそろえよ。すべて、同じ音で。'); g.fx.after(0.9, () => { if (g.event?.b !== b || b.over) return; l.forEach((f, i) => { const a = s0 + (i / l.length) * TAU; f.md = 'choir'; f.go(A.x + Math.sin(a) * 9, A.z + Math.cos(a) * 9, a); f.safe = false; f.hp = f.max; f.cn = -1; }); this.setLaw(el); g.ui.banner('ひとつ声の命令', `すべての音が「${TONE[el].s}」になる。歌う兵を止めよう`); });
   }
   /** 兵が、自分の声を取りもどした */
@@ -162,7 +162,7 @@ export class KingQ {
   lane1(f, a) { const A = this.A, x = f.pos.x - A.x, z = f.pos.z - A.z; for (let i = 0; i < 6; i++) this.g.fx.after(i * 0.07, () => this.b?.tell(A.x + x + Math.sin(a) * (2 + i * 5.6), A.z + z + Math.cos(a) * (2 + i * 5.6), 0.9, 0.95)); }
   marchUp(dt) { const M = this.mc; if (!M) return; M.t += dt; if (M.t > M.t0) { const s = Math.floor((M.t - M.t0) / 0.31); if (s !== M.s) { M.s = s; this.g.audio.se('golem_step', { vol: 0.5, rate: 1.7, gap: 0.05 }); this.g.cam.shake(0.08); } } if (M.t < M.len) return; if (M.i + 1 < M.N && this.obey().length > 1 && this.b?.st === 'kmarch') this.mgo(M.i + 1, M.a + Math.PI / 2); else { this.mc = null; for (const f of this.sl) if (f.md === 'line') f.home1(); } }
   /** 光の帯が鳴る */
-  strike(b, o, k) { const g = this.g, A = this.A; if (b.over || g.event?.b !== b) return; g.audio.se('laser', { vol: 0.5, rate: 1.5, gap: 0.05 }); g.audio.tone('light', { vol: 0.45, oct: -12 }); g.cam.shake(0.3); for (const t of b.marks()) if (Lanes.at(o, t.pos.x - A.x, t.pos.z - A.z) && t.pos.y < A.y + 3.4) t.hurt(b.atk * k, v(t.pos.x - Math.sin(o.a), A.y, t.pos.z - Math.cos(o.a)), { kb: 4, heavy: true, boss: true }); }
+  strike(b, o, k) { const g = this.g, A = this.A; if (b.over || g.event?.b !== b) return; g.audio.se('k_pipe', { vol: 0.8, vary: 0, rate: g.audio.tune(), gap: 0.05 }); g.audio.tone('light', { vol: 0.45, oct: -12 }); g.cam.shake(0.3); for (const t of b.marks()) if (Lanes.at(o, t.pos.x - A.x, t.pos.z - A.z) && t.pos.y < A.y + 3.4) t.hurt(b.atk * k, v(t.pos.x - Math.sin(o.a), A.y, t.pos.z - Math.cos(o.a)), { kb: 4, heavy: true, boss: true }); }
   // ---------------- 毎フレーム ----------------
   tick(dt) {
     const g = this.g; if (g.event?.k !== 'king') { this.stage(dt); return; } const b = this.b; this.lanes?.up(dt); if (!b) return; this.beat = (this.beat + dt * (this.mc && this.mc.t > this.mc.t0 ? 1.62 : 0)) % 1000; if (!g.event.on) return; this.marchUp(dt);
