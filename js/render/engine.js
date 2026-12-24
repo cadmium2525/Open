@@ -85,7 +85,7 @@ export class Engine {
   cast(mesh, depth, far = true) { mesh.userData.depth = depth; mesh.userData.shFar = far; this.casters.push(mesh); return mesh; }
   uncast(mesh) { const i = this.casters.indexOf(mesh); if (i >= 0) this.casters.splice(i, 1); }
   _shadow(focus) {
-    const r = this.r, s = this.q.shadow, L = G.uSunDir.value; const up = Math.abs(L.y) > 0.99 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0); const R = [15, 88]; const do1 = !this._shReady || this.frame % 3 === 0; r.setRenderTarget(this.shRT); this.shRT.scissorTest = true;
+    const r = this.r, s = this.q.shadow, L = G.uSunDir.value; const up = Math.abs(L.y) > 0.99 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0); const R = [15, 88]; const lf = this._lf ||= new T.Vector3(), do1 = !this._shReady || this.frame % 3 === 0 || lf.distanceToSquared(focus) > 400; /* 場面が切りかわったら、遠い影もすぐ描き直す */ lf.copy(focus); r.setRenderTarget(this.shRT); this.shRT.scissorTest = true;
     for (let c = 0; c < 2; c++) {
       if (c === 1 && !do1) continue; const rad = R[c], cam = this.shCams[c]; const f = this._f ||= new T.Vector3(); f.copy(focus); const cd = this._cd ||= new T.Vector3(); this.camera.getWorldDirection(cd); f.addScaledVector(cd, rad * (c ? 0.55 : 0.35)); f.y = focus.y;
       cam.left = cam.bottom = -rad; cam.right = cam.top = rad; cam.near = 0.5; cam.far = c ? 420 : 160; cam.up.copy(up); cam.position.copy(f).addScaledVector(L, c ? 230 : 90); cam.lookAt(f); cam.updateMatrixWorld(); const px = (rad * 2) / s; const v = f.applyMatrix4(cam.matrixWorldInverse); const ox = v.x - Math.round(v.x / px) * px, oy = v.y - Math.round(v.y / px) * px; void ox; void oy;
