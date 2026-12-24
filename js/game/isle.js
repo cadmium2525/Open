@@ -7,7 +7,7 @@ const v = (x, y, z) => new T.Vector3(x, y, z), sleep = (t) => new Promise((r) =>
 /** 目を覚ます場面のカメラ。島の座標 [位置, 見る所, 画角] を順に */
 export const VIEW = {
   i1: [[[58, 26, 26], [-10, 8, 2], 46], [[66, 44, 34], [-14, 8, 2], 50]], i2: [[[20, 24, 60], [4, 14, -8], 46], [[48, 40, 66], [4, 10, -6], 50]], i3: [[[-44, 26, 38], [2, 8, 0], 46], [[-54, 46, 46], [2, 4, 0], 50]],
-  i4: [[[12, 25, 58], [0, 11, -6], 48], [[40, 46, 66], [0, 7, -4], 50]], i5: [[[88, 24, 46], [22, 11, 2], 46], [[96, 46, 58], [14, 8, 2], 50]], i6: [[[8, 28, 58], [0, 9, -8], 48], [[34, 40, 70], [0, 8, -4], 50]],
+  i4: [[[12, 25, 58], [0, 11, -6], 48], [[40, 46, 66], [0, 7, -4], 50]], i5: [[[88, 24, 46], [22, 11, 2], 46], [[96, 46, 58], [14, 8, 2], 50]], i6: [[[1.6, 4.4, -5], [0, 6.2, -20], 48], [[7, 5.4, 24], [0, 16.5, -12], 60]],
 };
 /** 目を覚ましたときの言葉 */
 const SAY = { i1: '水が、うたいながら昇っていく', i2: '風が、五色のたんざくを鳴らす', i3: '星座が、もとの歌を思い出した', i4: '大きなオルゴールが、まわりだした', i5: '嵐がやんで、竜の骨が夕日に鳴る', i6: '空じゅうの声が、それぞれの音にもどった' };
@@ -24,12 +24,11 @@ export class IsleQ {
   near(x, y, z, r) { const p = this.g.player.pos; return Math.hypot(x - p.x, z - p.z) < r && Math.abs(y - p.y) < 4.5; }
   // ---------------- 調べる ----------------
   acts(l) {
-    const I = this.up.isle, g = this.g; if (!I || g.event || this.won(I.id)) return; const s = this.S(I.id), a = this.pr(I.id);
+    const I = this.up.isle, g = this.g; if (I?.id === 'i6') g.king.acts(l); if (!I || g.event || this.won(I.id)) return; const s = this.S(I.id), a = this.pr(I.id);
     if (I.id === 'i1') { s.bells.forEach((b, i) => { if (a[i] || !this.near(b.x, b.wy - 1.6, b.z, 3.2)) return; l.push(i && !a[i - 1] ? { id: 'bl', t: '下の池の鈴を、先に鳴らそう', ic: 'lock', fn: () => g.ui.toast('ここまで、まだ水が昇ってきていない') } : { id: 'b' + i, t: '水の鈴を鳴らす', ic: 'note', fn: () => this.bell(i, b) }); }); const [u, w, r, y] = I.pool[4]; if (this.cnt('i1') === 4 && Math.hypot(g.player.pos.x - I.x - u, g.player.pos.z - I.z - w) < r + 4 && Math.abs(g.player.pos.y - I.y - y) < 4) l.push({ id: 'orb', t: '水の玉に触れる', ic: 'note', fn: () => this.serpent(I) }); }
     else if (I.id === 'i3') { if (!this.demo && this.near(I.x - 27, I.y + 1.4, I.z - 4, 7)) l.push({ id: 'st', t: '星の歌を聞く', ic: 'note', fn: () => this.show(s) }); }
     else if (I.id === 'i4') RODS.forEach((j, i) => { const c = s.chg[i]; if (!a[i] && this.near(c.x, I.y + 4, c.z, 5.6)) l.push({ id: 'r' + i, t: '雷の柱に触れる', ic: 'note', fn: () => this.rod(i, c, I) }); });
     else if (I.id === 'i5') { const h = s.heart; if (this.near(h.x, h.y, h.z, 4.2)) l.push({ id: 'ht', t: '嵐の芯に触れる', ic: 'boss', fn: () => this.storm(h) }); }
-    else if (I.id === 'i6') { if (this.near(I.x, I.y + 2.2, I.z - 13, 6)) l.push({ id: 'kg', t: '王に会う', ic: 'boss', fn: () => g.king?.start() }); }
   }
   /** いまの依頼の、つぎにすること [言葉, 場所] */
   goal(id) {
@@ -84,7 +83,7 @@ export class IsleQ {
     const next = up.is.list[i + 1]?.I, o = { P: v(), T: v(), W: v(), N: v() }; g.cam.play([w(V[0], 0), w(V[1], tt)], { abs: true, len: 1e6, blend: 0 }); await sleep(620); up.d.a[id] = 1; g.save.write(); this.sync(); s.go = 1; g.audio.se('tower'); g.eng.look.flash.set(1, 1, 1, 0.8); g.cam.shake(0.4); const c = TC[i], q = v(I.x + V[0][1][0], I.y + 2, I.z + V[0][1][2]); g.fx.ground(q, 1, 40, 2.4, c); for (let k = 0; k < 6; k++) g.fx.after(k * 0.35, () => { g.fx.ringBurst(P.note, v(q.x, q.y + 2 + k * 2.4, q.z), 14, c, { R: 5, sp: 6, up: 2.5, size: 0.6, life: 2.6, drag: 1 }); g.audio.tone(EL6[(SONG[k] ?? 5) % 6], { vol: 0.55 }); }); g.ui.hud.hidden = false; await sleep(700); g.ui.banner(I.name, SAY[id]); await sleep(3900);
     // 五線の帯が、つぎの島へのびる
     if (next && id !== 'i6') { const S = up.is.staff, t0 = S.open; up.sync(); const open = S.open; S.open = t0; const mid = v((I.x + next.x) / 2, (I.y + next.y) / 2, (I.z + next.z) / 2), C = v(0, 0, 70), d = v(mid.x - C.x, 0, mid.z - C.z).normalize(), P0 = i === 4 ? v(I.x - 34, I.y + 96, I.z + 96) : mid.clone().addScaledVector(d, 118).add(v(0, 74, 0)); g.cam.play([{ t: 0, p: P0.toArray(), l: [I.x, I.y + 4, I.z], f: 56 }, { t: 3.6, p: P0.clone().add(v(0, 8, 0)).toArray(), l: [next.x, next.y + 4, next.z], f: 56 }], { abs: true, len: 1e6, blend: 0 }); await sleep(500); g.audio.se('g_start', { vol: 0.6 }); const a0 = performance.now(); await new Promise((r) => { const f = () => { const k = clamp((performance.now() - a0) / 2600), e = k * k * (3 - 2 * k); S.open = Math.min(open, t0 + (Math.min(open, i + 2.02) - t0) * e); if (k < 1) requestAnimationFrame(f); else { S.open = open; r(); } }; f(); }); g.audio.tone(EL6[n], { vol: 0.9 }); await sleep(900); } else up.sync();
-    g.cam.stop(0.6); g.fence = null; g.event = null; g.player.revive(); g.busy = false; g.ui.show(true); g.setControl(true); g.give({ dew: 20, coin: 2000 + i * 500, note: 16 + i * 4 }); this.goalUp(); up.woke?.(id);
+    if (id === 'i6') await g.king.finale(); g.cam.stop(0.6); g.fence = null; g.event = null; g.player.revive(); g.busy = false; g.ui.show(true); g.setControl(true); g.give({ dew: 20, coin: 2000 + i * 500, note: 16 + i * 4 }); this.goalUp(); up.woke?.(id);
   }
 }
 void BELLS; void rand;

@@ -78,6 +78,9 @@ const Z = {
   hokiuma: { n: 'ホウキウマ', f: 'hoshi', el: 'ice', role: 'スピード', t: '尾が箒星になった馬。空をひとかけすると、氷のつぶがきらきらと五線をえがく。', hab: '白嶺の東の尾根・夜', w: 3, b: [1060, 30, 60], cr: 0.16, sp: 7.2, rg: 3.6, guts: 4, tame: 0.025, r: 0.65, a: 'z_horn', l: ['z_gallop', 'z_snow', 'z_mirage', 'z_tempo', 'z_hail', 'z_meteor'], u: 'z_u_hoshi', c: 'chase', wd: ['z_horn', 'z_gallop', 'z_snow'], nm: ['コメット', 'ほうき', 'ユニ', 'ギンガ', 'ペガ'] },
 };
 Object.assign(Z, SKYZ);
+/* 第二章の王と兵。図鑑・野生・合体には出ない (かならず、いちばん後ろに置く: 顔の絵の並びが変わるため) */
+Z.unison = { n: 'ひとつ声の王 ユニゾン', f: 'yoroi', el: null, role: '王', t: '', hab: '', w: 3, b: [1280, 34, 100], cr: 0, sp: 5, rg: 3, guts: 99, tame: 0, r: 0.42, a: 'z_fist', l: ['z_boom'], u: 'z_u_yoroi', c: 'cast', wd: ['z_fist'], nm: ['ユニゾン'], out: 1 };
+Z.tutti = { n: 'トゥッティ兵', f: 'yoroi', el: null, role: '兵', t: '', hab: '', w: 2, b: [1000, 24, 60], cr: 0, sp: 5, rg: 3, guts: 9, tame: 0, r: 0.3, a: 'z_fist', l: ['z_boom'], u: 'z_u_yoroi', c: 'thrust', wd: ['z_fist'], nm: ['トゥッティ'], out: 1 };
 /** はじめからいる 6 種の族と紹介 */
 export const OLD = {
   slime: { f: 'puru', hab: '島のいたるところ', t: 'どんな音もまねできる、いちばん身近なモンスター。住む土地の音にそまって色が変わる。' }, bat: { f: 'hane', hab: '逆さ楽堂のうす暗い階', t: '影から生まれたコウモリ。耳がよすぎて、和音をまちがえるとすぐに気づく。' }, wisp: { f: 'rei', hab: '島の夜道・逆さ楽堂', t: 'だれかの消えのこった灯り。行き先をわすれて、ただよいつづけている。' },
@@ -90,4 +93,4 @@ export const ZOO = Z;
 export const isZoo = (k) => k in Z;
 /** 声の節回し: 同じ族でも、種類ごとに音の数と上がり下がりがちがう。[ずらす秒, 高さ, 大きさ] */
 const SONG = [[[0, 1]], [[0, 1.12], [0.17, 0.94, 0.8]], [[0, 0.89], [0.2, 1.19, 0.9]], [[0, 1], [0.13, 1, 0.7], [0.27, 1.335, 0.9]], [[0, 0.84], [0.3, 0.749, 0.85]]], FI = {}; for (const k of DEX) { const f = (Z[k] || OLD[k]).f; (FI[f] ||= []).push(k); }
-export const songOf = (k) => { const z = Z[k] || OLD[k], i = FI[z.f].indexOf(k), w = z.w || { knight: 2, mimic: 2, golem: 3 }[k] || 1; return { f: z.f, l: SONG[i % 5], r: [1, 1.14, 1, 0.84][w] }; };
+export const songOf = (k) => { const z = Z[k] || OLD[k], i = Math.max(0, FI[z.f].indexOf(k)), w = z.w || { knight: 2, mimic: 2, golem: 3 }[k] || 1; return { f: z.f, l: SONG[i % 5], r: [1, 1.14, 1, 0.84][w] }; };

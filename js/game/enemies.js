@@ -156,7 +156,7 @@ Object.defineProperties(Foe.prototype, Object.fromEntries(Object.entries(Object.
 const u1 = () => {};
 export class Foes {
   constructor(g) { this.g = g; this.list = []; this.scale = 1; this.camps = new Map(); this.arena = null; }
-  spawn(type, x, z, lv, o = {}) { const f = new (isZoo(type.split('_')[0]) ? MAKE.zoo : Foe)(this, type, x, z, lv, o); Object.assign(f, o); if (o.fw) f.wear(o.fw.pal); if (o.sz) { f.r *= o.sz; f.h *= o.sz; f.max = f.hp = Math.round(f.max * o.sz ** 2); } this.list.push(f); if (!o.minion && !f.lord && (f.elite || (o.sz || 1) >= 1.45 || f.kind === 'knight' || f.kind === 'mimic' || f.K.w === 3)) wrap(f); return f; }
+  spawn(type, x, z, lv, o = {}) { const k0 = type.split('_')[0], f = new (MAKE.own?.[k0] || (isZoo(k0) ? MAKE.zoo : Foe))(this, type, x, z, lv, o); Object.assign(f, o); if (o.fw) f.wear(o.fw.pal); if (o.sz) { f.r *= o.sz; f.h *= o.sz; f.max = f.hp = Math.round(f.max * o.sz ** 2); } this.list.push(f); if (!o.minion && !f.lord && (f.elite || (o.sz || 1) >= 1.45 || f.kind === 'knight' || f.kind === 'mimic' || f.K.w === 3)) wrap(f); return f; }
   /** 近くで戦っている相手のまんなか (近いほど重く見る) */
   near(p) { let x = 0, z = 0, w = 0; for (const f of this.list) { if (f.dead || !f.aggro || f.sleep) continue; const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); if (d > 13 || Math.abs(f.pos.y - p.pos.y) > 6) continue; const k = 1 / (1.5 + d) ** 2; x += f.pos.x * k; z += f.pos.z * k; w += k; } if (!w) return null; const o = (this._nr ||= { x: 0, z: 0 }); o.x = x / w; o.z = z / w; return Math.hypot(o.x - p.pos.x, o.z - p.pos.z) > 0.9 ? o : null; }
   clear(pred = () => true) { this.list = this.list.filter((f) => { if (pred(f)) { f.dispose(); return false; } return true; }); }
@@ -166,7 +166,7 @@ export class Foes {
   /** 迷宮: 遠くの敵は眠らせておく */
   wake(p, R = 27) { for (const f of this.list) { const s = !f.dead && !f.aggro && Math.hypot(f.pos.x - p.x, f.pos.z - p.z) > R; if (s !== !!f.sleep) { f.sleep = s; f.m.visible = !s; if (!s) f.place(); } } }
   alive(camp) { return this.list.filter((f) => !f.dead && f.camp === camp).length; }
-  update(dt) { if (this.g.tk % 30 === 0) for (const f of this.list) if (!f.sleep && !f.lord && f.d < 24 && f.born >= 1) this.g.save.dex(f.type); /* 図鑑に「見た」とつける */ const d = dt * this.scale; for (const f of this.list) { if (!f.sleep) f.update(d); f.sho?.up(d); } if (this.list.some((f) => f.gone)) this.clear((f) => f.gone); }
+  update(dt) { if (this.g.tk % 30 === 0) for (const f of this.list) if (!f.sleep && !f.lord && !f.K.out && f.d < 24 && f.born >= 1) this.g.save.dex(f.type); /* 図鑑に「見た」とつける */ const d = dt * this.scale; for (const f of this.list) { if (!f.sleep) f.update(d); f.sho?.up(d); } if (this.list.some((f) => f.gone)) this.clear((f) => f.gone); }
   get fighting() { return this.list.some((f) => f.aggro && !f.dead); }
 }
 void lerp;

@@ -5,7 +5,7 @@ import { rand, clamp, TAU } from '../core/util.js';
 import { GLYPH } from '../world/props.js';
 const V3 = T.Vector3; const PM = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, blendEquation: T.AddEquation, blendEquationAlpha: T.AddEquation };
 /** 光を足しつつ、明るい地面の上では下の色も隠す (uHide) */
-const GLOW = PM, OUT = 'void glow(vec3 c,float a){ float m=min(c.r,min(c.g,c.b)); c=mix(c,max(c-m*.6,0.)*.6,uHide); a=mix(a,1.-pow(1.-sat(a),2.4),uHide); oC=vec4(c*a,a*uHide); }\n';
+export const GLOW = PM, OUT = 'void glow(vec3 c,float a){ float m=min(c.r,min(c.g,c.b)); c=mix(c,max(c-m*.6,0.)*.6,uHide); a=mix(a,1.-pow(1.-sat(a),2.4),uHide); oC=vec4(c*a,a*uHide); }\n';
 export const P = { glow: 0, spark: 1, smoke: 2, petal: 3, shard: 4, note: 5, ring: 6, star: 7, flame: 8, drop: 9, orb: 10, bat: 11, plus: 12, bird: 13, heart: 14 };
 export const COL = { fire: [1, 0.36, 0.09], water: [0.16, 0.52, 1], wind: [0.3, 1, 0.42], thunder: [1, 0.78, 0.12], ice: [0.5, 0.88, 1], light: [1, 0.5, 0.7], gold: [1, 0.82, 0.4], phys: [1, 0.92, 0.8], dark: [0.6, 0.14, 1], heal: [0.35, 1, 0.6], white: [1, 1, 1] };
 const SPR = `vec4 spr(int ty,vec2 p,vec3 c,float k,float rn){ float r=length(p); float a=0.; vec3 o=c;
