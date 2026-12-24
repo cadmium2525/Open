@@ -12,7 +12,7 @@ export const ST = {
 const SUBS = ['atkp', 'hpp', 'defp', 'cr', 'cd', 'eld', 'nad', 'skd', 'en', 'cdr', 'heal'], RINGS = ['atkp', 'cr', 'cd', 'eld', 'hpp', 'en', 'skd', 'nad'];
 /** ★4 以上に付く特別な力。v: [★4, ★5] */
 export const PERKS = {
-  leech: { n: '吸命', v: [0.02, 0.035], d: (v) => `敵をたおすと体力が ${pc(v)} 回復する` }, echo: { n: '残響', v: [0.2, 0.35], d: (v) => `クリティカルのとき ${pc(v)} の確率で、同じ一撃がもう一度ひびく（威力は半分）` },
+  leech: { n: '吸命', v: [0.02, 0.035], d: (v) => `敵をたおすと体力が ${pc(v)} 回復する` }, echo: { n: 'こだま', v: [0.2, 0.35], d: (v) => `クリティカルのとき ${pc(v)} の確率で、同じ一撃がもう一度ひびく（威力は半分）` },
   gale: { n: '疾風', v: [0.12, 0.2], d: (v) => `回避のあと4秒間、与えるダメージが ${pc(v)} 上がる` }, guts: { n: '不屈', v: [0.25, 0.45], d: (v) => `力尽きる一撃を1階に1度だけ耐え、体力が ${pc(v)} まで戻る` },
   reso: { n: '倍音', v: [0.25, 0.45], d: (v) => `和音の威力が ${pc(v)} 上がる` }, focus: { n: '集中', v: [0.1, 0.18], d: (v) => `体力が8割以上のとき、与えるダメージが ${pc(v)} 上がる` },
   brink: { n: '背水', v: [0.16, 0.28], d: (v) => `体力が半分以下のとき、与えるダメージが ${pc(v)} 上がる` }, melody: { n: '旋律', v: [0.15, 0.28], d: (v) => `通常攻撃が当たるたび、技の待ち時間が ${v.toFixed(2).replace(/0$/, '')}秒 縮む` },
@@ -57,7 +57,7 @@ export function power(S) { const p = S.pk || {}; const a = S.atk * (1 + S.cr * S
 export const canWear = (e, id) => e.s !== 0 || e.w === CHARS[id].wp;
 // ---- 道具 (ITEMS に足す) ----
 Object.assign(ITEMS, {
-  ore: { n: '響鉱', d: '装備の強化に使う鉱石。装備を分解すると手に入る。', ic: 'ore' },
+  ore: { n: '鳴り石', d: '装備の強化に使う鉱石。装備を分解すると手に入る。', ic: 'ore' },
   heal1: { n: '回復薬', d: '全員の体力を 35% 回復する。', ic: 'potion', use: 1, price: 260 }, heal2: { n: '大回復薬', d: '全員の体力を 75% 回復する。', ic: 'potion', use: 1, price: 900 },
   bell: { n: '蘇生の鈴', d: '力尽きた仲間を、体力 60% で起き上がらせる。', ic: 'bell', use: 1, price: 1500 }, drop: { n: '高鳴りのしずく', d: '高鳴りを満タンにする。', ic: 'dropx', use: 1, price: 700 },
   tatk: { n: '力の譜', d: '60秒間、攻撃力が 30% 上がる。', ic: 'score', use: 1, price: 480 }, tdef: { n: '守りの譜', d: '60秒間、受けるダメージが 30% 減る。', ic: 'score', use: 1, price: 480 },

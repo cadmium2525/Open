@@ -7,7 +7,7 @@ const V3 = T.Vector3; const PM = { transparent: true, depthWrite: false, blendin
 /** 光を足しつつ、明るい地面の上では下の色も隠す (uHide) */
 const GLOW = PM, OUT = 'void glow(vec3 c,float a){ float m=min(c.r,min(c.g,c.b)); c=mix(c,max(c-m*.6,0.)*.6,uHide); a=mix(a,1.-pow(1.-sat(a),2.4),uHide); oC=vec4(c*a,a*uHide); }\n';
 export const P = { glow: 0, spark: 1, smoke: 2, petal: 3, shard: 4, note: 5, ring: 6, star: 7, flame: 8, drop: 9, orb: 10, bat: 11, plus: 12 };
-export const COL = { fire: [1, 0.36, 0.09], water: [0.16, 0.52, 1], wind: [0.25, 1, 0.66], thunder: [0.66, 0.34, 1], ice: [0.5, 0.88, 1], light: [1, 0.82, 0.4], phys: [1, 0.92, 0.8], dark: [0.6, 0.14, 1], heal: [0.35, 1, 0.6], white: [1, 1, 1] };
+export const COL = { fire: [1, 0.36, 0.09], water: [0.16, 0.52, 1], wind: [0.3, 1, 0.42], thunder: [1, 0.78, 0.12], ice: [0.5, 0.88, 1], light: [1, 0.5, 0.7], gold: [1, 0.82, 0.4], phys: [1, 0.92, 0.8], dark: [0.6, 0.14, 1], heal: [0.35, 1, 0.6], white: [1, 1, 1] };
 const SPR = `vec4 spr(int ty,vec2 p,vec3 c,float k,float rn){ float r=length(p); float a=0.; vec3 o=c;
  if(ty==0){ a=exp(-r*r*5.5)-.004; o=mix(c,vec3(1.),exp(-r*r*26.)*.85); return vec4(o*max(a,0.)*1.5,0.); }
  if(ty==1){ a=exp(-p.y*p.y*30.)*smoothstep(1.,.0,abs(p.x)); o=mix(c,vec3(1.),exp(-p.y*p.y*140.)*.8); return vec4(o*a*2.4,0.); }

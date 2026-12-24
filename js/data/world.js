@@ -5,25 +5,25 @@ export const HMIN = -48, HMAX = 600; // height.bin (u16) の範囲
 export const LAKE = { x: 0, z: 90, r: 178, y: 16 };
 export const SPAWN = { x: 6, z: 566, yaw: Math.PI };
 export const PEAK = { x: 70, z: -640 };
-export const TREE_OF_ECHO = { x: 0, z: 96, h: 26 }; // 湖の島に立つ「響樹」
+export const TREE_OF_ECHO = { x: 0, z: 96, h: 26 }; // 湖の島に立つ「歌の木」
 
 export const WAYPOINTS = [
   { id: 'hill', name: '始まりの丘', x: 14, z: 548 },
-  { id: 'lake', name: '響樹の湖畔', x: 26, z: 306 },
+  { id: 'lake', name: '歌の木の湖畔', x: 26, z: 306 },
   { id: 'sakura', name: '薄紅の森', x: -470, z: 190 },
   { id: 'autumn', name: '琥珀の台地', x: 470, z: 120 },
   { id: 'snow', name: '白嶺の麓', x: 96, z: -318 },
   { id: 'coast', name: '潮騒の浜', x: -420, z: 650 },
-  { id: 'garden', name: '沈黙の庭', x: -430, z: -330 },
+  { id: 'garden', name: 'しじまの庭', x: -430, z: -330 },
 ];
 export const TOWERS = [
-  { id: 'tw', name: '薄紅の響塔', x: -640, z: 60, el: 'wind', lv: 3, wave: [['slime_wind', 3], ['golem', 1]] },
-  { id: 'te', name: '琥珀の響塔', x: 650, z: -70, el: 'fire', lv: 6, wave: [['slime_fire', 3], ['wisp_thunder', 2], ['golem', 1]] },
-  { id: 'tn', name: '白嶺の響塔', x: 150, z: -452, el: 'ice', lv: 9, wave: [['slime_ice', 2], ['wisp_ice', 2], ['golem_ice', 2]] },
+  { id: 'tw', name: '薄紅の鐘の塔', x: -640, z: 60, el: 'wind', lv: 3, wave: [['slime_wind', 3], ['golem', 1]] },
+  { id: 'te', name: '琥珀の鐘の塔', x: 650, z: -70, el: 'fire', lv: 6, wave: [['slime_fire', 3], ['wisp_thunder', 2], ['golem', 1]] },
+  { id: 'tn', name: '白嶺の鐘の塔', x: 150, z: -452, el: 'ice', lv: 9, wave: [['slime_ice', 2], ['wisp_ice', 2], ['golem_ice', 2]] },
 ];
-export const ARENA = { id: 'arena', name: '沈黙の庭', x: -560, z: -480, r: 46 };
-/** 残響迷宮の入口 (rot: 門の正面の向き) */
-export const GATE = { id: 'dun', name: '残響迷宮の門', x: 34, z: 573, rot: -1.82 };
+export const ARENA = { id: 'arena', name: 'しじまの庭', x: -560, z: -480, r: 46 };
+/** 逆さ楽堂の入口 (rot: 門の正面の向き) */
+export const GATE = { id: 'dun', name: '逆さ楽堂の門', x: 34, z: 573, rot: -1.82 };
 /** コロシアム: 湖へ向かう道のそば (a: 正面の門の向き、東の道を向く) */
 export const COLO = { id: 'colo', name: 'コロシアム', x: -52, z: 382, y: 16, a: Math.PI / 2 };
 export const CAMPS = [

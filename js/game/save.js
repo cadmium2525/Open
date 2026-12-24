@@ -21,7 +21,7 @@ export class Save {
   worn(id) { return (this.char(id).eq || []).map((u) => this.gear(u)); }
   /** 誰が着けているか */
   owner(u) { for (const k in this.d.chars) if (this.d.chars[k].eq?.includes(u)) return k; return null; }
-  /** 装備を作って持ち物へ。いっぱいのときや、自動分解の設定より低いときは響鉱になる */
+  /** 装備を作って持ち物へ。いっぱいのときや、自動分解の設定より低いときは鳴り石になる */
   newGear(f, r, o) { const e = makeEq(f, r, this.d.uid++, o); if (r <= this.d.auto || this.d.gear.length >= MAXG) { e.ore = eqOre(e); this.add({ ore: e.ore }); return e; } e.nw = 1; this.d.gear.push(e); return e; }
   /** 着ける (e = null で外す)。ほかの人が着けている物は、いま着けている物と入れ替える */
   wear(id, s, e) { const c = this.d.chars[id]; if (!c || (e && (e.s !== s || !canWear(e, id)))) return false; c.eq ||= [0, 0, 0, 0]; const old = c.eq[s]; if (e) { const o = this.owner(e.u); if (o === id) return false; if (o) { const q = this.gear(old); this.d.chars[o].eq[s] = q && canWear(q, o) ? old : 0; } e.nw = 0; } c.eq[s] = e ? e.u : 0; return true; }
