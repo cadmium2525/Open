@@ -251,3 +251,8 @@ html.pwa{position:relative;inset:auto;width:100%;height:max(100vh,var(--fh,0px))
 .skb .mpb{display:flex;width:max-content;margin-top:.45rem;font-size:.84rem;padding:.5rem .8rem}
 .dlg .btn.w{width:100%;justify-content:flex-start}.dlg .btn.w small{margin-left:auto}
 @media (orientation:landscape){.dxq{right:35.4vh}}
+
+/* 地図の四角い縁を、まわりの海の色へとけこませる */
+.mapw::before{content:'';position:absolute;inset:-2px;pointer-events:none;box-shadow:inset 0 0 90px 46px #24405f}
+/* 固定した見出しの上に、送った文字がはみ出さないようにする */
+.mtb{box-shadow:0 -1rem 0 var(--pap)}
