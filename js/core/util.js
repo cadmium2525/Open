@@ -4,6 +4,9 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** フレームレートに依存しない追従 (k: 速さ) */
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+/** 使える画面の高さ。iPhone のホーム画面から開くと innerHeight が時計の分だけ短いので、本体の箱で測る */
+let vh = 0; const VR = () => { vh = 0; setTimeout(() => { vh = 0; }, 400); }; if (typeof addEventListener === 'function') { addEventListener('resize', VR); addEventListener('orientationchange', VR); }
+export const VH = () => vh || (vh = document.body?.clientHeight || innerHeight);
 export const TAU = Math.PI * 2;
 export const wrapAngle = (a) => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 export const dampAngle = (a, b, k, dt) => a + wrapAngle(b - a) * (1 - Math.exp(-k * dt));

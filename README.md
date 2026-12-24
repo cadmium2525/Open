@@ -24,7 +24,7 @@
 
 ### 和音（戦い方）
 
-- 連続攻撃の最後の一振り・ため攻撃・技・独奏が敵に当たると、その人の「音」が画面の譜面に置かれます。音が3つ並ぶと、和音が鳴ります。並べかけの音は、8秒ほどで消えます。
+- 連続攻撃の最後の一振り・ため攻撃・技・独奏が敵に当たると、体力のすぐ上に小さな譜面が出て、その人の「音」が置かれます。音が3つ並ぶと、和音が鳴ります。並べかけの音は、8秒ほどで消えます。
 - **ちがう音が多いほど強く**響きます。3つともちがえば「三和音」、2種類なら「二重音」、全部同じなら「ユニゾン」。
 - **1つ目の音が「鳴り方」、3つ目の音が「効き目」**を決めます。同じ3人でも、置く順番で別の和音になります。
 
@@ -105,14 +105,19 @@
 
 ### 音
 
-BGM 15曲と効果音121種は、すべて [cadmium2525/mp4mp3](https://github.com/cadmium2525/mp4mp3) の音楽ツール「かなでる」の音源エンジンで作りました。
-曲と効果音の元データは `tools/audio/`、書き出しは `tools/build-audio.mjs` です。
+効果音121種と、BGM の合成音・エフェクト・音量の仕上げは、[cadmium2525/mp4mp3](https://github.com/cadmium2525/mp4mp3) の音楽ツール「かなでる」の音源エンジンで作りました。
+BGM 15曲（各80〜120秒）の弦・管・ハープ・ピアノ・打楽器などは、CC0 で公開されている生楽器の録音を、このゲーム用に書いた譜面のとおりに1音ずつ演奏させています（`tools/audio/orch/`）。
+
+- 譜面: `tools/audio/songs/`、効果音の元データ: `tools/audio/sfx.mjs`
+- 書き出し: `node tools/build-audio.mjs <mp4mp3 のフォルダ> bgm --lib <録音のフォルダ>`（録音の用意は `tools/audio/orch/LIB.md`）
+- `tools/audio/json/*.json` は「かなでる」の「JSON を貼り付け」で開けます（生楽器のパートは、近い合成音に置きかわります）
 
 ## 素材とライセンス
 
 | 素材 | 出どころ | ライセンス |
 |---|---|---|
 | キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化） | CC0 |
+| BGM の生楽器の録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |
 | フォント | Dela Gothic One、Zen 角ゴシック New、Noto Music | SIL OFL 1.1（`licenses/`） |
 | 歩き・走りの計算方法 | [gait-motion-lab](https://github.com/na-bey/gait-motion-lab) の式をもとに `js/char/gait.js` として書き直し | MIT（`licenses/gait-motion-lab-MIT.txt`） |

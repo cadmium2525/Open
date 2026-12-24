@@ -25,6 +25,8 @@ import { clamp, damp, rand, smooth, TAU } from '../core/util.js';
 const V3 = T.Vector3, v = (x, y, z) => new V3(x, y, z); const $ = (s) => document.querySelector(s); const qs = new URLSearchParams(location.search); const sleep = (t) => new Promise((r) => setTimeout(r, t));
 const CREW = { dew: [3, 8, 20], coin: [200, 600, 1500], note: [3, 7, 16] };
 const GATE_R = 5.2, LIVE = { party: 1, mon: 1, colo: 1 }; // LIVE: 3D を動かしたまま開く画面
+/** ホーム画面から開いたときだけ、時計の分だけ短くなる高さを画面いっぱいまで伸ばす (iPhone の癖への対処) */
+const fullH = () => { const H = document.documentElement, on = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; H.classList.toggle('pwa', !!on); const d = Math.max(screen.width, screen.height) - innerHeight; H.style.setProperty('--fh', navigator.standalone && innerHeight > innerWidth && d > 0 && d < 90 ? innerHeight + d + 'px' : '0px'); }; fullH(); addEventListener('resize', fullH); addEventListener('scroll', () => { if (scrollY) scrollTo(0, 0); }, { passive: true });
 class Game {
   constructor() { this.playing = false; this.busy = true; this.control = false; this.menu = null; this.focus = v(SPAWN.x, 0, SPAWN.z); this.diff = 1; this.slowT = 0; this.dark = 0; this.fence = null; this.target = null; this.save = new Save(); this.audio = new Audio(); this.audio.vol = { bgm: this.save.d.opt.bgm, se: this.save.d.opt.se }; this.fr = { t: 0, n: 0, avg: 16.7 }; this.tk = 0; this.wait_ = []; }
   // --- 起動 ---
