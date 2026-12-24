@@ -11,9 +11,14 @@ export const BAR = 8, PG = 0.15, PMAX = 4; const POW = [0, 1.3, 2.9, 6.4], HEAT 
 export const BACK = 2;
 /** 呼び声: 戦いが始まってから最初まで / 次まで / 待ってくれる長さ (秒) */
 const CALL0 = 11, CALL1 = 21, CALLT = 16;
+/** 相棒の声: 2 つ置いたまま、次を置かずに待つと、消えるまえに、連れているモンスターが 3 つ目を歌う。消える何秒まえか / もう一度歌えるまで */
+export const VOX = 3; const VOXCD = 14;
 export class Score {
   constructor(g) { this.g = g; this.heat = 0; this.count = 0; this.reset(); }
-  reset() { this.notes = []; this.t = 0; this.len = BAR; this.prog = 0; this.last = null; this.pt = 0; this.hold = 0; this.on = null; this.req = null; this.ct = CALL0; this.cb = null; }
+  reset() { this.notes = []; this.t = 0; this.len = BAR; this.prog = 0; this.last = null; this.pt = 0; this.hold = 0; this.on = null; this.req = null; this.ct = CALL0; this.cb = null; this.vt = 0; }
+  /** いま、相棒が歌える音 (歌えないときは null)。白い音の子は、1 つ目の音をまねる。呼び声には、合う音のときだけ */
+  vox() { const c = this.g.pals?.cur, l = this.notes; if (this.vt > 0 || l.length !== 2 || this.hold > 0 || !c?.alive) return null; const el = c.el || l[0].el; return this.req && el !== this.req.els[2] ? null : el; }
+  sing(el) { const g = this.g, c = g.pals.cur, f = g.combat.nearest(g.player.pos, 14); if (!f) return; this.vt = VOXCD; c.voice(0.8); g.pals.hop(c, 3); const q = v(c.pos.x, c.pos.y + c.h + 0.2, c.pos.z); for (let i = 0; i < 5; i++) g.fx.emit(P.note, q.x, q.y, q.z, (f.pos.x - q.x) * rand(0.6, 1.3), rand(0.8, 2.2), (f.pos.z - q.z) * rand(0.6, 1.3), COL[el], 0.36, 0.9, { drag: 1.4 }); g.fx.ground(v(c.pos.x, c.pos.y, c.pos.z), 0.3, 1.8 + c.r, 0.7, COL[el], 4); g.ui.voxIn?.(c, el); this.note(el, g.player.cur, f); }
   /** 独奏に使う高鳴り */
   cost(m) { return m.d.bu.en - (m.ar.low || 0); }
   ready(m) { return this.heat >= this.cost(m); }
@@ -75,7 +80,7 @@ export class Score {
   wave(b) { const g = this.g; if (b.dead || b.broken) return; const p = b.pos.clone(), R = 8.5 + b.r; b.tell(p.x, p.z, R, 1.35); g.audio.se('mute', { vol: 0.9 }); g.fx.after(1.35, () => { if (b.dead || b.broken) return; g.fx.ground(p, 1, R * 1.1, 0.5, COL.dark, 0, 1.5); g.audio.se('boss_slam', { vol: 0.8 }); g.cam.shake(0.7); const pl = g.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < R && pl.pos.y < p.y + 3) { const r = pl.hurt(b.atk * 1.15, p, { boss: 1, heavy: 1, kb: 6 }); if (r && r !== 'dodge') this.heat = Math.max(0, this.heat - 20); } }); }
   endCall(ok) { this.req = null; this.ct = CALL1; this.g.ui.callOut?.(ok); }
   /** 小節を進める。間に合わなければ音は消える (呼び声に返しているあいだは、ゆっくり) */
-  update(dt) { this.callTick(dt); this.hold = Math.max(0, this.hold - dt); if (this.pt > 0 && (this.pt -= dt) <= 0) { this.prog = 0; this.last = null; } if (this.notes.length && this.hold <= 0) { this.t += dt * (this.req ? 0.55 : 1); if (this.t >= this.len) { this.notes = []; this.t = 0; this.g.ui.noteLost?.(); this.g.audio.se('fade', { vol: 0.5 }); } } }
+  update(dt) { this.callTick(dt); this.hold = Math.max(0, this.hold - dt); this.vt = Math.max(0, this.vt - dt); if (this.notes.length === 2 && this.t >= this.len - VOX) { const el = this.vox(); if (el) this.sing(el); } if (this.pt > 0 && (this.pt -= dt) <= 0) { this.prog = 0; this.last = null; } if (this.notes.length && this.hold <= 0) { this.t += dt * (this.req ? 0.55 : 1); if (this.t >= this.len) { this.notes = []; this.t = 0; this.g.ui.noteLost?.(); this.g.audio.se('fade', { vol: 0.5 }); } } }
 }
 /** ちがう音の数 (白い音は、いつでも「ちがう音」) */
 export const kinds = (l) => { const w = l.filter((x) => x.w).length; return Math.min(3, new Set(l.filter((x) => !x.w).map((x) => x.el)).size + w); };
