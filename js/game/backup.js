@@ -12,7 +12,7 @@ class Bad extends Error {}
 /** いまのセーブ → 文字 */
 export async function pack(d) { const raw = new TextEncoder().encode(JSON.stringify(d)); const z = typeof CompressionStream === 'function', b = z ? await pipe(raw, new CompressionStream('deflate-raw')) : raw; return `${HEAD}${z ? 1 : 0}.${crc(raw)}.${b64(b)}`; }
 /** よそから来た文字は信用しない: 画面の部品として働く記号と、特別な名前の項目を取りのぞく */
-const clean = (v, n = 0) => { if (n > 12) return null; if (typeof v === 'string') return v.replace(/[<>&"'`\\\u0000-\u001f]/g, '').slice(0, 80); if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (typeof v === 'boolean' || v === null) return v; if (Array.isArray(v)) return v.slice(0, 5000).map((x) => clean(x, n + 1)); if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 5000)) if (/^[\w.:-]{1,40}$/.test(k) && !/^(__proto__|constructor|prototype)$/.test(k)) o[k] = clean(v[k], n + 1); return o; } return null; };
+const clean = (v, n = 0) => { if (n > 12) return null; if (typeof v === 'string') return v.replace(/[<>&"'`\\\u0000-\u001f]/g, '').slice(0, 80); if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (typeof v === 'boolean' || v === null) return v; if (Array.isArray(v)) return v.slice(0, 5000).map((x) => clean(x, n + 1)); if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 5000)) if (/^[\w.:+@-]{1,60}$/.test(k) && !/^(__proto__|constructor|prototype)$/.test(k)) o[k] = clean(v[k], n + 1); return o; } return null; };
 /** 文字 → セーブ。読めないときは、理由の言葉を投げる */
 export async function unpack(s) {
   const m = String(s).replace(/\s+/g, '').match(/ECHO([01])\.([0-9a-f]{8})\.([\w-]+)/); if (!m) throw new Bad('これは、セーブの控えではないようです。'); if (m[3].length > MAX) throw new Bad('大きすぎて読めません。');
