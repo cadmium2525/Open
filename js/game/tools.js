@@ -1,0 +1,32 @@
+// 技でつかう道具: 太鼓・鐘・雪玉・笛。武器と同じ作り方と質感で、必要なあいだだけ出す
+import * as T from '../../lib/three.min.js';
+import { mat } from '../render/engine.js';
+import { Geo, WVS, WFS, WVD } from '../char/weapons.js';
+import { damp } from '../core/util.js';
+const hex = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2), cache = {}, TAU = Math.PI * 2;
+/** 同じ場所にある面の向きをならす (折れ目が cos より急なところは残す) */
+const soft = (o, cos = 0.72) => { const at = new Map(), n = o.p.length / 3, src = o.n.slice(); for (let i = 0; i < n; i++) { const k = o.p.slice(i * 3, i * 3 + 3).map((x) => Math.round(x * 2000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i); } for (const L of at.values()) for (const i of L) { let x = 0, y = 0, z = 0; for (const j of L) { const s = src[i * 3] * src[j * 3] + src[i * 3 + 1] * src[j * 3 + 1] + src[i * 3 + 2] * src[j * 3 + 2]; if (s < cos) continue; x += src[j * 3]; y += src[j * 3 + 1]; z += src[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; o.n[i * 3] = x / l; o.n[i * 3 + 1] = y / l; o.n[i * 3 + 2] = z / l; } return o; };
+const MAKE = {
+  /** 締太鼓: 軸は z。打つ面は +z。胴は朱の漆、鋲と金の輪、革には三つ巴 */
+  drum(o) {
+    const R = hex('#b3261a'), R2 = hex('#5c1410'), Y = hex('#d9a544'), K = hex('#f3e6c8'), I = hex('#2a1a18'), P = []; for (let i = 0; i <= 10; i++) { const t = i / 10, z = (t - 0.5) * 1.0; P.push([z, 0.6 + 0.13 * Math.sin(t * Math.PI), 0.6 + 0.13 * Math.sin(t * Math.PI), 0, 0, i % 10 === 0 || i === 1 || i === 9 ? R2 : R]); } o.round(P, R, 1, 28);
+    for (const q of [1, -1]) { o.round([[q * 0.5, 0.6, 0.6], [q * 0.53, 0.575, 0.575], [q * 0.535, 0.3, 0.3], [q * 0.535, 0.001, 0.001]], K, 1, 28); o.round([[q * 0.46, 0.628, 0.628], [q * 0.48, 0.642, 0.642], [q * 0.5, 0.628, 0.628]], Y, 0, 28); for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; o.gem(Math.cos(a) * 0.655, Math.sin(a) * 0.655, q * 0.4, 0.024, Y); } }
+    for (let k = 0; k < 3; k++) { const a0 = (k / 3) * TAU; for (let i = 0; i < 9; i++) { const f = (t) => { const a = a0 + t * 2.3, r = 0.15 + t * 0.15, w = 0.085 * (1 - t) ** 0.8; return [Math.cos(a) * r, Math.sin(a) * r, w, a]; }; const [x0, y0, w0, a] = f(i / 9), [x1, y1, w1, b] = f((i + 1) / 9), z = 0.5375; o.quad([x0 - Math.cos(a) * w0, y0 - Math.sin(a) * w0, z], [x0 + Math.cos(a) * w0, y0 + Math.sin(a) * w0, z], [x1 - Math.cos(b) * w1, y1 - Math.sin(b) * w1, z], [x1 + Math.cos(b) * w1, y1 + Math.sin(b) * w1, z], I, I, 1); } }
+    for (const q of [1, -1]) o.round([[q * 0.1 - 0.07, 0.74, 0.74], [q * 0.1, 0.76, 0.76], [q * 0.1 + 0.07, 0.74, 0.74]], Y, 0, 28);
+  },
+  /** 鐘: z が上。すそへ広がる青銅の鐘と、つり手 */
+  bell(o) { const B = hex('#b98a3c'), D = hex('#5e4320'); o.round([[0, 0.86, 0.86], [0.03, 0.9, 0.9], [0.1, 0.88, 0.88], [0.18, 0.8, 0.8], [0.4, 0.68, 0.68], [0.8, 0.58, 0.58], [1.15, 0.52, 0.52], [1.38, 0.43, 0.43], [1.5, 0.27, 0.27], [1.54, 0.001, 0.001]], B, 0, 30); o.round([[0, 0.86, 0.86], [0.2, 0.7, 0.7], [1.2, 0.45, 0.45], [1.35, 0.001, 0.001]], D, 1, 24); for (const z of [0.24, 0.31, 0.92, 0.99, 1.06]) { const r = z < 0.5 ? 0.775 - (z - 0.2) * 0.42 : 0.575 - (z - 0.8) * 0.16; o.round([[z - 0.018, r, r], [z, r + 0.026, r + 0.026], [z + 0.018, r, r]], D, 0, 30); } for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; for (const [z, r] of [[1.15, 0.535], [1.27, 0.495]]) o.gem(Math.cos(a) * r, Math.sin(a) * r, z, 0.026, B); } for (let i = 0; i < 12; i++) { const q = (k) => { const a = (k / 12) * Math.PI; return [Math.cos(a) * 0.17, 0, 1.5 + Math.sin(a) * 0.24]; }, A = q(i), C = q(i + 1); for (const s of [1, -1]) o.quad([A[0], -0.05 * s, A[2]], [A[0] * 1.35, -0.05 * s, A[2] + (A[2] - 1.5) * 0.35], [C[0], -0.05 * s, C[2]], [C[0] * 1.35, -0.05 * s, C[2] + (C[2] - 1.5) * 0.35], B, B, 0); o.quad([A[0] * 1.35, -0.05, A[2] + (A[2] - 1.5) * 0.35], [A[0] * 1.35, 0.05, A[2] + (A[2] - 1.5) * 0.35], [C[0] * 1.35, -0.05, C[2] + (C[2] - 1.5) * 0.35], [C[0] * 1.35, 0.05, C[2] + (C[2] - 1.5) * 0.35], B, B, 0); } },
+  /** 雪玉 (半径 1) */
+  snow(o) { const W = hex('#f6fbff'), S = hex('#c8dcf2'), N = 18, M = 26, f = (i, j) => { const a = (i / N) * Math.PI, b = ((j % M) / M) * TAU, q = 1 + 0.045 * Math.sin(b * 3 + a * 5) + 0.035 * Math.sin(b * 7 - a * 4) + 0.03 * Math.sin(a * 11 + b * 2); return [Math.sin(a) * Math.cos(b) * q, Math.sin(a) * Math.sin(b) * q, Math.cos(a) * q, q]; }; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const A = f(i, j), B = f(i, j + 1), C = f(i + 1, j), D = f(i + 1, j + 1), c = A[3] > 1 ? W : S; o.quad(A.slice(0, 3), B.slice(0, 3), C.slice(0, 3), D.slice(0, 3), c, C[3] > 1 ? W : S, 1); } },
+  /** 横笛: 軸は z。0 が歌口、+z が先 */
+  flute(o) { const W = hex('#e9d7a8'), S = hex('#dfe8f4'), I = hex('#2a2030'), B = hex('#3b6fd0'); o.round([[-0.09, 0.001, 0.001], [-0.088, 0.0125, 0.0125], [-0.07, 0.0135, 0.0135], [0.42, 0.012, 0.012], [0.424, 0.001, 0.001]], W, 1, 12); for (const z of [-0.075, 0.06, 0.075, 0.41]) o.round([[z - 0.007, 0.0135, 0.0135], [z, 0.0165, 0.0165], [z + 0.007, 0.0135, 0.0135]], z > 0.05 && z < 0.08 ? B : S, 0, 12); for (const z of [0, 0.13, 0.17, 0.21, 0.27, 0.31, 0.35]) { const r = z ? 0.0045 : 0.0065; for (let i = 0; i < 6; i++) { const q = (k) => [Math.cos((k / 6) * TAU) * r, 0.0145, z + Math.sin((k / 6) * TAU) * r]; o.quad([0, 0.0145, z], q(i), [0, 0.0145, z], q(i + 1), I, I, 1); } } },
+};
+export class Tool {
+  constructor(g, kind, glow = [1, 0.8, 0.4], shadow = 1) { this.g = g; const geo = (cache[kind] ||= (() => { const o = new Geo(); MAKE[kind](o); return soft(o).build(1); })()); this.u = { uGl: { value: new T.Vector4(...glow, 0) }, uDis: { value: 1 } }; this.m = new T.Mesh(geo, mat({ u: this.u, vs: WVS, fs: WFS, side: T.DoubleSide })); this.m.frustumCulled = false; this.to = 0; this.dis = 1; g.eng.scene.add(this.m); if (shadow) { this.sh = 1; g.eng.cast(this.m, mat({ vs: WVD, fs: 'void main(){oC=vec4(1.);}', side: T.DoubleSide, colorWrite: false, common: false }), false); } }
+  /** dt だけ進める。しぶき (現れる・消える) と光りかた */
+  up(dt, sp = 9) { this.dis = damp(this.dis, this.to, sp, dt); this.u.uDis.value = this.dis < 0.01 ? 0 : this.dis; this.u.uGl.value.w = Math.max(0, this.u.uGl.value.w - dt * 3); this.m.visible = this.dis < 1.04; }
+  /** z 軸を d の向きへ */
+  aim(d, up) { this.m.up.copy(up || this.m.up); this.m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), d.clone().normalize()); }
+  flash(k = 1) { this.u.uGl.value.w = k; }
+  drop() { if (this.gone) return; this.gone = 1; if (this.sh) this.g.eng.uncast(this.m); this.m.removeFromParent(); this.m.material.dispose(); }
+}
