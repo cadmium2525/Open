@@ -1,0 +1,57 @@
+// 新しいモンスターの体: 焼いておいた形 (assets/zoo) の読みこみと、描き方。形を作るのは tools/build-zoo.mjs
+import * as T from '../../lib/three.min.js';
+import { mat } from '../render/engine.js';
+const BASE = new URL('../../assets/zoo/', import.meta.url).href, V3 = T.Vector3;
+export const NBONE = 28;
+const REG = new Map(); let ZDIS = ''; /** 溶ける・光る表現 (enemies.js と共通) */ export const setDis = (s) => { ZDIS = s; };
+async function read(id) {
+  const r = await fetch(BASE + id + '.bin'); if (!r.ok) throw new Error('zoo ' + id + ' ' + r.status); let b = await r.arrayBuffer(); const h = new Uint8Array(b, 0, 2);
+  if (h[0] === 0x1f && h[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const D = new DataView(b), n = D.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); let o = 8 + n; const nv = H.nv, take = (C, k) => { const a = new C(b, o, nv * 4); o += a.byteLength; void k; return a; }; const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(take(Int16Array), 4, true)); g.setAttribute('normal', new T.BufferAttribute(take(Int8Array), 4, true)); g.setAttribute('aC', new T.BufferAttribute(take(Uint8Array), 4, true)); g.setAttribute('aP', new T.BufferAttribute(take(Uint8Array), 4, true)); g.setAttribute('aB', new T.BufferAttribute(take(Uint8Array), 4, false)); g.setIndex(new T.BufferAttribute(new Uint16Array(b, o, H.ni), 1));
+  const c = H.lo.map((x, i) => (x + H.hi[i]) / 2), q = Math.hypot(...H.hi.map((x, i) => x - c[i])); g.boundingSphere = new T.Sphere(new V3(...c), q * 1.35 + 0.3); H.ix = Object.fromEntries(H.bones.map((x, i) => [x.n, i])); return { geo: g, H };
+}
+/** 体を取りよせる。読みこみ済みなら .geo がある */
+export function zooBody(id) { let e = REG.get(id); if (!e) { e = { id, geo: null, H: null }; e.p = read(id).then((r) => Object.assign(e, r), (er) => { REG.delete(id); throw er; }); e.p.catch(() => {}); REG.set(id, e); } return e; }
+export const preload = (ids) => Promise.all(ids.map((k) => zooBody(k).p.catch(() => null)));
+export const EMPTY = new T.BufferGeometry(); EMPTY.setAttribute('position', new T.BufferAttribute(new Float32Array(12), 4)); for (const k of ['normal', 'aC', 'aP', 'aB']) EMPTY.setAttribute(k, new T.BufferAttribute(new Float32Array(12), 4)); EMPTY.boundingSphere = new T.Sphere(new V3(), 1);
+// ---- 頂点 ----
+export const ZBODY = `in vec4 position,normal,aC,aP,aB; uniform mat4 uB[${NBONE}]; uniform float uExt; uniform vec4 uS,uEz; void bodyV(out vec3 p,out vec3 n){ mat4 m=uB[int(aB.x+.5)]*aB.z/255.+uB[int(aB.y+.5)]*(1.-aB.z/255.); p=position.xyz*uExt; int k=int(aP.w*255.+.5); if(k==15){ p+=normal.xyz*0.+vec3(sin(uTime*70.+p.y*9.),0.,cos(uTime*63.+p.y*7.))*.012*uEz.x; } p=(m*vec4(p,1.)).xyz; n=normalize(mat3(m)*normal.xyz); }`;
+const EYE = `
+float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,d=b-a; return length(q-d*sat(dot(q,d)/dot(d,d))); }
+/* 目: q は -1..1、内側 (鼻の側) が +x */
+vec4 eye(vec2 q,int ty,vec3 iris,vec3 skin){ float aa=fwidth(q.x)*1.2+.002; float lid=uEy.x,ang=uEy.y,hap=uEy.w; vec2 r=ty==5?vec2(.94,.70):ty==2?vec2(.72,.80):ty==1?vec2(.95,.62):ty==4?vec2(.86,.86):vec2(.82,.95); vec2 e=q/r; float d=length(e)-1.; float a=smoothstep(aa,-aa,d*min(r.x,r.y)); vec3 c;
+ float top=1.05-1.30*lid-ang*(.16-.34*q.x)*1.0; if(ty==1||ty==5) top-=.10+(.0-.42*q.x)*.55; float up=smoothstep(-aa,aa,q.y-top*r.y);
+ vec2 l=vec2(uEz.y,uEz.z); vec2 g=q-l*.16; float k=smoothstep(-.75,.85,g.y);
+ if(ty==3){ c=mix(uC,vec3(1.),.55)*2.2/max(uExposure,.4); a*=1.-up; return vec4(c,a*(1.-smoothstep(.2,1.,length(e))*.6)); }
+ vec3 dark=vec3(.012,.012,.03); vec3 ir=mix(iris*1.25+.05,iris*.12,smoothstep(-.7,.5,g.y)); float ri=length(g/vec2(.66,.80)); if(ty==1){ ri=length(g/vec2(.54,.72)); c=mix(vec3(.93,.90,.80),vec3(.60,.56,.50),smoothstep(.1,.7,q.y)); c=mix(ir,c,smoothstep(1.-aa*2.,1.+aa*2.,ri)); c=mix(dark,c,smoothstep(.0,aa*2.+.02,length(g/vec2(.13,.46))-1.+.0)); } else if(ty==5){ float rr=length(g/vec2(.92,.80)); c=mix(iris*1.7+vec3(.10,.07,.02),iris*.35,smoothstep(.15,1.,rr)); c+=iris*.35*smoothstep(.3,.8,fract(atan(g.y,g.x)*2.4))*smoothstep(1.,.3,rr); c=mix(dark,c,smoothstep(.0,.12+aa*2.,length(g/vec2(.15,.62))-1.)); } else { c=mix(ir,dark,smoothstep(.72,.98,ri)); c=mix(dark,c,smoothstep(.34,.50,length(g/vec2(.80,1.))*1.0)); }
+ vec2 h=g-vec2(-.26,.36); float hl=smoothstep(aa,-aa,length(h/vec2(.24,.28))-1.); hl=max(hl,.75*smoothstep(aa,-aa,length((g-vec2(.24,-.38))/vec2(.12,.13))-1.)); float gl=ty==1||ty==5?.75:1.; vec3 lit=uSunCol*.30+ambient(vec3(0.,1.,0.)); c=c*(lit*.55+.16/max(uExposure,.4)); c=mix(c,vec3(1.1)*(lit*.5+.35/max(uExposure,.4)),hl*gl);
+ float rimd=smoothstep(.78,1.,length(e)); c*=1.-rimd*.75; c=mix(c,skin*.55,up); float ln=smoothstep(.09+aa,.09-aa,abs(q.y-top*r.y))*step(.02,lid+.6); c=mix(c,dark*lit,ln*(1.-smoothstep(.85,1.1,abs(e.x))));
+ float cl=smoothstep(.72,.9,max(lid,hap)); if(cl>0.){ float s=hap>lid?1.:-1.; float cv=q.y-s*(.28-.62*q.x*q.x)*.9; float w=.15*(1.-.45*abs(q.x)); float z=smoothstep(w+aa,w-aa,abs(cv))*smoothstep(.98,.90,abs(q.x)); vec4 o=vec4(dark*lit,z); return mix(vec4(c,a),o,cl); }
+ return vec4(c,a); }
+/* 口: uEy.z で開く */
+vec4 mouth(vec2 q,int ty){ float aa=fwidth(q.x)*1.2+.002; float o=uEy.z; vec3 dark=vec3(.05,.012,.018); vec3 lit=uSunCol*.30+ambient(vec3(0.,1.,0.)); float x=abs(q.x); float cv=ty==1?.55*abs(sin(q.x*3.1416*.98))*-.62+.18:ty==2?-(.28-.55*q.x*q.x)*.6:-(.55-.95*q.x*q.x)*.62+.2; float w=.075*(1.-.5*x); float z=smoothstep(w+aa,w-aa,abs(q.y-cv))*smoothstep(.95,.86,x); vec3 c=dark; if(o>.02){ float b=cv-o*1.25*sqrt(max(0.,1.-x*x*1.15)); float in1=smoothstep(-aa,aa,cv-q.y)*smoothstep(-aa,aa,q.y-b)*smoothstep(.95,.86,x); float tg=smoothstep(aa,-aa,length((q-vec2(0.,b+.02))/vec2(.55,.36*o+.05))-1.); c=mix(dark,vec3(.62,.16,.17),tg*in1); z=max(z,in1); } return vec4(c*(lit*.8+.1),z); }`;
+export function zooMat(u) {
+  return mat({ u, side: T.DoubleSide, vs: ZBODY + ` out vec3 vP,vN,vL,vW,vO; out vec4 vC; flat out int vK; void main(){ vec3 p,n; bodyV(p,n); vL=position.xyz*uExt; vO=normal.xyz; vC=aC; vW=aP.xyz; vK=int(aP.w*255.+.5); vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fs: ZDIS + `in vec3 vP,vN,vL,vW,vO; in vec4 vC; flat in int vK; uniform vec3 uC; uniform vec3 uPal[3]; uniform vec4 uE,uS,uEy,uEz; ${EYE}
+vec3 tri(vec3 p,vec3 w,vec3 s){ return vec3(dot(w,vec3(texture(uNoise,p.zy*s.zy).r,texture(uNoise,p.xz*s.xz).r,texture(uNoise,p.xy*s.xy).r)),dot(w,vec3(texture(uNoise,p.zy*s.zy).g,texture(uNoise,p.xz*s.xz).g,texture(uNoise,p.xy*s.xy).g)),dot(w,vec3(texture(uNoise,p.zy*s.zy).b,texture(uNoise,p.xz*s.xz).b,texture(uNoise,p.xy*s.xy).b))); }
+void main(){ dis(vP); vec3 n=normalize(vN),V=normalize(uCam-vP); if(!gl_FrontFacing) n=-n; float nv=sat(dot(n,V)); vec3 al=vC.rgb*vC.rgb+uPal[0]*vW.x+uPal[1]*vW.y+uPal[2]*vW.z; float ao=vC.a; int k=vK; float sh=sunShadow(vP,n); vec3 H=normalize(V+uSunDir),R=reflect(-V,n); float nl=dot(n,uSunDir),f=pow(1.-nv,5.); vec3 c; vec3 up=skyCol(normalize(vec3(R.x,abs(R.y)+.03,R.z)));
+ vec3 w=pow(abs(normalize(vO+1e-4)),vec3(4.)); w/=w.x+w.y+w.z; vec3 em=vec3(0.);
+ if(k==10||k==11){ vec2 q=vC.rg*2.-1.; int ty=int(floor(vC.b*16.)); vec4 e=k==10?eye(q,ty,uPal[2],uPal[0]):mouth(q,ty); if(e.a<.5) discard; c=e.rgb; if(k==10) c+=uSunCol*sh*pow(sat(dot(n,H)),220.)*.6; }
+ else if(k==2){ float sc=tri(vL,w,vec3(3.,3.,3.)).b; float rough=.16+.22*sc; vec3 e=up*.9+ambient(R)*.35; float az=atan(R.x,R.z); float bd=smoothstep(.02,.30,R.y)*smoothstep(1.02,.62,R.y); e+=uSunCol*bd*max(.55+.45*sin(az*3.+1.3)+.35*sin(az*7.+R.y*4.),0.)*mix(.55,.22,rough*2.); e=mix(e*.30+al*(uSunCol*.10+ambient(vec3(0.,-1.,0.))*.5),e,smoothstep(-.42,.10,R.y+(sc-.5)*.2)); vec3 F=al+(1.-al)*f*.7; c=e*F*mix(1.2,.85,rough)*mix(.45,1.,ao); c+=al*(uSunCol*sat(nl)*sh*.42+ambient(n)*.24)*ao; float hs=sat(dot(n,H)); c+=uSunCol*sh*F*(pow(hs,160.)*2.6+pow(hs,14.)*.32); }
+ else if(k==3){ float g=pow(nv,2.); em=mix(uC,vec3(1.),g*.5)*(.75+g*.8)*uE.x; c=uC*.25; }
+ else if(k==6||k==7){ /* 透ける体・結晶 */ vec3 t3=tri(vL,w,vec3(1.1)); float th=pow(1.-nv,k==6?1.9:1.5); vec3 deep=al*al*.62+al*.10,top=mix(al,vec3(1.),.35); float back=pow(sat(dot(-V,uSunDir)*.5+.5),3.); vec3 am=ambient(n); c=mix(deep,al,sat(n.y*.45+.5))*(am*1.02+uSunCol*(.12+.40*sat(nl*.6+.4))*mix(.4,1.,sh))*mix(.55,1.,ao); c+=al*uSunCol*back*.42*(1.-nv)*sh; c+=top*(am*.75+uSunCol*.12)*th*mix(.6,1.,ao); if(k==7){ c+=al*uE.x*(.10+.30*smoothstep(.45,.8,t3.x)); c+=uSunCol*pow(sat(dot(n,H)),90.)*2.2*sh; } else { float bub=0.; for(int i=0;i<3;i++){ vec3 bp=vec3(sin(float(i)*2.4+1.)*.22,fract(uTime*.11+float(i)*.37)*.8,cos(float(i)*3.1)*.2); bub+=smoothstep(.05,.034,length(vL-bp))*.6; } c+=top*bub*.3*am; } c+=up*(.05+.7*f)*mix(.5,1.,ao)+uSunCol*sh*pow(sat(dot(n,H)),260.)*2.2; }
+ else if(k==14){ /* 夜空の体 */ vec2 sq=vec2(atan(vL.x,vL.z+.001)*4.,vL.y*9.+vL.z*3.); vec2 id=floor(sq),sf=fract(sq)-.5; float h=hash12(id); vec2 o=(vec2(hash12(id+3.1),hash12(id+7.7))-.5)*.6; float tw=.6+.4*sin(uTime*2.+h*40.); float st=smoothstep(.10*h+.03,.0,length(sf-o))*step(.55,h)*tw; c=al*(ambient(n)*.85+uSunCol*.42*sat(nl*.75+.25)*sh)*ao+mix(al,uC,.6)*pow(1.-nv,2.2)*(ambient(n)*1.4+.3); em=(vec3(1.,.95,.85)*st*1.6+uC*pow(1.-nv,3.)*.35)*uE.x; c+=up*.25*f; }
+ else { float rough=.8,wrap=.35,sp=.04,rim=.5; vec3 bn=n;
+  if(k==1){ vec3 a3=tri(vL,w,vec3(5.,1.6,5.)),b3=tri(vL,w,vec3(13.,3.4,11.)); float st=a3.b*.45+b3.g*.55; al*=.88+.24*st; al=mix(al,al*al*1.1,.25*(1.-ao)); bn=normalize(n+(vec3(a3.r,a3.g,b3.r)-.5)*.34); wrap=.5; rim=1.15; }
+  else if(k==4){ float gx=tri(vL,w,vec3(10.,.9,10.)).r; al*=.60+.85*gx; rough=.45; sp=.05; wrap=.1; rim=.25; }
+  else if(k==5||k==16){ float wv=tri(vL,w,vec3(8.)).b; al*=.88+.24*wv; wrap=.6; rim=.35; float tr=sat(dot(-n,uSunDir)*.6+.35); c=al*al*uSunCol*tr*sh*(k==16?.75:.5); if(k==16){ rough=.4; sp=.05; } }
+  else if(k==8){ rough=.16; sp=.05; wrap=.15; rim=.25; }
+  else if(k==9){ vec3 s3=tri(vL,w,vec3(2.2)),s4=tri(vL,w,vec3(6.5)); al*=.62+.50*s3.r+.28*s4.g; bn=normalize(n+(vec3(s4.r,s4.g,s3.g)-.5)*.42); wrap=.0; rim=.2; al*=mix(.7,1.,ao); }
+  else if(k==12){ vec2 fq=vec2(atan(vL.x,vL.z+.001)*3.2,vL.y*15.); fq.x+=.5*mod(floor(fq.y),2.); vec2 ff=fract(fq)-vec2(.5,.9); float r=length(ff*vec2(1.1,.95)); al*=.80+.30*smoothstep(.95,.35,r)-.18*smoothstep(.80,.95,r); al*=.9+.2*tri(vL,w,vec3(9.,2.,9.)).b; wrap=.45; rim=.8; }
+  else if(k==13){ vec2 fq=vec2(w.x>.5?vL.z:vL.x,vL.y+(w.y>.5?vL.z:0.))*vec2(13.,13.); fq.x+=.5*mod(floor(fq.y),2.); vec2 ff=fract(fq)-.5; float r=length(ff*vec2(1.,.95)); al*=.86+.24*smoothstep(.55,.15,r); bn=normalize(n+(ff.x*cross(n,vec3(0.,1.,0.))+ff.y*vec3(0.,1.,0.))*.35*smoothstep(.6,.3,r)); rough=.35; sp=.06; wrap=.2; rim=.4; }
+  else if(k==17){ al*=.93+.14*tri(vL,w,vec3(3.)).r; rough=.5; sp=.04; rim=.2; }
+  else if(k==15){ rough=.3; sp=.2; em=uC*uEz.x*.6; }
+  float ndl=dot(bn,uSunDir),nw=sat((ndl+wrap)/(1.+wrap)); nw=mix(nw,smoothstep(.0,.62,nw),.45); vec3 am=ambient(bn); vec3 dif=al*(uSunCol*nw*mix(.0,1.,sh)*.92+am*mix(.55,1.,ao)); dif*=mix(.62,1.,ao); /* 明暗の境で、色を少し濃く */ dif+=al*al*uSunCol*.22*smoothstep(-.5,.05,ndl)*smoothstep(.55,.05,ndl)*sh; c=(k==5||k==16?c:vec3(0.))+dif; c+=up*(sp+.5*f)*(1.-rough)*mix(.3,1.,ao); c+=uSunCol*sh*pow(sat(dot(bn,H)),mix(140.,12.,rough))*(1.-rough)*(k==8?1.0:.35); c+=al*(uSunCol*.42*mix(.4,1.,sh)+am)*pow(1.-nv,2.4)*rim*mix(.4,1.,ao); }
+ c+=em/max(uExposure,.4)*1.3; c+=uC*f*uE.z*.7/max(uExposure,.4); c*=mix(.55,1.,sat(vP.y-uS.w+.15)*.7+.3); c=hitG(c,n,V); c=disG(c,vP); oC=vec4(fog(c,vP),length(uCam-vP)); }` });
+}
