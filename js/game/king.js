@@ -191,7 +191,7 @@ export class KingQ {
   }
   /** 王に勝ったあとの会話の途中で閉じたとき: 会話から続ける (もう一度たたかわなくてよい) */
   async resume() {
-    const g = this.g, D = this.D, p = g.player; if (g.event || g.busy || this.won) return; g.event = { k: 'kend' }; g.setControl(false); g.busy = true; g.pals.unoffer(); await g.ui.white(true, 420); g.foes.clear(); g.foes.camps.clear(); this.fin = 1; this.unstage(); this.stage(0); const k = this.S.k; p.place(k.pos.x, k.pos.z + 4.4, Math.PI, k.pos.y + 0.5); g.cam.yaw = 0; g.cam.snap(); await g.ui.white(false, 420); await this.talk(T2, k); g.ui.show(false); await g.ui.white(true, 420); p.yaw = Math.PI; g.cam.yaw = 0; g.cam.pitch = 0.16; g.cam.stop(); g.cam.snap(); D.a.i6 = 0; g.ui.white(false, 500); await g.up.q.wake('i6');
+    const g = this.g, D = this.D, p = g.player; if (g.event || g.busy || this.won) return; g.event = { k: 'kend' }; g.setControl(false); g.busy = true; g.ui.show(false); g.pals.unoffer(); await g.ui.white(true, 420); g.foes.clear(); g.foes.camps.clear(); this.fin = 1; this.unstage(); this.stage(0); const k = this.S.k; p.place(k.pos.x, k.pos.z + 4.4, Math.PI, k.pos.y + 0.5); g.cam.yaw = 0; g.cam.snap(); await g.ui.white(false, 420); await this.talk(T2, k); g.ui.show(false); await g.ui.white(true, 420); p.yaw = Math.PI; g.cam.yaw = 0; g.cam.pitch = 0.16; g.cam.stop(); g.cam.snap(); D.a.i6 = 0; g.ui.white(false, 500); await g.up.q.wake('i6');
   }
   /** 第二章の終わり: 空の島々を見わたす (isle.js の wake から) */
   async finale() {
