@@ -33,7 +33,7 @@ export const CUPX = {
   crew(seed, r, used = new Set()) { const R = rng(seed), sky = !!this.g.save.d.sky.on, A = DEX.filter((q) => (sky || !isSky(q)) && !used.has(q) && (MK[q].w < 3 || r > (MK[q].tame < 0.03 ? 1560 : 1240)) && !(MK[q].top && r < 2000)), l = []; while (l.length < 3) { const q = A[Math.floor(R() * A.length)]; if (!l.includes(q)) { l.push(q); used.add(q); } } return { by: NPC[Math.floor(R() * NPC.length)], l: l.map((q) => [isZoo(q) ? homeOf(q) : q + '_' + pick2(R)]) }; },
   // ---------------- 大会 ----------------
   get cups() { return (this.d.cw ||= {}); },
-  open(c) { const D = this.g.save.d, i = CUPS.indexOf(c); if (c.need === 'sky' && !(D.quest > 13 || D.sky.end)) return '第二章を終えると開く'; return i && !this.cups[CUPS[i - 1].id] ? `${CUPS[i - 1].n}で優勝すると開く` : ''; },
+  open(c) { const D = this.g.save.d, i = CUPS.indexOf(c); if (c.need === 'sky' && !(D.quest > 13)) return '第二章を終えると開く'; return i && !this.cups[CUPS[i - 1].id] ? `${CUPS[i - 1].n}で優勝すると開く` : ''; },
   /** いま出ている大会 */
   get cup() { return CUPS.find((x) => x.id === this.d.cup?.id) || null; },
   enterCup(id) { this.d.cup = { id, r: 0, seed: (Math.random() * 1e9) | 0, re: 1 }; this.g.save.write(); return this.bracket(); },

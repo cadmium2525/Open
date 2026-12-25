@@ -19,7 +19,7 @@ export const SQUADS = {
   mio: { bid: 'mio', tn: '水鏡の三重奏', line: 'きれいに重なるまで、何度でも合わせてきたの。', l: [['utakujira', 'ミナモ'], ['hornautil', 'さざなみ'], ['yozoraou', 'ツクヨミ']] },
   nox: { bid: 'nox', tn: '夜想曲', line: 'いい夜ね。……三つの音で、終わらせてあげる。', l: [['knight_thunder', 'アルバ', 'alba'], ['orgoost', 'ノクターン'], ['voltenor', 'ライメイ']] },
   mei: { k: 0.93, by: 'メイ先生', ic: 'meestro', tn: '雲の牧野合唱隊', line: 'みなさん、いきますよ。さん、はい！', l: [['meestro', 'メイ先生'], ['drammoth', 'おおだいこ'], ['clarabbit', 'ぴょん']] },
-  tempesta: { k: 0.78, by: 'テンペスタ', ic: 'tempesta', tn: '嵐の三つ巴', line: 'よくぞここまで。……嵐の歌を、受けてみよ。', l: [['tempesta', 'テンペスタ'], ['arpeggiorochi', 'アルペジオロチ'], ['phenicello', 'フェニチェロ']] },
+  tempesta: { k: 0.72, by: 'テンペスタ', ic: 'tempesta', tn: '嵐の三つ巴', line: 'よくぞここまで。……嵐の歌を、受けてみよ。', l: [['tempesta', 'テンペスタ'], ['arpeggiorochi', 'アルペジオロチ'], ['phenicello', 'フェニチェロ']] },
   sora: { bid: 'sora', tn: '蒼穹の友だち', line: '旅で出会ったなかまと、ここまで来た。全力でいくよ！', l: [['fuekoryu', 'ピッコロ'], ['solario', 'ゴンゴレオ'], ['timbald', 'ティンバルド']] },
   king: { k: 0.8, by: '王 ユニゾン', ic: 'unison', tn: 'ひとつ声の近衛', line: 'かつては、一つの音しか知らなかった。……いまは、三つの音を連れている。', l: [['unison_light', 'ユニゾン'], ['valkylyra', 'ヴァルキリラ'], ['kagechorus', 'かげうた']] },
 };
