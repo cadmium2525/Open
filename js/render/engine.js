@@ -93,8 +93,8 @@ export class Engine {
       const o = new T.Vector3(0, 0, 0).applyMatrix4(cam.matrixWorldInverse); const sx = Math.round(o.x / px) * px - o.x, sy = Math.round(o.y / px) * px - o.y; cam.left -= sx; cam.right -= sx; cam.top -= sy; cam.bottom -= sy; cam.updateProjectionMatrix();
       const M = G.uShM.value[c]; M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - (c ? 0.0012 : 0.0007), 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       this.shRT.viewport.set(c * s, 0, s, s); this.shRT.scissor.set(c * s, 0, s, s); r.setRenderTarget(this.shRT); r.clear(true, true, false); this.shIndex = c; this._shScene ||= Object.assign(new T.Scene(), { matrixWorldAutoUpdate: false }); this._fr.setFromProjectionMatrix(this._pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-      const list = this._shScene.children; list.length = 0; const sw = []; for (const m of this.casters) { if (c === 1 && !m.userData.shFar) continue; let vis = m.visible, p = m.parent; while (vis && p) { vis = p.visible; p = p.parent; } if (!vis) continue; m.userData.onShadow?.(c, this._fr); sw.push([m, m.material]); m.material = m.userData.depth; for (const k of m.children) if (k.userData.depth) { sw.push([k, k.material]); k.material = k.userData.depth; } list.push(m); }
-      r.render(this._shScene, cam); for (const [m, k] of sw) m.material = k; list.length = 0;
+      const list = this._shScene.children; list.length = 0; const sw = []; for (const m of this.casters) { if (c === 1 && !m.userData.shFar) continue; let vis = m.visible, p = m.parent; while (vis && p) { vis = p.visible; p = p.parent; } if (!vis) continue; m.userData.onShadow?.(c, this._fr); sw.push([m, m.material]); m.material = m.userData.depth; for (const k of m.children) if (k.userData.depth) { sw.push([k, k.material]); k.material = k.userData.depth; } else if (k.userData.noSh) k.layers.set(1); /* 毛の層は、影には描かない */ list.push(m); }
+      r.render(this._shScene, cam); for (const [m, k] of sw) m.material = k; for (const m of list) for (const k of m.children) if (k.userData.noSh) k.layers.set(0); list.length = 0;
     }
     this._shReady = true; this.shIndex = -1;
   }

@@ -54,6 +54,8 @@ float sunShadow(vec3 wp,vec3 n){
   if(m<.96&&c.z<1.){ vec2 u=vec2(c.x*.5,c.y); vec2 s=vec2(e*.5,e)*1.7; r=0.; r+=shTap(u+R*vec2(-.7,.3)*s,c.z); r+=shTap(u+R*vec2(.55,.6)*s,c.z); r+=shTap(u+R*vec2(.25,-.8)*s,c.z); r+=shTap(u+R*vec2(-.1,-.05)*s,c.z); r*=.25; }
   else { c=(uShM[1]*vec4(wp+off*4.,1.)).xyz; a=abs(c.xy*2.-1.); m=max(a.x,a.y); if(m<.98&&c.z<1.){ vec2 u=vec2(c.x*.5+.5,c.y); vec2 s=vec2(e*.5,e)*1.3; r=(shTap(u+R*vec2(-.6,.4)*s,c.z)+shTap(u+R*vec2(.6,.5)*s,c.z)+shTap(u+R*vec2(.1,-.75)*s,c.z))/3.; r=mix(r,1.,smoothstep(.82,.98,m)); } }
   float ts=texture(uTerrShadow,wuv(wp.xz)).r; return r*ts*cloudShadow(wp.xz); }
+/* 体の上に落ちる、近くの影: 点の並びを固定して、ざらつきをなくす */
+float bodyShadow(vec3 wp,vec3 n){ float nl=sat(dot(n,uSunDir)); vec3 c=(uShM[0]*vec4(wp+n*(.03+.06*(1.-nl)),1.)).xyz; vec2 a=abs(c.xy*2.-1.); if(max(a.x,a.y)>.95||c.z>1.) return sunShadow(wp,n); vec2 u=vec2(c.x*.5,c.y),s=vec2(uShInfo.x*.5,uShInfo.x)*2.1; float r=0.; for(int i=0;i<8;i++){ float f=sqrt((float(i)+.5)/8.),t=float(i)*2.39996; r+=shTap(u+vec2(cos(t),sin(t))*f*s,c.z); } return r*.125*texture(uTerrShadow,wuv(wp.xz)).r*cloudShadow(wp.xz); }
 `;
 export const NOISE = `
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }

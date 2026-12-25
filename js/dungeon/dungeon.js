@@ -1,5 +1,6 @@
 // 逆さ楽堂の進行: 階の移動・部屋の仕掛け・宝・罠・主との戦い・中断と再開
 import { preload } from '../zoo/body.js';
+import { bodies } from '../zoo/olds.js';
 import * as T from '../../lib/three.min.js';
 import { G } from '../render/engine.js';
 import { genFloor } from './floor.js';
@@ -38,7 +39,7 @@ export class Dungeon {
   async load(note) {
     const g = this.g, R = this.run, p = g.player, W = g.world, e = g.eng; this.f = R.f; const th = this.th; g.busy = true; g.setControl(false); g.ui.show(false); this.loading = true; const t0 = performance.now(); await g.ui.floorCard(true, R.f, th, note); await sleep(30);
     this.clear(); const F = (this.F = genFloor(R.f, R.s)); const sz = { low: 256, mid: 512, high: 512, ultra: 1024 }[e.qk] || 512; if (!this.tex || this.tex.id !== th.id || this.tex.sz !== sz) { this.freeTex(); this.tex = { id: th.id, sz, t: bakeTex(e, th, sz) }; await sleep(0); }
-    const old = W.dun, st = (this.st = new Stage(e, F, this.tex.t)); W.enter(st); old?.dispose(); g.fx.am.visible = false; g.fence = null; g.sky.dark = 0; g.target = null; await Promise.race([preload(F.kinds.map((k) => k.split('_')[0])), sleep(3000)]); for (const i of R.sn) this.seen.add(i);
+    const old = W.dun, st = (this.st = new Stage(e, F, this.tex.t)); W.enter(st); old?.dispose(); g.fx.am.visible = false; g.fence = null; g.sky.dark = 0; g.target = null; await Promise.race([preload(bodies(F.kinds, isBoss(R.f) ? LORDS[R.f / 10 - 1] : null)), sleep(3000)]); for (const i of R.sn) this.seen.add(i);
     p.place(F.start.x, F.start.z, F.start.yaw); p.lock = null; p.auto = null; p.sta = 100; p.inv = 1.5; g.cam.stop(); g.cam.yaw = F.start.yaw + Math.PI; g.cam.pitch = 0.16; g.cam.snap(); this.build(F, st); this.mod(); for (const m of p.party) m.gut = 0;
     if (R.hp) { p.party.forEach((m) => { const k = R.hp[m.id]; if (k !== undefined) m.hp = Math.round(m.stats.hp * k); }); if (p.party.every((m) => m.hp <= 0)) p.revive(); if (p.cur.hp <= 0) p.swap(p.party.findIndex((m) => m.hp > 0), true); }
     p.alive = true; g.foes.arena = { x: F.rooms.at(-1).cx, z: F.rooms.at(-1).cz, r: 21 }; const D = this.d; D.best = Math.max(D.best, R.f); if ((R.f % 10 === 1 || R.f % 10 === 5) && !D.cps.includes(R.f)) { D.cps.push(R.f); this.newCp = R.f; } g.save.write();
