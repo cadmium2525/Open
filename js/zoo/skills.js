@@ -1,7 +1,9 @@
 // 新しいモンスターたちの技 (js/game/mons.js の SK に足される)。どの技も、どの体でも出せる
 // ty: 動きの型 / k: 威力 / cd: 待ち時間 / w: 構え / rg: 使う間合い / st: 構えの姿 / el: 属性がのる / pt: 散る粒 / se: 音
 const fan = (n, sd, sp, o = {}) => ({ t: 0, n, sd, sp, size: 0.3, ...o }), row = (N, iv, o) => Array.from({ length: N }, (_, i) => ({ t: i * iv, n: 1, ...o }));
+import { ZSK2 } from './skills2.js';
 export const ZSK = {
+  ...ZSK2,
   // ---------------- ふつうの攻撃 (技の枠を使わない) ----------------
   z_tap: { n: 'おでこコツン', ty: 'rush', st: 'bash', k: 0.88, w: 0.16, t: 0.2, sp: 14, r: 0.85, rg: 4 },
   z_peck: { n: 'くちばし連打', ty: 'cut', st: 'bash', k: 0.52, rate: 1.7, rg: 2.8, seg: [[0.45, 1.1, 2.3, 1], [0.66, 1.1, 2.3, 1.2]], len: 0.95, kb: 1.6 },

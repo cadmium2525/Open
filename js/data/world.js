@@ -62,6 +62,21 @@ export const NESTS = [
   { id: 'n1', x: 160, z: -434, lv: 7, mobs: [['tsuraran', 3]] }, { id: 'n2', x: 228, z: -332, lv: 8, mobs: [['harisuisho', 2]] }, { id: 'n3', x: 150, z: -290, lv: 8, mobs: [['fuekoryu', 2]] }, { id: 'n4', x: -88, z: -236, lv: 7, mobs: [['fluesagi', 1], ['tsuraran', 1]] }, { id: 'n5', x: 390, z: -520, lv: 12, h: [18.5, 5], mobs: [['hokiuma', 1]] },
   // しじまの庭
   { id: 'g1', x: -376, z: -310, lv: 9, mobs: [['tourougan', 2]] }, { id: 'g2', x: -402, z: -346, lv: 10, h: [18.5, 5], mobs: [['orgoost', 2], ['tsukumobiwa', 1]] }, { id: 'g3', x: -560, z: -480, boss: 1, lv: 14, h: [22, 3], mobs: [['yozoraou', 1]] },
+  // 第四段階で増えた種類
+  // 始まりの丘
+  { id: 'h9', x: 132, z: 481, lv: 2, mobs: [['tsubamelody', 2], ['arioso', 1]] }, { id: 'h10', x: -145, z: 540, lv: 2, mobs: [['arioso', 3]] }, { id: 'h11', x: 1, z: 663, lv: 3, h: [18.5, 5], mobs: [['kazagumarch', 2]] },
+  // 歌の木の湖畔
+  { id: 'l7', x: -190, z: 190, lv: 4, mobs: [['nekoncerto', 2]] }, { id: 'l8', x: 190, z: 60, lv: 4, mobs: [['amenbone', 2], ['pokodama', 1]] }, { id: 'l9', x: -95, z: 305, lv: 5, h: [18.5, 5], mobs: [['hokutone', 2]] }, { id: 'l10', x: -215, z: 40, lv: 7, h: [4, 8], mobs: [['lyragon', 1]] },
+  // 薄紅の森
+  { id: 's6', x: -460, z: 30, lv: 5, mobs: [['hachidrill', 3]] }, { id: 's7', x: -640, z: 150, lv: 7, mobs: [['handpanda', 1]] }, { id: 's8', x: -520, z: -110, lv: 6, mobs: [['utsubokazoo', 3]] }, { id: 's9', x: -690, z: 250, lv: 8, mobs: [['shishiodoshin', 1]] },
+  // 琥珀の台地
+  { id: 'a7', x: 570, z: 260, lv: 6, mobs: [['kokecorne', 1]] }, { id: 'a8', x: 652, z: -172, lv: 8, mobs: [['aeoliarch', 1]] }, { id: 'a9', x: 419, z: 105, lv: 6, mobs: [['himawarhythm', 1]] }, { id: 'a10', x: 514, z: 84, lv: 6, mobs: [['kettledon', 2]] },
+  // 潮騒の浜
+  { id: 'b5', x: -380, z: 638, lv: 4, mobs: [['shakarin', 3]] }, { id: 'b6', x: -540, z: 590, lv: 6, mobs: [['yadocarillon', 1]] }, { id: 'b7', x: -466, z: 562, lv: 7, h: [16, 20], mobs: [['irukanto', 1]] },
+  // 白嶺
+  { id: 'n6', x: 153, z: -336, lv: 8, mobs: [['shirokumambo', 1]] }, { id: 'n7', x: 256, z: -226, lv: 7, mobs: [['snowdoremi', 3]] }, { id: 'n8', x: -109, z: -280, lv: 8, mobs: [['azarashiro', 1]] }, { id: 'n9', x: 388, z: -276, lv: 8, h: [18.5, 5], mobs: [['yureiho', 2]] },
+  // しじまの庭
+  { id: 'g4', x: -320, z: -380, lv: 9, h: [17, 5], mobs: [['reidio', 2]] },
   // 空の五線譜 (第二章)
   ...SKYNESTS,
 ];

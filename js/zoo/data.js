@@ -3,6 +3,8 @@
 // a ふつうの攻撃 / l 覚える技 (6 つ。4 番目に音の技が入る) / u 奥義 / c 構えの姿 / nm 名前の候補 / z 野生の大きさ / r 当たりの半径 / wd 野生が使う技 / met 硬い体 / hab すみか
 import { ZSIZE } from './size.js';
 import { SKYZ, SKYDEX } from './sky.js';
+import { MORE, MORESKY } from './more.js';
+import { GREAT } from './great.js';
 /** 族: [名前, 紹介, 印の色] */
 export const FAM = {
   puru: { n: 'ぷる族', t: 'やわらかい体に音をためて、はねて鳴らす。', c: '#7ad7e6' }, kemono: { n: '獣族', t: '毛なみの下に楽器をもつ、四つ足の仲間。', c: '#f0a45a' }, hane: { n: '羽族', t: '翼で風をかなでる鳥たち。', c: '#9fd0ff' }, ryu: { n: '竜族', t: '息が音楽になる、古い血すじ。', c: '#ff7f6a' },
@@ -78,16 +80,14 @@ const Z = {
   hokiuma: { n: 'ホウキウマ', f: 'hoshi', el: 'ice', role: 'スピード', t: '尾が箒星になった馬。空をひとかけすると、氷のつぶがきらきらと五線をえがく。', hab: '白嶺の東の尾根・夜', w: 3, b: [1060, 30, 60], cr: 0.16, sp: 7.2, rg: 3.6, guts: 4, tame: 0.025, r: 0.65, a: 'z_horn', l: ['z_gallop', 'z_snow', 'z_mirage', 'z_tempo', 'z_hail', 'z_meteor'], u: 'z_u_hoshi', c: 'chase', wd: ['z_horn', 'z_gallop', 'z_snow'], nm: ['コメット', 'ほうき', 'ユニ', 'ギンガ', 'ペガ'] },
 };
 Object.assign(Z, SKYZ);
-/* 第二章の王と兵。図鑑・野生・合体には出ない (かならず、いちばん後ろに置く: 顔の絵の並びが変わるため) */
-Z.unison = { n: 'ひとつ声の王 ユニゾン', f: 'yoroi', el: null, role: '王', t: '', hab: '', w: 3, b: [1280, 34, 100], cr: 0, sp: 5, rg: 3, guts: 99, tame: 0, r: 0.42, a: 'z_fist', l: ['z_boom'], u: 'z_u_yoroi', c: 'cast', wd: ['z_fist'], nm: ['ユニゾン'], out: 1 };
-Z.tutti = { n: 'トゥッティ兵', f: 'yoroi', el: null, role: '兵', t: '', hab: '', w: 2, b: [1000, 24, 60], cr: 0, sp: 5, rg: 3, guts: 9, tame: 0, r: 0.3, a: 'z_fist', l: ['z_boom'], u: 'z_u_yoroi', c: 'thrust', wd: ['z_fist'], nm: ['トゥッティ'], out: 1 };
+Object.assign(Z, MORE, MORESKY, GREAT); for (const k in MORESKY) if (k !== 'tutti') Z[k].sky = 1;
 /** はじめからいる 6 種の族と紹介 */
 export const OLD = {
   slime: { f: 'puru', hab: '島のいたるところ', t: 'どんな音もまねできる、いちばん身近なモンスター。住む土地の音にそまって色が変わる。' }, bat: { f: 'hane', hab: '逆さ楽堂のうす暗い階', t: '影から生まれたコウモリ。耳がよすぎて、和音をまちがえるとすぐに気づく。' }, wisp: { f: 'rei', hab: '島の夜道・逆さ楽堂', t: 'だれかの消えのこった灯り。行き先をわすれて、ただよいつづけている。' },
   knight: { f: 'yoroi', hab: '逆さ楽堂の中ほど', t: '持ち主のいない鎧が、今も楽堂の扉を守っている。剣の拍子は、昔の行進曲のまま。' }, golem: { f: 'ishi', hab: '島の遺跡・逆さ楽堂', t: '遺跡をまもる石の番人。足音は低い太鼓となって、谷のむこうまでひびく。' }, mimic: { f: 'kara', hab: '逆さ楽堂の宝箱', t: '宝箱のふりをするからくり。ふたをパカパカ鳴らして、気づかれるのを待っている。' },
 };
 /** 図鑑の並び (番号順) */
-export const DEX = ['slime', 'pokodama', 'suzunari', 'awagasa', 'tsuraran', 'otogitsune', 'onsajika', 'haratsuzumi', 'jabarainu', 'rappajishi', 'bat', 'suzudori', 'metrowl', 'harpjaku', 'fluesagi', 'fuekoryu', 'cymbalga', 'genryu', 'organos', 'voltenor', 'rinkurage', 'tsuzumigame', 'kastagai', 'hornautil', 'utakujira', 'violog', 'hanauta', 'mokkinmushi', 'gakufucho', 'tronkabuto', 'rappasou', 'otamame', 'shanshan', 'sabogiro', 'guitargi', 'wisp', 'orgoost', 'yonakigasa', 'fumenobake', 'tsukumobiwa', 'golem', 'harisuisho', 'iwamajiro', 'hamoai', 'tourougan', 'knight', 'fanfaro', 'hyoshigi', 'cymbald', 'timbald', 'mimic', 'zenmaineko', 'gramofon', 'hitorigakutai', 'pianogumo', 'triain', 'tsukinone', 'wakuseil', 'yozoraou', 'hokiuma', ...SKYDEX];
+export const DEX = ['slime', 'pokodama', 'suzunari', 'awagasa', 'tsuraran', 'otogitsune', 'onsajika', 'haratsuzumi', 'jabarainu', 'rappajishi', 'bat', 'suzudori', 'metrowl', 'harpjaku', 'fluesagi', 'fuekoryu', 'cymbalga', 'genryu', 'organos', 'voltenor', 'rinkurage', 'tsuzumigame', 'kastagai', 'hornautil', 'utakujira', 'violog', 'hanauta', 'mokkinmushi', 'gakufucho', 'tronkabuto', 'rappasou', 'otamame', 'shanshan', 'sabogiro', 'guitargi', 'wisp', 'orgoost', 'yonakigasa', 'fumenobake', 'tsukumobiwa', 'golem', 'harisuisho', 'iwamajiro', 'hamoai', 'tourougan', 'knight', 'fanfaro', 'hyoshigi', 'cymbald', 'timbald', 'mimic', 'zenmaineko', 'gramofon', 'hitorigakutai', 'pianogumo', 'triain', 'tsukinone', 'wakuseil', 'yozoraou', 'hokiuma', ...SKYDEX, ...Object.keys(MORE), ...Object.keys(MORESKY), ...Object.keys(GREAT)];
 for (const k in Z) { const d = Z[k]; d.id = k; const S = ZSIZE[k] || [1, 0.5, 0, 0, 0]; d.h = S[0]; d.r ??= S[1]; d.lo = S[2]; d.hv = S[3]; d.hop = !!S[4]; d.fly = S[3] > 0; d.seat = S[5] || null; }
 export const ZOO = Z;
 export const isZoo = (k) => k in Z;

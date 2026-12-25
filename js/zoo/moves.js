@@ -13,6 +13,11 @@ export const MOVES = {
   open(x, z) { const S = this.g.world.dun; return !S?.los || S.los(this.pos.x, this.pos.z, x, z); },
   /** 口や胸の高さから、向いているほうへ */
   mouth() { const f = this.r * 0.95; return v(this.pos.x + Math.sin(this.yaw) * f, this.pos.y + Math.max(0.45, this.mid * 1.15), this.pos.z + Math.cos(this.yaw) * f); },
+  // --- つづけ技: いくつかの型を、順に出す (主の奥義)。内がわの型には、自分だけの進み具合をもたせる ---
+  x_suite(dt, A, S) {
+    let q = A.q; if (!q) { const i = (A.i ??= 0), s = { ...S, ...S.parts[i], parts: undefined }; q = A.q = { id: A.id, S: s, T: 0, f: 0, n: 0, w: Math.max((s.w ?? 0.3) * (this.wdK || 1), this.side && !i ? 0.36 : 0.12), set: new Set() }; if (i) { this.t = 0; this.f = 0; this.inv = Math.max(this.inv || 0, 0.25); } }
+    this.act = q; q.T += dt; this['x_' + q.S.ty](dt, q, q.S); if (q.rel || q.on || q.up) A.rel = 1; if (this.act === q) { this.act = A; return; } if (this.act || this.dead) return; A.q = null; if (++A.i < S.parts.length) { this.act = A; this.rec = 0; }
+  },
   // --- 息: 前方へ扇のようにはきつづける ---
   x_breath(dt, A, S) {
     const fx = this.g.fx, R = S.R * (this.ally ? 0.9 : 1); if (!A.tl) { A.tl = 1; for (const [q, r] of [[0.32, 0.2], [0.66, 0.36], [0.95, 0.46]]) this.tell(this.pos.x + Math.sin(this.yaw) * R * q, this.pos.z + Math.cos(this.yaw) * R * q, R * r * S.arc * 1.5, A.w); }

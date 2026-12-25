@@ -35,12 +35,20 @@ export const SPECIAL = [
   // 空の生まれ
   ['kawauta', 'genryu', 'arpeggiorochi'], ['guitargi', 'tamporon', 'baobass'], ['meestro', 'timpuru', 'drammoth'], ['tsumidoremi', 'hoshizuku', 'musicaite'], ['gramofon', 'abarhythm', 'boirappa'],
   ['sopurari', 'cometron', 'phenicello'], ['altonodon', 'arpeggiorochi', 'tempesta'], ['rappajishi', 'cometron', 'solario'],
+  // 第四段階
+  ['organos', 'gramofon', 'jukebokkle'], ['voltenor', 'haratsuzumi', 'basdragon'], ['yozoraou', 'solario', 'eclypso'], ['timbald', 'snareguard', 'tutti'],
+  // 主: 4 代目から
+  ['awagasa', 'tutti', 'mosslord'], ['drammoth', 'jukebokkle', 'behimoz'], ['fumenobake', 'jukebokkle', 'grimoire'], ['boirappa', 'tutti', 'machine'], ['golem', 'basdragon', 'ambros'], ['encore', 'basdragon', 'clariken'], ['dangoroll', 'tutti', 'mukadenza'], ['phenicello', 'jukebokkle', 'grandopera'],
+  // 5 代目から
+  ['harisuisho', 'grimoire', 'glaciel'], ['tutti', 'clariken', 'reverie'], ['hyoshigi', 'mosslord', 'sakuya'], ['valkylyra', 'grandopera', 'alba'], ['eclypso', 'grimoire', 'nocturne'], ['auroralargo', 'machine', 'armilla'],
+  // 6 代目から
+  ['organos', 'alba', 'cathedrag'], ['solario', 'reverie', 'unison'], ['guitargi', 'sakuya', 'baladia'], ['nocturne', 'alba', 'fine'],
 ];
 const pk = (a, b) => [a, b].sort().join('+'), SK2 = Object.fromEntries(SPECIAL.map(([a, b, c]) => [pk(a, b), c])), SPK = new Set(SPECIAL.map((x) => x[2]));
 /** 族のもと: ちょうどの音の種類がいないとき、その音の色で生まれる */
 export const BASE = { puru: 'slime', kemono: 'haratsuzumi', hane: 'bat', ryu: 'fuekoryu', mizu: 'rinkurage', mushi: 'mokkinmushi', kusaki: 'otamame', rei: 'wisp', ishi: 'iwamajiro', yoroi: 'knight', kara: 'mimic', hoshi: 'triain' };
 /** 空の生まれか */
-export const isSky = (k) => String(k).split('_')[0] in SKYZ;
+export const isSky = (k) => { const q = String(k).split('_')[0]; return q in SKYZ || !!ZOO[q]?.sky; };
 const mkT = (sky) => { const T = {}; for (const f in BASE) for (const e of [...PIT, 'none']) (T[f] ||= {})[e] = DEX.filter((k) => famOf(k) === f && ZOO[k] && isSky(k) === sky && !SPK.has(k) && (ZOO[k].el || 'none') === e).sort((p, q) => (ZOO[p].w || 1) - (ZOO[q].w || 1))[0] || null; return T; }, TAB = mkT(false), TSK = mkT(true);
 const ty = (k, e) => (e ? `${k}_${e}` : k), sp = (t) => { const [k, e] = String(t).split('_'); return [k, e || null]; };
 /** 2 つの型 ('種類_音') から、生まれる型。{ t: 型, k: 種類, el: 音, f: 族, sp: 特別な組み合わせか } */
