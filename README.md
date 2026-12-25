@@ -144,6 +144,7 @@ BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器な
 
 - 譜面: `tools/audio/songs/`、効果音の元データ: `tools/audio/sfx.mjs`
 - 書き出し: `node tools/build-audio.mjs <mp4mp3 のフォルダ> bgm --lib <録音のフォルダ>`（録音の用意は `tools/audio/orch/LIB.md`）
+- 効果音をまとめる: `node tools/pack-se.mjs`（`tools/se/*.mp3` → `assets/audio/se.bin`。読みこみは1回で済みます）
 - `tools/audio/json/*.json` は「かなでる」の「JSON を貼り付け」で開けます（生楽器のパートは、近い合成音に置きかわります）
 
 ## 素材とライセンス
