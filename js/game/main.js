@@ -3,6 +3,7 @@ import * as T from '../../lib/three.min.js';
 import { Engine, G, QUALITY } from '../render/engine.js';
 import { Sky } from '../render/sky.js';
 import { World } from '../world/world.js';
+import { warmProps } from '../zoo/stage.js';
 import { FX, P as PT, COL } from './fx.js';
 import { Foes } from './enemies.js';
 import { Pals } from './pals.js';
@@ -51,7 +52,7 @@ class Game {
   /** 実際に数枚描いて、画質を決める */
   async bench() { const gl = this.eng.r.getContext(), px = new Uint8Array(4); const run = () => { let b = 1e9; for (let i = 0; i < 4; i++) { const t = performance.now(); this.frame(0.016, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) b = Math.min(b, performance.now() - t); } return b; }; const t = run(); this.benchMs = t; const k = this.eng.qk; if (k === 'mid') { if (t > 26) this.eng.setQuality('low'); else if (t < 7.5) this.eng.setQuality('high'); } else if (k === 'high') { if (t > 22) this.eng.setQuality(t > 60 ? 'low' : 'mid'); } this.sky.setCloudRes(); await sleep(0); }
   /** 初めて出たときに止まらないよう、敵やエフェクトのシェーダーを先に作る */
-  warmUp() { const f = ['slime_fire', 'wisp_ice', 'golem', 'boss', 'bat_fire', 'knight_fire', 'mimic_fire', 'otamame'].map((t, i) => this.foes.spawn(t, SPAWN.x + i, SPAWN.z, 1)); this.fx.emit(0, 0, -50, 0, 0, 0, 0, [1, 1, 1], 0.1, 0.1); try { this.eng.r.compile(this.eng.scene, this.eng.camera); } catch { /* 先読みできなくても遊べる */ } f.forEach((x) => x.dispose()); this.foes.list = []; }
+  warmUp() { const f = ['slime_fire', 'wisp_ice', 'golem', 'boss', 'bat_fire', 'knight_fire', 'mimic_fire', 'otamame'].map((t, i) => this.foes.spawn(t, SPAWN.x + i, SPAWN.z, 1)); warmProps(this.fx, ['armilla']); this.fx.emit(0, 0, -50, 0, 0, 0, 0, [1, 1, 1], 0.1, 0.1); try { this.eng.r.compile(this.eng.scene, this.eng.camera); } catch { /* 先読みできなくても遊べる */ } f.forEach((x) => x.dispose()); this.foes.list = []; }
   restore() { const D = this.save.d, pr = this.world.props; CHESTS.forEach((c, i) => { if (D.chests[i]) pr.openChest(pr.chests[i], true); }); for (const id in D.wps) if (pr.wps[id]) pr.wps[id].on = 1; for (const id in D.towers) if (pr.towers[id]) pr.towers[id].on = 1; pr.harmony = this.harmony(); this.world.hush.bake(D); }
   harmony() { const D = this.save.d; return Object.keys(D.towers).length * 0.27 + (D.boss ? 0.19 : 0); }
   /** 題名: 山を背に立つ 3 人のうしろを、五線の帯が流れる */

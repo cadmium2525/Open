@@ -13,16 +13,16 @@ const knightB = (o = {}) => ({ 6: ['body', null, [0, o.y ?? 0.975, 0]], 0: ['che
 const S0 = 0.66;
 export default {
   // しじまの主 ノクターン
-  nocturne: { pal: ['#4a4570', '#d8a648', '#8f7dff'], rig: { fly: 1, hv: 0.35, br: 0.9, hm: 0.7, ln: 0.5, fb: 1.6, kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 25000, build(z) {
+  nocturne: { pal: ['#4a4570', '#d8a648', '#8f7dff'], rig: { fly: 1, hv: 0.35, br: 0.9, hm: 0.7, ln: 0.5, fb: 1.6, ax: [[1.3, 0.5, -0.1], [0.3, 0.4, 0.1]], kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 25000, build(z) {
     lord(z, nocturne, { q: 0.62, s: S0, pal: this.pal, bones: floaty({ y: 3.62 }), more: (z, W) => z.bone('dg0', 'body', W[6].t, { k: 0.45 }), wt: (p, b, n) => (b === 6 ? hang(3.62 * S0, 3.3 * S0)(p) : n), mat: { 3: M.star }, col: [[INK, 'A'], [[0.022, 0.02, 0.036], 'A'], [[0.075, 0.055, 0.105], 'A'], [[0.10, 0.075, 0.14], 'A'], [[0.06, 0.045, 0.085], 'A'], [GOLD, 'B'], [[0.84, 0.80, 0.76], rgb('#efe6da')]] }); } },
   // 終止符の王 フィーネ
-  fine: { pal: ['#d9d0de', '#b3203f', '#ff5fb4'], rig: { fly: 1, hv: 0.35, br: 0.85, hm: 0.7, ln: 0.5, fb: 1.4, kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 26000, build(z) {
+  fine: { pal: ['#d9d0de', '#b3203f', '#ff5fb4'], rig: { fly: 1, hv: 0.35, br: 0.85, hm: 0.7, ln: 0.5, fb: 1.4, ax: [[0.55, 0.85, -0.45], [0.55, 0.85, -0.35]], kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 26000, build(z) {
     lord(z, fine, { q: 0.62, s: S0, pal: this.pal, bones: floaty({ y: 3.62 }), more: (z, W) => z.bone('dg0', 'body', W[6].t, { k: 0.45 }), wt: (p, b, n) => (b === 6 ? hang(3.62 * S0, 3.3 * S0)(p) : n), mat: { 3: M.cloth }, col: [[[0.58, 0.555, 0.60], 'A'], [[0.20, 0.016, 0.075], 'B']] }); } },
   // 氷晶の司祭 グラシエル
-  glaciel: { pal: ['#b3c0d8', '#8fa6c4', '#7fe6ff'], rig: { fly: 1, hv: 0.35, br: 1.0, hm: 0.8, ln: 0.5, fb: 1.5, kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 24000, build(z) {
+  glaciel: { pal: ['#b3c0d8', '#8fa6c4', '#7fe6ff'], rig: { fly: 1, hv: 0.35, br: 1.0, hm: 0.8, ln: 0.5, fb: 1.5, ax: [[0.25, -0.22, -0.52], [0.45, -0.10, 0.45]], kx: { pp: 0.7, al: 0.75, sq: 0.3 } }, tri: 24000, build(z) {
     lord(z, glaciel, { q: 0.60, s: S0, pal: this.pal, bones: floaty({ y: 3.1, b: { 2: ['armR', 0, [0.84, 1.12, 0], [-0.42, 0, 0.16]], 3: ['armL', 0, [-0.84, 1.12, 0], [-0.30, 0, -0.20]], 7: [null, 4, [-0.05, -1.42, 0.06], [1.42, 0, -0.06]], 8: ['sp0', 0, [0, 1.55, -0.62], [0, 0, 0], { ax: 'z', v0: 0.2, v1: 2.2 }] } }), more: (z, W) => z.bone('dg0', 'body', W[6].t, { k: 0.45 }), wt: (p, b, n) => (b === 6 ? hang(3.1 * S0, 2.9 * S0)(p) : n), mat: { 3: M.cloth }, col: [[[0.44, 0.52, 0.64], 'A'], [[0.62, 0.68, 0.78], 'B']] }); } },
   // 水鏡の騎士 レヴェリエ
-  reverie: { pal: ['#2c5fae', '#c9a24a', '#3f9fe0'], rig: { br: 1.2, wad: 0.6, ar: 0, kx: { al: 0.9, sq: 0.3 } }, tri: 21000, build(z) {
+  reverie: { pal: ['#2c5fae', '#c9a24a', '#3f9fe0'], rig: { br: 1.2, wad: 0.6, ar: 0, ax: [[1.15, 0.10, 0], [0.35, 0.35, 0.1]], kx: { al: 0.9, sq: 0.3 } }, tri: 27000, build(z) {
     lord(z, LORDGEO.reverie, { s: 1.22, pal: this.pal, bones: knightB(), col: [[[0.12, 0.045, 0.07], 'A', 1], [[0.74, 0.50, 0.20], 'B'], [[0.33, 0.355, 0.41], [0.36, 0.40, 0.47]]] }); } },
   // 花葬の剣聖 サクヤ
   sakuya: { pal: ['#8a1a2c', '#d8a648', '#f09ab4'], rig: { br: 1.2, wad: 0.6, ar: 0, kx: { al: 0.9, sq: 0.3 } }, tri: 21000, build(z) {

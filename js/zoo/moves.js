@@ -2,6 +2,7 @@
 import * as T from '../../lib/three.min.js';
 import { P, COL } from '../game/fx.js';
 import { rand, clamp, TAU } from '../core/util.js';
+import { hasProp, prop } from './stage.js';
 const v = (x, y, z) => new T.Vector3(x, y, z);
 const DUST = { fire: P.flame, ice: P.shard, water: P.drop, wind: P.petal, thunder: P.star, light: P.star }, SEL = { fire: 'el_fire', water: 'el_water', wind: 'el_wind', thunder: 'el_thunder', ice: 'el_ice', light: 'el_light' };
 export const MOVES = {
@@ -15,9 +16,12 @@ export const MOVES = {
   mouth() { const f = this.r * 0.95; return v(this.pos.x + Math.sin(this.yaw) * f, this.pos.y + Math.max(0.45, this.mid * 1.15), this.pos.z + Math.cos(this.yaw) * f); },
   // --- つづけ技: いくつかの型を、順に出す (主の奥義)。内がわの型には、自分だけの進み具合をもたせる ---
   x_suite(dt, A, S) {
-    let q = A.q; if (!q) { const i = (A.i ??= 0), s = { ...S, ...S.parts[i], parts: undefined }; q = A.q = { id: A.id, S: s, T: 0, f: 0, n: 0, w: Math.max((s.w ?? 0.3) * (this.wdK || 1), this.side && !i ? 0.36 : 0.12), set: new Set() }; if (i) { this.t = 0; this.f = 0; this.inv = Math.max(this.inv || 0, 0.25); } }
-    this.act = q; q.T += dt; this['x_' + q.S.ty](dt, q, q.S); if (q.rel || q.on || q.up) A.rel = 1; if (this.act === q) { this.act = A; return; } if (this.act || this.dead) return; A.q = null; if (++A.i < S.parts.length) { this.act = A; this.rec = 0; }
+    if (this.cw && S.parts[0].ty === 'blink') { /* 姿を消す技は、見せ場のあいだ、かまえてから */ const h = (A.h ||= { T: 0, w: this.cw, set: A.set, S: { ...S, ty: 'cast', st: S.st || 'cast' } }); h.T += dt; if (!this.wind(dt, h, h.S)) return; this.cw = 0; }
+    let q = A.q; if (!q) { const i = (A.i ??= 0), s = { ...S, ...S.parts[i], parts: undefined }; q = A.q = { id: A.id, S: s, T: 0, f: 0, n: 0, w: Math.max((s.w ?? 0.3) * (this.wdK || 1), this.side && !i ? 0.36 : 0.12), set: new Set() }; if (!i && this.cw) { q.w = Math.max(q.w, this.cw); this.cw = 0; } if (i) { this.t = 0; this.f = 0; this.inv = Math.max(this.inv || 0, 0.25); } }
+    this.act = q; q.T += dt; this['x_' + q.S.ty](dt, q, q.S); if (q.rel || q.on || q.up) A.rel = 1; if (A.rel && !A.pr && S.ult && hasProp(this.kind)) { const C = this.g.colo?.duel?.cine; if (!C || C.t > C.L * 0.86) A.pr = this.staged(); } if (A.pr?.on) A.pr.life = Math.min(5.5, Math.max(A.pr.life, A.pr.t + 0.9)); if (this.act === q) { this.act = A; return; } if (this.act || this.dead) return; A.q = null; if (++A.i < S.parts.length) { this.act = A; this.rec = 0; }
   },
+  /** 大道具を、カメラから見て相手の向こうへ立てる。こちらをねらう相手のときは、その子のうしろ (画面の手前をふさがない) */
+  staged() { const g = this.g, me = this.ally || this.side === 0, o = this.tgt, b = me ? this.tp() : this.pos, c = g.cam.c.position, dx = b.x - c.x, dz = b.z - c.z, L = Math.hypot(dx, dz) || 1, R = me ? (o?.r || 0.8) + 1.9 : this.r + 1.7; let x = b.x + (dx / L) * R, z = b.z + (dz / L) * R; const co = g.colo?.duel; if (co) { const r = Math.hypot(x, z), k = r > 15.5 ? 15.5 / r : 1; x *= k; z *= k; } const pr = prop(this.kind); pr.put(g.fx, v(x, g.world.ground(x, z, this.pos.y + 3), z), Math.atan2(-dx, -dz), co ? clamp((o?.h || 2) * 1.25 + 1.9, 3.8, 5.6) : 3.6, 2.4); return pr; },
   // --- 息: 前方へ扇のようにはきつづける ---
   x_breath(dt, A, S) {
     const fx = this.g.fx, R = S.R * (this.ally ? 0.9 : 1); if (!A.tl) { A.tl = 1; for (const [q, r] of [[0.32, 0.2], [0.66, 0.36], [0.95, 0.46]]) this.tell(this.pos.x + Math.sin(this.yaw) * R * q, this.pos.z + Math.cos(this.yaw) * R * q, R * r * S.arc * 1.5, A.w); }

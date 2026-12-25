@@ -36,7 +36,7 @@ export class UIx {
   /** 結果の画面が出る前に、たまっている知らせを片づける */
   hush(ms) { this.mute = performance.now() + ms; $('.toast')?.remove(); }
   toast_(t) { if (performance.now() < (this.mute || 0)) return; $('.toast')?.remove(); $('.bfT', this.hud)?.remove(); const e = el(`<div class="toast">${t}</div>`); document.body.append(e); e.at = this.scr ? 0 : performance.now(); setTimeout(() => e.remove(), 2600); }
-  toastBuff(t, c) { $('.bfT', this.hud)?.remove(); const e = el(`<div class="bfT" style="--c:${HUE[c] || c || HUE.white}"><b>${t}</b></div>`); this.hud.append(e); setTimeout(() => e.remove(), 1500); }
+  toastBuff(t, c) { if (this.tro) { this.troQ = [t, c]; return; } /* 三重唱の帯が出ているあいだは、待つ */ $('.bfT', this.hud)?.remove(); const e = el(`<div class="bfT" style="--c:${HUE[c] || c || HUE.white}"><b>${t}</b></div>`); this.hud.append(e); setTimeout(() => e.remove(), 1500); }
   shout(t) { $('.shout', this.hud)?.remove(); const e = el(`<div class="shout">${t}</div>`); this.hud.append(e); setTimeout(() => e.remove(), 1300); }
   /** 独奏: 五線が画面を横切り、曲名がのる */
   solo(d, L) { $('.solo')?.remove(); const e = el(`<div class="solo" style="--ec:${ELEMENTS[d.el].c};--L:${L + 0.25}s"><div><small>${ic('ray')}${d.n}の独奏</small><b>${d.bu.n}</b></div></div>`); document.body.append(e); setTimeout(() => e.remove(), (L + 0.3) * 1000); }

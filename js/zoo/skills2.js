@@ -49,7 +49,7 @@ export const ZSK2 = {
   z_g_steam: G('歯車の二段撃ち', '蒸気をためて、太い光を二度うちだす。', { ic: 'gear', ty: 'beam', st: 'swing', k: 1.6, cd: 11, w: 0.7, N: 2, iv: 0.42, L: 14, r: 1.05, rg: 12 }),
   z_g_page: G('めくれるページ', '文字のむれをときはなち、相手を追いかけさせる。', { ic: 'sheet', ty: 'swarm', k: 0.4, cd: 11, w: 0.45, N: 12, iv: 0.08, rg: 13, pt: 'note' }),
   // ---------------- 主の奥義 (いくつもの型がつづく) ----------------
-  z_u_moss: U('苔の王の大宴会', '大きくはずんで大地をゆらし、花の輪で味方をもてなす。', 11, [{ ty: 'drop', k: 3.4, w: 0.45, r: 4.2, air: 0.9 }, { ty: 'crag', st: 'happy', k: 1.5, w: 0.25, N: 2 }, { ty: 'field', st: 'happy', k: 0.72, w: 0.2, r: 5.2, dur: 4, iv: 0.42, regen: 0.34, slow: 1, pt: 'petal' }]),
+  z_u_moss: U('苔の王の大宴会', '大きくはずんで大地をゆらし、花の輪で味方をもてなす。', 11, [{ ty: 'drop', k: 3.4, w: 0.45, r: 4.2, air: 0.9 }, { ty: 'crag', st: 'happy', k: 1.5, w: 0.25, N: 2, mk: 'none' }, { ty: 'field', st: 'happy', k: 0.72, w: 0.2, r: 5.2, dur: 4, iv: 0.42, regen: 0.34, slow: 1, pt: 'petal' }]),
   z_u_beh: U('黒白のロンド', '鍵盤の道をかけぬけ、最後はチェンバロごと鳴りひびく。', 11, [{ ty: 'line', st: 'slam', k: 3.0, w: 0.55, N: 11, rg: 13 }, { ty: 'rush', st: 'chase', k: 1.7, w: 0.3, N: 3, t: 0.28, sp: 25, r: 1.4, th: 1 }, { ty: 'wave', st: 'roar', k: 2.2, w: 0.3, N: 2, iv: 0.36, R: 12 }]),
   z_u_opera: U('千秋楽', '幕のかげへ消えて舞い、花束の雨の中で礼をする。', 12, [{ ty: 'storm', k: 0.85, w: 0.7, N: 7, iv: 0.13, pt: 'petal' }, { ty: 'blades', k: 0.7, w: 0.3, N: 6, iv: 0.1 }, { ty: 'rain', st: 'happy', k: 0.8, w: 0.25, N: 7, iv: 0.12, r: 2, sd: 3.4, pt: 'petal' }]),
   z_u_cathe: U('七つの色の大聖歌', '光の柱を回廊のようにならべ、ばら窓の光でむすぶ。', 12.5, [{ ty: 'pillar', st: 'roar', k: 1.2, w: 0.8, N: 7, iv: 0.18, r: 2.5, delay: 0.45 }, { ty: 'beam', st: 'roar', k: 3.3, w: 0.5, N: 1, L: 17, r: 2.0 }]),
@@ -60,7 +60,7 @@ export const ZSK2 = {
   z_u_noct: U('おわらない夜想曲', '姿を消して背後をとり、夜の灯りにあとを追わせる。', 11.5, [{ ty: 'blink', k: 2.8, w: 0.3 }, { ty: 'swarm', k: 0.44, w: 0.3, N: 16, iv: 0.06 }, { ty: 'wave', k: 2.0, w: 0.3, N: 1, iv: 0.4, R: 13, slow: 2 }]),
   z_u_glac: U('白銀の祈り', '氷のつぶてを降らせ、祈りの声で味方をいやす。', 11, [{ ty: 'rain', st: 'cast', k: 0.95, w: 0.7, N: 9, iv: 0.12, r: 2.1, sd: 3.4, slow: 2 }, { ty: 'field', st: 'cast', k: 0.6, w: 0.3, r: 5, dur: 3.8, iv: 0.42, regen: 0.4, slow: 1.6 }]),
   z_u_fine: U('さいごの小節', 'すべての音を止め、ただ一本の線で曲をむすぶ。', 13, [{ ty: 'field', k: 0.2, w: 0.5, r: 5, dur: 2, iv: 0.4, slow: 2.4 }, { ty: 'blades', k: 0.75, w: 0.3, N: 8, iv: 0.09 }, { ty: 'beam', k: 4.6, w: 0.6, N: 1, L: 18, r: 1.9 }]),
-  z_u_ambr: U('古い大地の記憶', '大岩を降らせ、何重もの琥珀の柱を突きあげる。', 12, [{ ty: 'shots', st: 'rock', k: 1.7, w: 0.6, wv: [0, 0.3].map((t) => ({ t, n: 1, sp: 13, g: 14, lob: 1, size: 0.8, r: 0.7, ty: 'shard', boom: 2.8 })) }, { ty: 'crag', st: 'slam', k: 2.0, w: 0.5, N: 4 }]),
+  z_u_ambr: U('古い大地の記憶', '大岩を降らせ、何重もの琥珀の柱を突きあげる。', 12, [{ ty: 'shots', st: 'rock', k: 1.7, w: 0.6, wv: [0, 0.3].map((t) => ({ t, n: 1, sp: 13, g: 14, lob: 1, size: 0.8, r: 0.7, ty: 'shard', boom: 2.8 })) }, { ty: 'crag', st: 'slam', k: 2.0, w: 0.5, N: 4, mk: 'amber' }]),
   z_u_reve: U('水面の輪舞', '水にうつった自分といっしょに、六度きりむすぶ。', 11.5, [{ ty: 'rush', st: 'slash', k: 1.25, w: 0.45, N: 6, t: 0.2, sp: 27, r: 1.2, th: 1 }, { ty: 'wave', k: 2.4, w: 0.3, N: 2, iv: 0.34, R: 11 }]),
   z_u_saku: U('花あらし居合', 'ひと呼吸おいて花にまぎれ、散りぎわに三日月をのこす。', 12, [{ ty: 'storm', k: 0.95, w: 0.8, N: 9, iv: 0.1, pt: 'petal' }, { ty: 'cres', st: 'slash', k: 1.15, w: 0.25, N: 4, iv: 0.12, sp: 22 }]),
   z_u_alba: U('夜明けの騎行', '槍をかまえて三度かけ、光の剣を天から呼ぶ。', 12, [{ ty: 'rush', st: 'thrust', k: 1.9, w: 0.55, N: 3, t: 0.3, sp: 26, r: 1.4, th: 1 }, { ty: 'blades', st: 'roar', k: 0.82, w: 0.35, N: 8, iv: 0.1 }]),

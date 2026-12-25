@@ -28,7 +28,7 @@ export class Garden {
   show(on) { for (const c of this.list) c.m.visible = on; }
   update(dt) {
     const g = this.g, W = this.W; if (g.world.dun || g.event?.k === 'boss' || W.d > 105) { if (this.list.length || this.q) this.clear(); return; }
-    if (this.bn !== this.box.length) { this.bn = this.box.length; this.renew(); }
+    if (this.bn !== this.box.length && !g.birth.X) { /* 誕生の場面が終わるまで、生まれた子はまだ庭に出さない */ this.bn = this.box.length; this.renew(); }
     if (!this.q) { if (W.d > 72 || g.menu) return; const S = new Set(this.list.map((c) => c.mon)); this.q = this.cast().filter((m) => !S.has(m)).slice(0, Math.max(0, (MAX[g.eng.qk] || 6) - this.list.length)); const k = [...new Set(this.q.map((m) => split(m.k).kind).filter(isZoo))]; this.rdy = !k.length; if (k.length) preload(k).then(() => (this.rdy = true)); }
     if (this.rdy && this.q.length && (this.t -= dt) <= 0) { this.t = 0.35; this.make(this.q.shift()); } // 1 体ずつ出して、引っかかりをふせぐ
     this.call_(); if (this.pt) this.patting(dt); W.gift.visible = this.gifts > 0; for (const c of this.list) { c.update(dt); this.keep(c); }
