@@ -339,6 +339,9 @@ button.pp{position:relative;font-weight:800}button.pp:before{content:"";position
 /* いちばん小さい端末: 5 文字の名前を切らない */
 @media (max-width:345px),(max-height:330px){.nbl b{letter-spacing:-.08em}}
 
+/* 合体: 長い名前は、字を小さくして全部見せる */
+.fzt .pa b,.fzt .ch b{font-size:calc(4.75rem / var(--n,5))}
+
 /* ================ コロシアムの団体戦 ================ */
 /* 1対1 と 団体戦 の切り替え */
 .ctb{position:absolute;left:calc(14.2rem + var(--sl));top:calc(.75rem + var(--st));display:flex;background:var(--ink);border-radius:.3rem;padding:.2rem;z-index:3}.ctb button{min-width:5.2rem;min-height:2.3rem;padding:0 .8rem;font-weight:800;font-size:.9rem;color:var(--pap);border-radius:.22rem}.ctb .sel{background:var(--pap);color:var(--ink)}
