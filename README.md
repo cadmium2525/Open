@@ -118,10 +118,10 @@
 |---|---|
 | `js/render/` | 描画エンジン（大気・雲・影・水面反射・ブルーム・被写界深度など）、画質の自動調整 |
 | `js/world/` | 地形・草・木・水・建物。空の島は `isles.js`・`skyland.js`、五線の帯は `staff.js`、島の仕掛けは `skygim.js` |
-| `js/zoo/` | モンスター156種の体（`data.js`・`body.js`・`rig.js`）、動き（`moves.js`）、技（`skills.js`）、すみか（`wild.js`）、合体の決まり（`fuse.js`・`mark.js`） |
+| `js/zoo/` | モンスター156種の体（`data.js`・`body.js`・`rig.js`）、動き（`moves.js`）、技（`skills.js`）、すみか（`wild.js`）、はじめからいる6種と主の体の着せかえ（`olds.js`）、合体の決まり（`fuse.js`・`mark.js`） |
 | `js/dungeon/` | 逆さ楽堂。階の自動生成（`floor.js`）、見た目（`stage.js`・`tex.js`）、景色と主の一覧（`themes.js`）、進行（`dungeon.js`） |
 | `js/colo/` | コロシアム。建物（`build.js`・`kit.js`・`site.js`）、試合場（`stage.js`）、試合（`duel.js`）、レートと昇格戦の進行（`colo.js`） |
-| `js/char/` | キャラクター、モーション、武器。歩き方・走り方の個性は `gait.js` の `STYLES` で変えられます |
+| `js/char/` | キャラクター、モーション、武器（形は `arms.js`）。歩き方・走り方の個性は `gait.js` の `STYLES` で変えられます |
 | `js/game/` | 進行、戦闘、和音（`chord.js`）、敵、芽吹き（`gacha.js`・`sprout.js`）、装備と道具、庭（`garden.js`）、合体の場面（`birth.js`）、第二章の進行（`upper.js`・`isle.js`）と王との戦い（`king.js`）、セーブと控え（`save.js`・`backup.js`）。数値は `data.js`・`items.js`・`mons.js`（モンスターとランク）にまとまっています |
 | `js/ui/` | 画面の表示。鍵盤と譜面は `hud.js`、音の記号は `glyph.js` |
 | `assets/` | 圧縮済みの素材 |
@@ -132,7 +132,8 @@
 
 - マントの長さや掛け方（`js/game/data.js` の `cape`、`js/char/cape.js` の `fit()`）を変えたら `node tools/build-cape.mjs` で計算し直してください。
 - 画面の文章を変えたら `tools/build-fonts.py` でフォントを作りなおしてください（使う文字だけを収録しているため）。
-- モンスターの体（`tools/zoo/`）を変えたら `node tools/build-zoo.mjs`、図鑑の影絵は `node tools/shoot-sil.cjs` と `python3 tools/build-sil.py` で作りなおしてください。
+- モンスターの体（`tools/zoo/`）を変えたら `node tools/build-zoo.mjs`（種類の名前を並べると、その種類だけ）、図鑑の影絵は `node tools/shoot-sil.cjs` と `python3 tools/build-sil.py` で作りなおしてください。
+- モンスターの体は、細かい型を計算で作り、毛並み・うろこ・しわなどの凹凸を絵に焼きつけてから、軽い形に落としています（`tools/zoo/lib.mjs`・`bake.mjs`）。このとき `meshoptimizer`・`watlas`・`sharp` を使うので、`npm install --prefix tools meshoptimizer watlas sharp` をしておいてください（ゲーム本体には入りません）。
 - プログラムを変えたら `npx eslint@9 -c tools/eslint.config.mjs js` で、読みこみ忘れや名前のまちがいがないか確かめてください。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
 
@@ -152,6 +153,7 @@ BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器な
 | キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化） | CC0 |
 | BGM の生楽器の録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |
+| モンスターの体を作る道具（ゲームには含まれません） | [meshoptimizer](https://github.com/zeux/meshoptimizer)、[xatlas](https://github.com/jpcy/xatlas)（watlas）、[sharp](https://github.com/lovell/sharp) | MIT、MIT、Apache-2.0 |
 | フォント | Dela Gothic One、Zen 角ゴシック New、Noto Music | SIL OFL 1.1（`licenses/`） |
 | 歩き・走りの計算方法 | [gait-motion-lab](https://github.com/na-bey/gait-motion-lab) の式をもとに `js/char/gait.js` として書き直し | MIT（`licenses/gait-motion-lab-MIT.txt`） |
 | 地形・植物・建物・敵・武器・エフェクト・その他のモーション | このゲームのためにプログラムで生成 | — |
