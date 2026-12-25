@@ -19,7 +19,7 @@ const CAST = { slime: ['wind', 0, 0.55, 0], bat: ['cry', 0, 0.48, 0.5], wisp: ['
 const POSE = { cast: ['cast', 0.05, 0.68, 0.72], roar: ['roar', 0, 0.5, 0.52], bash: ['bash', 0, 0.41, 0.44], swing: ['swing', 0, 0.58, 0.62], happy: ['happy', 0, 0.4, 0.42], rock: ['rock', 0, 0.8, 0.85], slam: ['slam', 0, 0.92, 0.95], coins: ['coins', 0, 0.55, 0.6], thrust: ['thrust', 0, 0.68, 0.7], spin: ['spin', 0, 0.84, 0.86], slash: ['slash', 0, 0.45, 0.52], dive: ['dive', 0, 0.54, 0.56], bite: ['bite', 0, 0.48, 0.5], lick: ['lick', 0, 0.58, 0.6], chase: ['chase', 0, 0.1, 0.1] };
 const HS = { slime: ['slime1', 'slime2'], mimic: ['jar'] };
 /** 体の大きさの倍率 [同行, コロシアム]。大きな種類ほど、同行では小さくなる */
-const zsize = (K) => { const h = K.h + K.hv * 0.4; if (K.top) return [0.86 * (1.1 / h) ** 0.5, 1.4 * (1.1 / h) ** 0.4]; return h <= 1.1 ? [0.86, 1.25] : [0.86 * (1.1 / h) ** 0.62, 1.25 * (1.1 / h) ** 0.4]; };
+const zsize = (K) => { const h = K.h + K.hv * 0.4; if (K.top) return [Math.min((1.1 / h) ** 0.5, 2.25 / h), 1.4 * (1.1 / h) ** 0.4]; /* 主は、連れているときも人の背たけより大きめ */ return h <= 1.1 ? [0.86, 1.25] : [0.86 * (1.1 / h) ** 0.62, 1.25 * (1.1 / h) ** 0.4]; };
 /** その技の音 (受けついだ技は、親の音のまま) */
 const elS = (S, c) => (S.ie !== undefined ? S.ie : (S.el && c.el0) || null);
 const BLUE = [0.3, 0.75, 1], RED = [1, 0.22, 0.12];

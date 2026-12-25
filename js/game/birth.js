@@ -5,7 +5,7 @@ import { mat } from '../render/engine.js';
 import { P, COL } from './fx.js';
 import { PAD } from '../world/cradle.js';
 import { Kit, note, BR } from '../world/kit.js';
-import { split, colOf, spName } from './mons.js';
+import { split, colOf, spName, MK } from './mons.js';
 import { preload } from '../zoo/body.js';
 import { isZoo, DEX } from '../zoo/data.js';
 import { LANDS } from '../data/world.js';
@@ -24,7 +24,7 @@ function seedGeo(col) {
 }
 /** 綿毛は光をすかし、種はほのかに光る */
 const seedMat = () => mat({ vs: 'in vec3 position,normal; in vec4 aC; out vec3 vP,vN; out vec4 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; vC=aC; gl_Position=projectionMatrix*viewMatrix*w; }', fs: 'in vec3 vP,vN; in vec4 vC; void main(){ vec3 n=normalize(vN),V=normalize(uCam-vP); vec3 a=vC.rgb; float nl=dot(n,uSunDir)*.5+.5; vec3 c=a*(uSunCol*(.16+.36*nl*nl)+ambient(n)*.9); c+=(a*.30+vec3(1.,.93,.78)*pow(1.-sat(dot(n,V)),2.)*.16)/max(uExposure,.4); oC=vec4(fog(c,vP),length(uCam-vP)); }' });
-const PRE = ['fz_str', 'fz_weave', 'fz_beat', 'fz_birth', 'fz_seed', 'tame3'];
+const PRE = ['fz_str', 'fz_weave', 'fz_beat', 'fz_birth', 'fz_seed', 'tame3', 'tower'];
 export class Birth {
   constructor(g) { this.g = g; this.X = null; }
   get on() { return !!this.X; }
@@ -61,8 +61,8 @@ export class Birth {
     // 4. まゆの中で、鼓動がはじまる
     this.say(''); { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0.75 * D, 2.05, 3.0 * D], l: [0, 1.83, -0.25], f: 36 }, { t: 3, p: [0.2 * D, 1.98, 2.35 * D], l: [0, 1.84, -0.25], f: 34 }]); L.dof = 0.3; L.focus = 3 * D; } await this.wait(0.45); for (let i = 0; i < 3; i++) { if (i === 1) this.say('だれかが、まゆの中で動いた'); this.se('fz_beat', { vol: 0.75 + i * 0.12, rate: 1 + i * 0.05 }); this.beat(i); await this.wait([0.86, 0.74, 0.62][i]); }
     // 5. 生まれる
-    X.beat = 0; this.se('fz_birth'); g.audio.dip?.(); this.tw(0.4, (k) => { C.K.z = 0.8 + k * 0.9; }); await this.wait(0.4); if (!X.skip) { L.flash.set(1, 0.96, 0.82, 0.75); this.burst(K); } this.tw(0.95, (k) => { C.K.y = k; }, easeOut); this.tw(1.6, (k) => { C.K.z = 1.7 - 1.45 * k; }, easeOut); K.fade = 0; K.born = 1; K.vs = 0.1; K.up = 0.1; this.tw(0.7, (k) => { K.vs = 0.1 + 0.5 * (k + Math.sin(k * Math.PI) * 0.22); K.up = 0.1 + Math.sin(k * Math.PI) * 0.34; K.yaw = K.wy = C.a - (1 - k) * 4.4; }, easeOut);
-    { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0, 2.05, 2.5 * D], l: [0, 1.86, -0.25], f: 36 }, { t: 1.2, p: [0, 2.12, 3.0 * D], l: [0, 1.74, -0.2], f: 36 }]); L.dof = 0; } await this.wait(0.75); this.cheer(); if (!X.skip) { K.joy = 1.4; K.voice(0.9, { rate: 1.16 }); } await this.wait(0.95);
+    X.beat = 0; this.se('fz_birth'); g.audio.dip?.(); this.tw(0.4, (k) => { C.K.z = 0.8 + k * 0.9; }); await this.wait(0.4); const top = MK[split(m.k).kind].top; this.say(''); if (!X.skip) { L.flash.set(1, 0.96, 0.82, 0.75); this.burst(K); if (top) { /* 主が生まれるとき: 金の光の柱が立つ */ const q = C.w(0, 0, 0); g.fx.column(0, q, 1.35, 12, 2.4, [1, 0.74, 0.26], 0.3); g.fx.ground(q, 0.6, 7, 1.4, [1, 0.8, 0.4], 1); g.cam.shake(0.35); this.se('tower', { vol: 0.7 }); } } this.tw(0.95, (k) => { C.K.y = k; }, easeOut); this.tw(1.6, (k) => { C.K.z = 1.7 - 1.45 * k; }, easeOut); K.fade = 0; K.born = 1; K.vs = 0.1; K.up = 0.1; this.tw(0.7, (k) => { K.vs = 0.1 + 0.5 * (k + Math.sin(k * Math.PI) * 0.22); K.up = 0.1 + Math.sin(k * Math.PI) * 0.34; K.yaw = K.wy = C.a - (1 - k) * 4.4; }, easeOut);
+    { const D = port() ? 1.42 : 1; this.shot([{ t: 0, p: [0, 2.05, 2.5 * D], l: [0, 1.86, -0.25], f: 36 }, { t: 1.2, p: [0, 2.12, 3.0 * D], l: [0, 1.74, -0.2], f: 36 }]); L.dof = 0; } await this.wait(0.75); this.cheer(); if (top) this.say('新しい主が、目をさました'); if (!X.skip) { K.joy = 1.4; K.voice(0.9, { rate: 1.16 }); } await this.wait(0.95); this.say('');
     // 6. 目の前へ、とびおりる
     if (!X.skip) { const D = port() ? 1.25 : 1; this.shot([{ t: 0, p: [1.5 * D, 1.35, KID + 2.9 * D], l: [0, 1.35, 0.6], f: 40 }, { t: 0.9, p: [0.9 * D, 0.95, KID + 2.5 * D], l: [0, 0.62, KID - 0.3], f: 40 }]); const f = C.bed(); f.y += 0.1; X.leap = { t: 0, d: 0.78, a: f, b: C.w(0, 0, KID) }; g.audio.se('jump', { vol: 0.5, rate: 1.25 }); await this.wait(0.82); this.land(K); await this.wait(0.55); [A, B].forEach((c, i) => g.fx.after(0.05 + i * 0.32, () => c.voice(0.16, { rate: 0.94, pos: undefined }))); await this.wait(0.55); } else { await g.ui.white(true, 160); X.leap = null; K.pin = C.w(0, 0, KID); this.settle(K); this.still(); }
     // 7. 顔を見ながら、名前をつける

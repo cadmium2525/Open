@@ -2,10 +2,11 @@
 import { ic, stars } from './icons.js';
 import { CHARS, ELEMENTS, ITEMS, SHAPE, CHORD, GRADE } from '../game/data.js';
 import { RC } from '../game/items.js';
-import { SK, spName, split, xpNeed, MLV, mgName, mgIcon } from '../game/mons.js';
+import { SK, spName, split, xpNeed, MLV, mgName, mgIcon, homeOf } from '../game/mons.js';
 import { mpic, face } from './mon.js';
 import { el, $, $$, UI, ecOf, elIc, wait } from './colo.js';
 import { CUPS } from '../colo/cups.js';
+import { sil } from './dex.js';
 import { ROUND } from '../colo/cup.js';
 import { songOfMons } from '../colo/team.js';
 import { clamp, VH } from '../core/util.js';
@@ -71,6 +72,6 @@ export const CUPUI = {
     (async () => { await wait(400); if (!e.isConnected) return; const nw = $('.nws', e); $$('.r2', e).forEach((d, i) => { const x = o.l[i], u = $('u', d), lv = $('.lv', d); u.style.transition = 'transform .7s cubic-bezier(.2,.7,.3,1)'; const last = () => (u.style.transform = `scaleX(${x.m.lv >= MLV ? 1 : x.m.xp / need(x.m.lv)})`); if (!x.up) return last(); u.style.transform = 'scaleX(1)'; setTimeout(() => { lv.textContent = 'Lv.' + x.m.lv; lv.classList.add('pop'); this.g.audio.se('ui_level', { vol: 0.6 }); u.style.transition = 'none'; u.style.transform = 'scaleX(0)'; void u.offsetWidth; u.style.transition = 'transform .5s cubic-bezier(.2,.7,.3,1)'; last(); }, 720 + i * 160); for (const s of x.sk) nw.append(el(`<div>${ic(SK[s].ic || 'star')}${x.m.nm}が「${SK[s].n}」を覚えた</div>`)); }); })(); }); },
   teamTip(o) { const L = o.log, T = o.l, lv = T.reduce((s, x) => s + x.m.lv, 0) / T.length; if (o.r.foe.lv > lv + 3) return `相手は平均Lv.${o.r.foe.lv}。練習試合や冒険でレベルを上げてから、挑みなおすのも手です。`; if (!L.song) return '音符が3つたまったら、三重唱を歌いましょう。1回で流れが変わります。'; if (new Set(T.map((x) => split(x.m.k).el)).size < 2) return '3体の音がそろいすぎています。ちがう音の子を入れると、三重唱が強くなります。'; return '体力の減った子を早めに下げて、ほかの子と入れ替わると、長く戦えます。'; },
   /** 優勝 */
-  cupWon(o) { return new Promise((res) => { const c = o.won, e = el(`<div class="rku cpw" style="--rk:rgb(${c.col.map((x) => Math.round(255 * Math.min(1, x) ** 0.55)).join()})"><div class="rkh"><i class="cupb">${ic('cup')}</i><div><small>優勝</small><h2>${c.n}</h2></div></div><p>${o.l.map((x) => x.m.nm).join('・')}の名が、杯にきざまれた！</p><div class="its">${Object.keys(o.rw).map((k) => `<div>${ic(ITEMS[k].ic, 'i-' + k)}<b>×${o.rw[k]}</b></div>`).join('')}${o.rg.map((g) => `<div class="gr" style="--rc:${RC[g.r]}">${ic(mgIcon(g))}<b>${stars(g.r)}</b><em>${mgName(g)}</em></div>`).join('')}</div><button class="btn">受け取る</button></div>`); this.tap($('.btn', e), () => { this.g.audio.se('ui_get'); e.remove(); res(); }, null); this.ov.append(e); }); },
+  cupWon(o) { return new Promise((res) => { const c = o.won, e = el(`<div class="rku cpw" style="--rk:rgb(${c.col.map((x) => Math.round(255 * Math.min(1, x) ** 0.55)).join()})"><div class="rkh"><i class="cupb">${ic('cup')}</i><div><small>優勝</small><h2>${c.n}</h2></div></div><p>${o.l.map((x) => x.m.nm).join('・')}の名が、杯にきざまれた！</p><div class="its">${Object.keys(o.rw).map((k) => `<div>${ic(ITEMS[k].ic, 'i-' + k)}<b>×${o.rw[k]}</b></div>`).join('')}${o.rg.map((g) => `<div class="gr" style="--rc:${RC[g.r]}">${ic(mgIcon(g))}<b>${stars(g.r)}</b><em>${mgName(g)}</em></div>`).join('')}</div>${o.rc.length ? `<div class="rcp"><span>${o.rc.map((k) => `<i class="f">${this.g.save.d.mon.dex[k] ? mpic(homeOf(k)) : sil(k)}</i>`).join('')}</span><b>${ic('crown')}主の作り方を、3つ知った<small>「系譜」で見られます</small></b></div>` : ''}<button class="btn">受け取る</button></div>`); this.tap($('.btn', e), () => { this.g.audio.se('ui_get'); e.remove(); res(); }, null); this.ov.append(e); }); },
 };
 void spName;
