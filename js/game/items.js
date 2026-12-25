@@ -65,7 +65,7 @@ Object.assign(ITEMS, {
   lure: { n: 'なつき笛', d: '3分間、たおしたモンスターが2倍なつきやすくなる。', ic: 'flute', use: 1, price: 800 },
 });
 export const USE = Object.keys(ITEMS).filter((k) => ITEMS[k].use); /** 道具ごとの持てる数。多すぎると「使いどころ」がなくなるので少なめにする */
-const CAP = { heal1: 9, heal2: 4, bell: 2, fruit1: 999, fruit2: 999, fruit3: 999 }; export const capOf = (k) => CAP[k] || 5;
+const CAP = { heal1: 9, heal2: 4, bell: 2, fruit1: 999, fruit2: 999, fruit3: 999, lure: 30 }; export const capOf = (k) => CAP[k] || 5;
 /** 道具の抽選 */
 export const rollItem = (f, rnd = Math.random) => { const t = rnd(); return t < 0.4 ? 'heal1' : t < 0.5 + Math.min(0.1, f * 0.001) ? 'heal2' : t < 0.66 ? 'bomb' : t < 0.75 ? 'chart' : t < 0.83 ? 'tatk' : t < 0.91 ? 'tdef' : t < 0.97 ? 'drop' : 'bell'; };
 // ---- 加護 (1 回の挑戦のあいだ続く) ----
@@ -84,3 +84,6 @@ export function pickBless(bl, n = 3, rnd = Math.random) { const p = Object.keys(
 export const foeAt = (f) => { const x = f - 1; return { hp: (1 + 0.19 * x + 0.00045 * x * x) * (0.9 + 0.0045 * x) * (1 + 0.005 * x), atk: (1 + 0.16 * x + 0.0046 * x * x) * (0.8 + 0.005 * x) * (1.3 + 0.006 * x) * (1 + 0.0055 * x) }; };
 /** たおしたときの音の欠片とリラの倍率 */
 export const gainAt = (f) => 1 + (f - 1) * 0.16;
+/** 読みこんだ装備が使える形か (値の足りない物は、ほかの物まで使えなくするので外す)。s0: 場所の番号のはじめ (人 0 / モンスター 10) */
+const pr = (l, n) => Array.isArray(l) && l.length >= n && l.every((q) => Array.isArray(q) && ST[q[0]] && Number.isFinite(q[1]));
+export function okEq(e, s0 = 0) { if (!e || !Number.isInteger(e.u) || !(e.u > 0) || !(Number.isInteger(e.s) && e.s >= s0 && e.s < s0 + (s0 ? 3 : 4)) || !(Number.isInteger(e.r) && e.r > 0 && e.r < 6) || !(e.l > 0) || !pr(e.m, 1) || !pr(e.b, 0) || (e.s === 0 && !WT.includes(e.w))) return false; if (e.p && !(PERKS[e.p] && e.r > 3)) delete e.p; e.e = Math.min(MAXE, Math.max(0, Math.floor(+e.e) || 0)); return true; }

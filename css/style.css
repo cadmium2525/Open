@@ -336,6 +336,8 @@ button.pp{position:relative;font-weight:800}button.pp:before{content:"";position
 .ky.gry .im{opacity:.42}.gh .slt{fill:none;stroke:var(--pap);stroke-width:1.500;stroke-dasharray:3.200 2.600;opacity:.6}.gh .slt.nx{opacity:1;stroke-width:2.200}
 .bfT.say b{background:rgba(29,21,54,.86);color:var(--c);-webkit-text-stroke:0;text-shadow:none;padding:.3rem 1rem;clip-path:polygon(.5rem 0,100% 0,calc(100% - .5rem) 100%,0 100%)}
 @media (orientation:landscape){.isl em,.grd em{left:calc(100% + .25rem);top:50%;translate:0 -50%}.isl:nth-child(even) em{left:auto;right:calc(100% + .25rem)}.isl.sel em{z-index:3}.solo div{bottom:46%}.boss{left:calc(50% + 1.5rem);width:min(33rem,52vw)}}
+/* いちばん小さい端末: 5 文字の名前を切らない */
+@media (max-width:345px),(max-height:330px){.nbl b{letter-spacing:-.08em}}
 
 /* ================ コロシアムの団体戦 ================ */
 /* 1対1 と 団体戦 の切り替え */

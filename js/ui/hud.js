@@ -78,7 +78,7 @@ export const HUDX = {
   /** 結果が出ている途中でも、次の譜面へ移る */
   unhit() { const e = this.e; e.nts.innerHTML = ''; this.nt = []; if (!this.hitE) return; this.hitE = 0; clearTimeout(this._cr); clearTimeout(e.stf._hit); this.c.stfo = null; e.stf.classList.remove('hit'); e.res.innerHTML = ''; e.rst.forEach((r) => r.classList.remove('off')); this.c.gh = null; },
   /** 呼び声とちがう音は、置いたとたんに落ちる (そこまでの音は残る) */
-  noteBad(el, i, need) { const g = this.noteG({ el }, i, 'cut bad'); this.e.nts.append(g); setTimeout(() => g.remove(), 620); this.pulse(this.e.stf, 'shk', 380); this.toastBuff(need ? `ちがう音 ― つぎは「${TONE[need].s}」` : 'おなじ音 ― まだ鳴らしていない音で返そう', '#cdb6ff'); },
+  noteBad(el, i, need) { const g = this.noteG({ el }, i, 'cut bad'); this.e.nts.append(g); setTimeout(() => g.remove(), 620); this.pulse(this.e.stf, 'shk', 380); this.toastBuff(need ? `ちがう音 — つぎは「${TONE[need].s}」` : 'おなじ音 — まだ鳴らしていない音で返そう', '#cdb6ff'); },
   /** 音を消される */
   noteOut(i) { const g = this.nt[i]; if (!g) return; this.nt.length = i; g.classList.add('cut'); setTimeout(() => g.remove(), 420); this.e.rst[i].classList.remove('off'); this.pulse(this.e.stf, 'shk', 380); this.toastBuff('音をかき消された', '#ff4f3a'); this.c.gh = null; },
   noteLost() { this.e.nts.classList.add('lost'); this.c.gh = null; const l = this.nt; this.nt = []; setTimeout(() => { l.forEach((g) => g.remove()); this.e.nts.classList.remove('lost'); this.e.rst.forEach((r) => r.classList.remove('off')); }, 380); },
@@ -88,7 +88,7 @@ export const HUDX = {
   /** 主の呼び声が始まった・終わった (1 返せた / 0 とりやめ / -1 間に合わなかった) */
   /** 王の命令: 譜面が、その音の色にそまる */
   lawIn(L) { const f = this.e.stf; f.classList.toggle('law', !!L); if (L) f.style.setProperty('--lw', ELEMENTS[L.el].c); this.swapped(); this.c.gh = null; },
-  callIn(R) { this.unhit(); this.toastBuff(R?.alt ? '王のひとつ声 ― ちがう3つの音で返そう' : '主の呼び声 ― 同じ並びで返そう', '#cdb6ff'); this.pulse(this.e.stf, 'shk', 380); },
+  callIn(R) { this.unhit(); this.toastBuff(R?.alt ? '王のひとつ声 — ちがう3つの音で返そう' : '主の呼び声 — 同じ並びで返そう', '#cdb6ff'); this.pulse(this.e.stf, 'shk', 380); },
   callOut(ok) { if (ok > 0) this.toastBuff('呼び声に答えた！', '#ffc531'); else if (ok < 0) this.toastBuff('黙の波がくる！　はなれよう', '#ff4f3a'); },
   /** 相棒が、3 つ目の音を歌った */
   voxIn(c, el) { this.toastBuff(`${c.mon.nm}が「${TONE[el].s}」で結んだ`, ELEMENTS[el].c); },
