@@ -126,6 +126,7 @@
 | `js/ui/` | 画面の表示。鍵盤と譜面は `hud.js`、音の記号は `glyph.js` |
 | `assets/` | 圧縮済みの素材 |
 | `tools/` | 素材を作りなおすためのスクリプト |
+| `tools/trailer/` | トレーラー。曲（`song.mjs`・`build-song.mjs`、mp4mp3 の「かなでる」）、撮影（`cap.mjs`・`shots.mjs`、ゲームを1コマずつ進めて撮る）、文字の札（`cards.mjs`）、絵コンテ（`build-cut.mjs` → `trailer.json`、mp4mp3 の「つなぐ」で書き出す） |
 
 変更するときの注意:
 

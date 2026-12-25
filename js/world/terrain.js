@@ -29,7 +29,7 @@ export class Terrain {
         float nl=sat(dot(n,uSunDir)); float sh=nl>0.||true?sunShadow(vP,N):0.; vec3 li=uSunCol*nl*sh; if(vP.y<wl){ vec2 c=xz*.16; float ca=min(texture(uNoise,c+uTime*.013).b,texture(uNoise,c*1.3-uTime*.011+.5).b); li*=1.+smoothstep(.42,.75,ca)*2.6*exp((vP.y-wl)*.25); }
         vec3 am=ambient(n)*ao; float back=pow(sat(dot(-V,uSunDir)),3.)*.35*(1.-wR)*(1.-wSn)*(1.-wP); vec3 c=col*(li+am)+gc*uSunCol*back*sh*A.r;
         vec3 Hh=normalize(V+uSunDir); float sp=pow(sat(dot(n,Hh)),mix(90.,12.,rough))*(1.-rough)*.9; c+=uSunCol*sp*sh*nl; if(wSn>.3){ float gl=step(.9965,hash12(floor(xz*42.)))*pow(sat(dot(n,Hh)),8.); c+=uSunCol*gl*1.4*sh*(1.-far); }
-        c+=vec3(.55,.18,1.)*cor*smoothstep(.62,.7,texture(uNoise,xz*.045+.6).b)*.10*(1.-wR*.5)*(1.+uNight*2.); if(cor>.01&&wR>.05){ vec2 cq=abs(N.x)>abs(N.z)?vP.zy:vP.xy; float vn=abs(texture(uNoise,cq*vec2(.021,.0085)).b-.5+(texture(uNoise,cq*.11).r-.5)*.08); c+=vec3(.62,.16,1.)*cor*wR*(smoothstep(.022,.0,vn)*.9+smoothstep(.09,.0,vn)*.10)*(.75+.25*sin(uTime*1.1+vP.y*.12)); }
+        c+=vec3(.55,.18,1.)*cor*mix(smoothstep(.62,.7,texture(uNoise,xz*.045+.6).b),.16,smoothstep(130.,480.,d))*.10*(1.-wR*.5)*(1.+uNight*2.); if(cor>.01&&wR>.05){ vec2 cq=abs(N.x)>abs(N.z)?vP.zy:vP.xy; float vn=abs(texture(uNoise,cq*vec2(.021,.0085)).b-.5+(texture(uNoise,cq*.11).r-.5)*.08); c+=vec3(.62,.16,1.)*cor*wR*(smoothstep(.022,.0,vn)*.9+smoothstep(.09,.0,vn)*.10)*(.75+.25*sin(uTime*1.1+vP.y*.12)); }
         oC=vec4(fog(c,vP),d); }` });
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; eng.scene.add(this.mesh); this._f = new T.Frustum(); this._m = new T.Matrix4(); this._b = new T.Box3(); eng.pre.push((r, cam) => this.select(cam));
   }

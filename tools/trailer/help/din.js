@@ -1,0 +1,5 @@
+(async()=>{ const g=game; window.__e=[]; addEventListener('error',e=>__e.push(e.message)); addEventListener('unhandledrejection',e=>__e.push('REJ '+(e.reason?.stack||e.reason).slice(0,500)));
+ // 階へ直接入る (加護の画面は自動で選ぶ)
+ window.goF=async(f,o={})=>{ const D=g.dun; if(!g._bl){ g._bl=g.ui.bless.bind(g.ui); } if(!o.ui) g.ui.bless=async(t,d,l)=>l[0]; else g.ui.bless=g._bl; if(g.menu) await g.closeMenu(); g.busy=false; const t0=performance.now(); if(D.on){ D.d.cur={...D.newRun(f),bl:D.run?.bl||{},s:o.seed??((Math.random()*1e9)|0)}; await D.load(); D.moving=false; D.ready(); } else { const nr=D.newRun.bind(D); D.newRun=(x)=>({...nr(x),s:o.seed??((Math.random()*1e9)|0)}); D.begin(f); } await new Promise(r=>setTimeout(r,200)); const r=await runUntil(()=>g.control&&D.on&&!D.loading&&D.st,20); return r+' '+(performance.now()-t0|0)+'ms'; };
+ window.lk=(x,z,yaw,pitch=.12,dist=4.6)=>{ g.player.place(x,z,yaw); g.cam.yaw=yaw+Math.PI; g.cam.pitch=pitch; g.cam.dist=dist; g.cam.snap(); fast(.4); draw(2); return 'ok'; };
+ const r=await goF(1,{seed:99}); draw(3); return JSON.stringify({r,e:__e,f:g.dun.f,foes:g.foes.list.length,hud:g.ui.e.qt.textContent}); })()

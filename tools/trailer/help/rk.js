@@ -1,0 +1,3 @@
+// 式典だけを出す (種類, レベル, ランク番号)
+window.rku=async(k,lv,rk)=>{const C=game.colo,M=await import('/game/js/game/mons.js');await fgt([k,lv,'レオン'],['slime_fire',5],{rank:M.RANKS[rk].id});C.me={m:{...DD.me.mon,rk,nm:'レオン'},id:game.save.d.party[0]};C.ph='after';C.ec=0;C.res={win:true,rank:M.RANKS[rk]};DD.on=false;DD.op.m.visible=false;const a=DD.me;a.pos.set(0,0,0);C.ay=.3;a.yaw=.55;a.cel=.4;const sx=Math.cos(.3),sz=-Math.sin(.3),q=a.r+.95;C.hero(-sx*q-Math.sin(.3)*.35,-sz*q-Math.cos(.3)*.35,.48,'cheer',{joy:.7});game.ui.show(false);const f=M.RANKUP[rk],o={};for(const x in f)if(x!=='gear')o[x]=f[x];const S=game.save;C.promote({m:C.me.m,rank:M.RANKS[rk],rw:o,rg:f.gear.map(([r,h])=>S.newMg(20,r,h?{s:12,hd:h}:{}))});await sec(2.4);return __e.join();};
+'ok'

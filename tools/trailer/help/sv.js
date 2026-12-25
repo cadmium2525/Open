@@ -1,0 +1,6 @@
+// 外の闘技場を見る: 視点を世界座標で置く
+window.look3=(p,l,f=45,h)=>{const g=game;document.querySelector('#hud').style.display='none';if(h!==undefined){g.noTime=true;g.sky.setTime(h);g.sky.need=true;}g.player.pos.set(p[0],Math.max(p[1]-2,g.world.hf.h(p[0],p[2])),p[2]);g.player.party.forEach(x=>x.a.visible=false);eye(p,l,f);for(let i=0;i<24;i++)g.eng.pre.forEach(q=>q.sky&&q(g.eng.r,g.cam.c,1/60));for(let i=0;i<5;i++)g.frame(1/60,true);return (window.__e||[]).join()+' tri '+g.eng.r.info.render.triangles;};
+'ok'
+// 実際に歩かせる: (x,z) から (tx,tz) へ向けて t 秒。着いた所と、できる行動を返す
+window.walk3=async(x,z,tx,tz,t,o={})=>{const g=game,p=g.player;eyeOff.call&&g.cam._rig!==undefined&&(g.cam.rig=null);g.cam.rig=null;document.querySelector('#hud').style.display='';p.party.forEach((c,i)=>c.a.visible=i===0);p.pos.set(x,(o.y??0)+g.world.ground(x,z,1e3),z);p.vel.set(0,0,0);g.cam.yaw=Math.atan2(x-tx,z-tz);g.cam.snap?.();g.input.move.x=0;g.input.move.y=-1;g.input.st.id=999;const e=g.eng,R=e.render;e.render=()=>{};let mn=1e9;const n=Math.round(t*30);for(let i=0;i<n;i++){g.cam.yaw=Math.atan2(x-tx,z-tz);g.frame(1/30,true);}e.render=R;g.input.move.y=0;g.input.st.id=null;for(let i=0;i<8;i++)g.frame(1/30,false);const L=g.world.site.lc(p.pos.x,p.pos.z);return `pos ${p.pos.toArray().map(v=>v.toFixed(1))} 局所 ${L.map(v=>v.toFixed(1))} 行動 ${g.findActs().map(a=>a.t)} `+(window.__e||[]).join();};
+'ok'
