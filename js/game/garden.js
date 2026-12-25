@@ -31,8 +31,10 @@ export class Garden {
     if (this.bn !== this.box.length && !g.birth.X) { /* 誕生の場面が終わるまで、生まれた子はまだ庭に出さない */ this.bn = this.box.length; this.renew(); }
     if (!this.q) { if (W.d > 72 || g.menu) return; const S = new Set(this.list.map((c) => c.mon)); this.q = this.cast().filter((m) => !S.has(m)).slice(0, Math.max(0, (MAX[g.eng.qk] || 6) - this.list.length)); const k = [...new Set(this.q.map((m) => split(m.k).kind).filter(isZoo))]; this.rdy = !k.length; if (k.length) preload(k).then(() => (this.rdy = true)); }
     if (this.rdy && this.q.length && (this.t -= dt) <= 0) { this.t = 0.35; this.make(this.q.shift()); } // 1 体ずつ出して、引っかかりをふせぐ
-    this.call_(); if (this.pt) this.patting(dt); W.gift.visible = this.gifts > 0; for (const c of this.list) { c.update(dt); this.keep(c); }
+    this.call_(); if (this.pt) this.patting(dt); W.gift.visible = this.gifts > 0; for (const c of this.list) { c.hid = !!g.birth.X && this.block(c); c.update(dt); this.keep(c); }
   }
+  /** 誕生の場面で、カメラと主役のあいだに立っている子か (その間だけ姿を消す) */
+  block(c) { const g = this.g, a = g.cam.c.position, b = g.birth.X.K?.pos; const dx = c.pos.x - a.x, dz = c.pos.z - a.z; if (Math.hypot(dx, dz) < 3 + c.r) return true; if (!b) return false; const ux = b.x - a.x, uz = b.z - a.z, L = Math.hypot(ux, uz) || 1, t = (dx * ux + dz * uz) / L; return t > 0 && t < L - 0.4 && Math.abs(dx * uz - dz * ux) / L < c.r + 0.7; }
   /** 柵の内がわにとどめ、池と小屋と、ほかの子をよける */
   keep(c) { const [x, z] = this.W.lc(c.pos.x, c.pos.z); let nx = x, nz = z; const R = N.r - 0.5 - c.r, q = Math.hypot(x, z); if (q > R) { nx *= R / q; nz *= R / q; } const off = (ox, oz, r) => { const dx = nx - ox, dz = nz - oz, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { nx = ox + (dx / d) * r; nz = oz + (dz / d) * r; } }; if (!c.K.fly) off(POND.x, POND.z, POND.r + 0.3 + c.r * 0.7); off(HUT.x, HUT.z, HUT.r + 0.5 + c.r); off(CR.x, CR.z, 2.35 + c.r * 0.8); if (nx !== x || nz !== z) { const [a, b] = this.W.wd(nx, nz); c.pos.x = a; c.pos.z = b; } for (const o of this.list) { if (o === c) continue; const dx = c.pos.x - o.pos.x, dz = c.pos.z - o.pos.z, d = Math.hypot(dx, dz), r = c.r + o.r + 0.15; if (d < r && d > 0.01) { c.pos.x += (dx / d) * (r - d) * 0.12; c.pos.z += (dz / d) * (r - d) * 0.12; } } }
   live(c, dt) {
