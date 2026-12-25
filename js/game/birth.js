@@ -48,7 +48,7 @@ export class Birth {
   /** r: Save.fuse の戻り値 */
   async play(r) {
     const g = this.g, p = g.player, W = g.world.niwa, C = this.C, L = g.eng.look, [a, b] = r.pa, m = r.m; if (this.X) return; this.due = m; g.busy = true; g.setControl(false); g.ui.acts([]); g.ui.show(false); document.querySelector('.toast')?.remove(); p.speed = 0; p.combatT = 0; p.inv = 600; const rd = preload([...new Set([a, b, m].map((q) => split(q.k).kind).filter(isZoo))]); this.C.shade(DEX.indexOf(split(m.k).kind)).catch(() => {}); g.audio.preload(PRE); g.audio.play('cradle', 0.9); await g.ui.white(true, 380);
-    const back = W.d > 24 ? { x: p.pos.x, z: p.pos.z, yaw: p.yaw, cy: g.cam.yaw } : null, X = (this.X = { r, t: 0, tw: [], cs: [], sd: [], gl: 0 }); if (back) { g.pals.unoffer?.(); g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); } g.pals.solo = true; this.hero(0); await rd.catch(() => {}); C.reset(); C.busy = true; const ca = hueOf(a), cb = hueOf(b, ca); C.col(ca, cb);
+    const back = W.d > 24 ? { x: p.pos.x, z: p.pos.z, yaw: p.yaw, cy: g.cam.yaw, y: g.world.lay ? p.pos.y + 0.5 : undefined } : null, X = (this.X = { r, t: 0, tw: [], cs: [], sd: [], gl: 0 }); if (back) { g.pals.unoffer?.(); g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); } g.pals.solo = true; g.up.away(); this.hero(0); await rd.catch(() => {}); C.reset(); C.busy = true; const ca = hueOf(a), cb = hueOf(b, ca); C.col(ca, cb);
     const A = this.actor(a, -1), B = this.actor(b, 1), K = this.actor(m, 0); A.hu = ca; B.hu = cb; K.hu = hueOf(m); X.A = A; X.B = B; X.K = K; this.crowd(true); X.ui = g.ui.birthUi(() => this.skip()); g.cutGrass(6); g.sky.need = true; await g.gsleep(0.25);
     const port = () => g.eng.camera.aspect < 1, n = (q) => `<b style="--c:${hex(lite(q.hu, 0.9).map((x) => x * 0.75 + 0.2))}">${q.mon.nm}</b>`;
     // 1. ゆりかごの前に、2 体が立つ
@@ -71,7 +71,7 @@ export class Birth {
     await this.farewell(r, port());
     // 9. もとの暮らしへ
     const id = p.cur.id, mine = r.id === id, far = !!back; if (far) { await g.ui.white(true, 380); }
-    X.cs.splice(X.cs.indexOf(K), 1); if (mine && !far) { delete K.phys; K.pin = null; K.vs = 1; g.pals.solo = false; if (g.pals.cur) g.pals.leave(true); if (!g.pals.list.includes(K)) g.pals.list.push(K); g.pals.adopt(K); } else K.dispose(); this.end(); if (far) { g.foes.clear(); g.foes.camps.clear(); p.place(back.x, back.z, back.yaw); g.cam.yaw = back.cy; g.cam.snap(); g.sky.need = true; await g.gsleep(0.15); await g.ui.white(false, 420); }
+    X.cs.splice(X.cs.indexOf(K), 1); if (mine && !far) { delete K.phys; K.pin = null; K.vs = 1; g.pals.solo = false; if (g.pals.cur) g.pals.leave(true); if (!g.pals.list.includes(K)) g.pals.list.push(K); g.pals.adopt(K); } else K.dispose(); this.end(); if (far) { g.foes.clear(); g.foes.camps.clear(); p.place(back.x, back.z, back.yaw, back.y); if (back.y !== undefined) g.up.back(); g.cam.yaw = back.cy; g.cam.snap(); g.sky.need = true; await g.gsleep(0.15); await g.ui.white(false, 420); }
     g.busy = false; p.inv = 1.5; g.ui.c = {}; g.ui.show(true); g.setControl(true); g.save.write(); g.ui.banner(m.nm, `${spName(m.k)}が、${mine ? 'いっしょに歩きだした' : r.id === 'box' ? '庭の仲間になった' : g.ui.cname(r.id) + 'のもとへ'}`); g.audio.se('fanfare', { vol: 0.6 }); g.garden.renew(); if (r.dx) g.fx.after(2.6, () => g.ui.toast(`図鑑に「${spName(m.k)}」がのった`)); else if (r.nw) g.fx.after(2.6, () => g.ui.toast('系譜に、新しい組み合わせが書きこまれた'));
   }
   /** 見送り: 土地を選ぶ → 綿毛が風にのって、空へ */
