@@ -32,8 +32,8 @@ MAKE.body = (f, seen) => {
 const kw = (k, o) => (o?.dot ? 0.16 + k * 0.3 : 0.3 + 0.42 * k);
 export class Wild extends Foe {
   constructor(M, type, x, z, lv, o = {}) {
-    super(M, type, x, z, lv, o); const K = this.K; this.side = 1; this.cl = this.col; this.wdK = clamp(1.42 - lv * 0.008, 1, 1.42); this.cds = {}; this.S = { skd: 0, eld: 0, cr: 0, cd: 0.5, cdr: 0, heal: 0 }; this.rings = []; this.inv = this.rec = this.gdT = this.bfT = this.bfA = this.bfD = this.stunT = this.dgT = this.mx = this.mz = this.gauge = 0; this.basic = K.wd[0];
-    /* 強い場所の子ほど、多くの技を使う */ const x2 = K.l.filter((s) => !/heal|warp/.test(SK[s].ty)); this.wd = [...new Set([...K.wd, ...(o.elite || lv > 20 ? x2.slice(0, 2) : []), ...(lv > 45 ? x2.slice(2, 4) : [])])]; for (const s of this.wd.slice(1)) this.cds[s] = rand(0.5, 4); this.cd = rand(0.8, 2);
+    super(M, type, x, z, lv, o); const K = this.K; this.side = 1; this.cl = this.col; this.wdK = clamp(1.42 - lv * 0.008, 1, 1.42); this.cds = {}; this.S = { skd: 0, eld: 0, cr: 0, cd: 0.5, cdr: 0, heal: 0 }; this.rings = []; this.inv = this.rec = this.gdT = this.bfT = this.bfA = this.bfD = this.stunT = this.dgT = this.mx = this.mz = this.gauge = 0; this.basic = K.wd?.[0] || K.a;
+    /* 強い場所の子ほど、多くの技を使う */ const x2 = K.l.filter((s) => !/heal|warp/.test(SK[s].ty)); this.wd = [...new Set([...(K.wd || [K.a]), ...(o.elite || lv > 20 ? x2.slice(0, 2) : []), ...(lv > 45 ? x2.slice(2, 4) : [])])]; for (const s of this.wd.slice(1)) this.cds[s] = rand(0.5, 4); this.cd = rand(0.8, 2);
   }
   get T0() { return this.P; }
   get mid() { return (this.K.hv + (this.K.lo + this.K.h) * 0.5) * this.sz; }
