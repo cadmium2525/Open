@@ -1,7 +1,7 @@
 // 誕生の場面: 声のゆりかごで、2 体の声が五線のリボンになってまゆを編み、花のように開いて、新しい子が生まれる。
 // 親は「還り種」になって、選んだ土地へ飛んでいく。庭の子たちは、まわりで見守っている
 import * as T from '../../lib/three.min.js';
-import { mat } from '../render/engine.js';
+import { G, mat } from '../render/engine.js';
 import { P, COL } from './fx.js';
 import { PAD } from '../world/cradle.js';
 import { Kit, note, BR } from '../world/kit.js';
@@ -26,7 +26,7 @@ function seedGeo(col) {
 const seedMat = () => mat({ vs: 'in vec3 position,normal; in vec4 aC; out vec3 vP,vN; out vec4 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; vC=aC; gl_Position=projectionMatrix*viewMatrix*w; }', fs: 'in vec3 vP,vN; in vec4 vC; void main(){ vec3 n=normalize(vN),V=normalize(uCam-vP); vec3 a=vC.rgb; float nl=dot(n,uSunDir)*.5+.5; vec3 c=a*(uSunCol*(.16+.36*nl*nl)+ambient(n)*.9); c+=(a*.30+vec3(1.,.93,.78)*pow(1.-sat(dot(n,V)),2.)*.16)/max(uExposure,.4); oC=vec4(fog(c,vP),length(uCam-vP)); }' });
 const PRE = ['fz_str', 'fz_weave', 'fz_beat', 'fz_birth', 'fz_seed', 'tame3', 'tower'];
 export class Birth {
-  constructor(g) { this.g = g; this.X = null; }
+  constructor(g) { this.g = g; this.X = null; this.due = null; /* これから生まれる子。誕生の場面が終わるまで、庭には出さない */ }
   get on() { return !!this.X; }
   get C() { return this.g.world.niwa.cr; }
   // ---------------- 道具 ----------------
@@ -47,7 +47,7 @@ export class Birth {
   // ---------------- 通しの流れ ----------------
   /** r: Save.fuse の戻り値 */
   async play(r) {
-    const g = this.g, p = g.player, W = g.world.niwa, C = this.C, L = g.eng.look, [a, b] = r.pa, m = r.m; if (this.X) return; g.busy = true; g.setControl(false); g.ui.acts([]); g.ui.show(false); document.querySelector('.toast')?.remove(); p.speed = 0; p.combatT = 0; p.inv = 600; const rd = preload([...new Set([a, b, m].map((q) => split(q.k).kind).filter(isZoo))]); this.C.shade(DEX.indexOf(split(m.k).kind)).catch(() => {}); g.audio.preload(PRE); g.audio.play('cradle', 0.9); await g.ui.white(true, 380);
+    const g = this.g, p = g.player, W = g.world.niwa, C = this.C, L = g.eng.look, [a, b] = r.pa, m = r.m; if (this.X) return; this.due = m; g.busy = true; g.setControl(false); g.ui.acts([]); g.ui.show(false); document.querySelector('.toast')?.remove(); p.speed = 0; p.combatT = 0; p.inv = 600; const rd = preload([...new Set([a, b, m].map((q) => split(q.k).kind).filter(isZoo))]); this.C.shade(DEX.indexOf(split(m.k).kind)).catch(() => {}); g.audio.preload(PRE); g.audio.play('cradle', 0.9); await g.ui.white(true, 380);
     const back = W.d > 24 ? { x: p.pos.x, z: p.pos.z, yaw: p.yaw, cy: g.cam.yaw } : null, X = (this.X = { r, t: 0, tw: [], cs: [], sd: [], gl: 0 }); if (back) { g.pals.unoffer?.(); g.foes.clear(); g.foes.camps.clear(); g.combat.clear(); } g.pals.solo = true; this.hero(0); await rd.catch(() => {}); C.reset(); C.busy = true; const ca = hueOf(a), cb = hueOf(b, ca); C.col(ca, cb);
     const A = this.actor(a, -1), B = this.actor(b, 1), K = this.actor(m, 0); A.hu = ca; B.hu = cb; K.hu = hueOf(m); X.A = A; X.B = B; X.K = K; this.crowd(true); X.ui = g.ui.birthUi(() => this.skip()); g.cutGrass(6); g.sky.need = true; await g.gsleep(0.25);
     const port = () => g.eng.camera.aspect < 1, n = (q) => `<b style="--c:${hex(lite(q.hu, 0.9).map((x) => x * 0.75 + 0.2))}">${q.mon.nm}</b>`;
@@ -95,7 +95,7 @@ export class Birth {
   /** とばしたあとの、できあがった形 */
   still() { const X = this.X, C = this.C; C.r.visible = false; C.c.visible = true; C.K.set(1, 1, 0.25, 0); X.A.fade = X.B.fade = 1; X.K.fade = 0; if (!X.sd.length) X.sd = [X.A, X.B].map((c) => this.seed(c)); X.beat = 0; this.g.eng.look.dof = 0; }
   skip() { const X = this.X; if (!X || X.skip) return; X.skip = true; for (const t of X.tw.splice(0)) t.f(1); const w = X.w; X.w = null; w?.r(); }
-  end() { const X = this.X, g = this.g; this.X = null; X.ui.end(); for (const c of X.cs) c.dispose(); for (const s of X.sd) { s.o.removeFromParent(); s.o.geometry.dispose(); } this.C.reset(); this.fadeOut = 0; this.C.busy = false; g.pals.solo = false; g.player.lookAt = null; g.player.cur.a.visible = true; g.cutGrass(0); g.cam.stop(); g.eng.look.dof = 0; const q = {}; for (const c of g.garden.list) if (c.gn.m === 'see') q[c.mon.u] = 1; g.garden.list.forEach((c) => { if (q[c.mon.u]) c.gn = { m: 'stay', t: rand(0.5, 3), j: rand(1, 4), g: rand(8, 20) }; }); }
+  end() { const X = this.X, g = this.g; this.X = null; this.due = null; g.garden.q = null; X.ui.end(); for (const c of X.cs) c.dispose(); for (const s of X.sd) { s.o.removeFromParent(); s.o.geometry.dispose(); } this.C.reset(); this.fadeOut = 0; this.C.busy = false; g.pals.solo = false; g.player.lookAt = null; g.player.cur.a.visible = true; g.cutGrass(0); g.cam.stop(); g.eng.look.dof = 0; const q = {}; for (const c of g.garden.list) if (c.gn.m === 'see') q[c.mon.u] = 1; g.garden.list.forEach((c) => { if (q[c.mon.u]) c.gn = { m: 'stay', t: rand(0.5, 3), j: rand(1, 4), g: rand(8, 20) }; }); }
   // ---------------- 毎フレーム ----------------
   update(dt) {
     const X = this.X, g = this.g, C = this.C, fx = g.fx; if (!X) return; X.t += dt; for (const t of [...X.tw]) { t.t += dt; const k = clamp(t.t / t.d); t.f(t.e(k)); if (k >= 1) X.tw.splice(X.tw.indexOf(t), 1); } if (X.w && (X.w.t -= dt) <= 0) { const w = X.w; X.w = null; w.r(); }
@@ -104,6 +104,7 @@ export class Birth {
     if (this.fadeOut) C.fd.value = Math.min(1, C.fd.value + dt / 1.2);
     for (const c of X.cs) {
       const J = c === X.K && X.leap; if (J) { J.t += dt; const u = clamp(J.t / J.d); c.pin = v(lerp(J.a.x, J.b.x, u), lerp(J.a.y, J.b.y, u) + 4 * 0.62 * u * (1 - u), lerp(J.a.z, J.b.z, u)); c.vs = lerp(0.6, 1, easeOut(u)); c.up = 0; if (u > 0.25 && Math.random() < dt * 40) fx.emit(P.star, c.pin.x, c.pin.y + 0.3, c.pin.z, rand(-0.5, 0.5), rand(-0.2, 0.4), rand(-0.5, 0.5), c.hu, 0.16, 0.7); }
+      if (c === X.K && c.u?.uOc) c.u.uOc.value = -G.uNight.value * 1.1; // 夜に生まれた子も、顔がよく見えるように
       if (c.fade < 1 || c === X.K) c.update(dt); else c.m.visible = false; if (c.pin) { c.pos.x = c.pin.x; c.pos.z = c.pin.z; if (c === X.K && (J || !c.flr)) { const b = J ? c.pin : C.bed(); c.pos.set(b.x, b.y + (c.up || 0), b.z); } } const k = c.vs * (c.sz !== 1 && c.B ? c.sz : 1); c.place(); c.m.scale.setScalar(k);
       if (c === X.K && c.flr) { if (X.jump && (c.jT -= dt) <= 0) { c.jT = rand(1.4, 2.8); c.vel.y = 3; c.hh = 0.001; if (c.zo) c.joy = 0.9; } if (c.hh) { c.vel.y -= 20 * dt; c.hh += c.vel.y * dt; if (c.hh <= 0) { c.hh = 0; c.vel.y = 0; c.sq = 0.7; } c.pos.y = C.y + c.hh; c.place(); c.m.scale.setScalar(k); } }
       // 親の体が、音になっていく

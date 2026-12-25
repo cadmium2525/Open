@@ -60,7 +60,7 @@ export const FUSEUI = {
     };
     const ask = async (x, y) => {
       if (g.garden.fzBusy()) return; const w = [x, y].some((m) => S.mgWorn(m).some(Boolean)), n = Math.min(3, heirs(x, y).length); if (!(await this.dialog('合体しますか？', `<div class="fzc">${[x, y].map((m) => `<span class="f" style="--ec:${ec(m.k)}">${face(m)}</span>`).join('')}</div><p>${x.nm}と${y.nm}は<b>還り種</b>になり、野に花を咲かせます。<b class="wn">2体は、もとにはもどりません。</b></p>${O.sk.length < n ? `<p class="wn">受けつぐ技は、あと${n - O.sk.length}つ選べます。</p>` : ''}${w ? '<p>着けている装備は、持ち物にもどります。</p>' : ''}`, [['やめる', 0, 'g'], ['合体する', 1]]))) return;
-      const r = S.fuse(x.u, y.u, { sk: O.sk, ul: O.ul, col: O.col, mk: O.mk, nt: O.nt }); if (!r) return; if (D.pin && split(r.m.k).kind === D.pin) delete D.pin; S.write(); await g.closeMenu(); g.birth.play(r);
+      const r = S.fuse(x.u, y.u, { sk: O.sk, ul: O.ul, col: O.col, mk: O.mk, nt: O.nt }); if (!r) return; if (D.pin && split(r.m.k).kind === D.pin) delete D.pin; S.write(); g.birth.due = r.m; await g.closeMenu(); g.birth.play(r);
     };
     const draw = () => { const B = $('.fzb', e), sc = B.scrollTop, fx = $('.nbf', B)?.scrollLeft || 0; if (step && !(U[0] && U[1])) step = 0; e.classList.toggle('s2', !!step); top(); (step ? heir : list)(B, $('.fzf', e)); B.scrollTop = sc; const N = $('.nbf', B); if (N) N.scrollLeft = fx; };
     if (U[0] && U[1]) init(); draw(); return e;

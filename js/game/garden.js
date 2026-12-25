@@ -14,7 +14,7 @@ export class Garden {
   get W() { return this.g.world.niwa; }
   get box() { return this.g.save.d.mon.box; }
   /** 庭に出てくる顔ぶれ: 名簿で呼んだ子 (4 体まで)、新しく来た子、あとは日替わりのように入れ替わる */
-  cast() { const b = this.box, n = Math.min(b.length, MAX[this.g.eng.qk] || 6), cl = b.filter((m) => m.gp).sort((x, y) => y.gp - x.gp).slice(0, n), l = [...cl, ...b.filter((m) => !m.gp).slice(-3)].slice(0, n), r = b.filter((m) => !l.includes(m)); while (l.length < n) l.push(r.splice(Math.floor(Math.random() * r.length), 1)[0]); return l; }
+  cast() { const b = this.box.filter((m) => m !== this.g.birth.due), n = Math.min(b.length, MAX[this.g.eng.qk] || 6), cl = b.filter((m) => m.gp).sort((x, y) => y.gp - x.gp).slice(0, n), l = [...cl, ...b.filter((m) => !m.gp).slice(-3)].slice(0, n), r = b.filter((m) => !l.includes(m)); while (l.length < n) l.push(r.splice(Math.floor(Math.random() * r.length), 1)[0]); return l; }
   /** 池と小屋をよけた、庭の中の行き先 */
   spot(c) { const near = c && c.K.f === 'mizu' && Math.random() < 0.6; for (let i = 0; i < 20; i++) { const a = rand(TAU), r = Math.sqrt(Math.random()) * (N.r - 1.6); let x = Math.sin(a) * r, z = Math.cos(a) * r; if (near) { x = POND.x + Math.sin(a) * (POND.r + 1.1); z = POND.z + Math.cos(a) * (POND.r + 1.1); } else if (Math.random() < 0.3) { x = rand(-0.8, 0.8); z = rand(-1, 8.6); } if (Math.hypot(x, z) > N.r - 1.3 || Math.hypot(x - HUT.x, z - HUT.z) < 3.6 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.8 || Math.hypot(x - CR.x, z - CR.z) < 3.1) continue; return this.W.wd(x, z); } return this.W.wd(0, 2); }
   make(m) { const g = this.g, [x, z] = this.spot(), c = g.pals.make(m, x, z, { ally: 1 }); c.yaw = rand(TAU); c.born = 0.02; c.gn = { m: 'stay', t: rand(0.5, 4), j: rand(1, 5) }; c.think = (dt) => this.live(c, dt); this.list.push(c); return c; }
@@ -28,7 +28,7 @@ export class Garden {
   show(on) { for (const c of this.list) c.m.visible = on; }
   update(dt) {
     const g = this.g, W = this.W; if (g.world.dun || g.event?.k === 'boss' || W.d > 105) { if (this.list.length || this.q) this.clear(); return; }
-    if (this.bn !== this.box.length && !g.birth.X) { /* 誕生の場面が終わるまで、生まれた子はまだ庭に出さない */ this.bn = this.box.length; this.renew(); }
+    if (this.bn !== this.box.length) { /* 生まれた子は、誕生の場面が終わるまで cast() がよけておく */ this.bn = this.box.length; this.renew(); }
     if (!this.q) { if (W.d > 72 || g.menu) return; const S = new Set(this.list.map((c) => c.mon)); this.q = this.cast().filter((m) => !S.has(m)).slice(0, Math.max(0, (MAX[g.eng.qk] || 6) - this.list.length)); const k = [...new Set(this.q.map((m) => split(m.k).kind).filter(isZoo))]; this.rdy = !k.length; if (k.length) preload(k).then(() => (this.rdy = true)); }
     if (this.rdy && this.q.length && (this.t -= dt) <= 0) { this.t = 0.35; this.make(this.q.shift()); } // 1 体ずつ出して、引っかかりをふせぐ
     this.call_(); if (this.pt) this.patting(dt); W.gift.visible = this.gifts > 0; for (const c of this.list) { c.hid = !!g.birth.X && this.block(c); c.update(dt); this.keep(c); }
