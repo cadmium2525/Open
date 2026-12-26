@@ -1,5 +1,6 @@
 // はじめの 9 人の手直し。髪の束・飾り・服の絵のうち、ほかの人と作りの差が目立つ所だけを作り直す
 import { Bvh } from '../zoo/bake.mjs';
+import { brows } from './face.mjs';
 import { Kit, add, sub, mul, dot, len, nor, cross, mix, ss, clamp, curve, min, max, abs, sin, cos, PI, TAU } from './kit.mjs';
 
 /** 髪の束 (つながった面のかたまり) を集める: { I 頂点, y0 根元, y1 毛先, tip 毛先の中心, root } */
@@ -29,6 +30,29 @@ const svg = (w, h, b, d = '') => Buffer.from(`<svg xmlns="http://www.w3.org/2000
 /** 1 色の画素の地図をぼかす */
 const blur = async (sharp, a, w, h, s) => { const o = await sharp(Buffer.from(a.map((x) => Math.round(clamp(x) * 255))), { raw: { width: w, height: h, channels: 1 } }).blur(s).extractChannel(0).raw().toBuffer(); return Float32Array.from(o, (x) => x / 255); };
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), tone = (C, x) => { const n = C.length - 1, q = clamp(x) * n, i = min(n - 1, Math.floor(q)), f = q - i; return [0, 1, 2].map((k) => mix(C[i][k], C[i + 1][k], f)); };
+
+/** 耳: 大きな平たい板に見えないよう、付け根は動かさず、小さくして頭へ寄せる */
+export function ears(c, k = 0.74) {
+  const { verts, mats } = c, P = verts.pos, U = verts.uv, E = [], F = []; for (let i = 0; i < P.length / 3; i++) { if (mats[verts.mat[i]].kind !== 'face') continue; const m = min(U[i * 2], 1 - U[i * 2]) * 1024, y = U[i * 2 + 1] * 1024; ((y < 160 && m < 246 && m * 0.62 + y < 178) || (y > 896 && m < 216) ? E : F).push(i); }
+  for (const s of [1, -1]) { const e = E.filter((i) => P[i * 3] * s > 0), f = F.filter((i) => P[i * 3] * s > 0), D = e.map((i) => min(...f.map((j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2])))), A = e.filter((_, j) => D[j] < 0.004); if (!A.length) continue; const o = [0, 1, 2].map((a) => A.reduce((q, i) => q + P[i * 3 + a], 0) / A.length); e.forEach((i, j) => { const w = ss(0, 0.012, D[j]); for (let a = 0; a < 3; a++) P[i * 3 + a] = o[a] + (P[i * 3 + a] - o[a]) * mix(1, a ? k : k * 0.8, w); }); }
+}
+/** 閉じた目を、細い 1 本の線にする: 上まつ毛の帯を閉じた線へ寄せて薄くし、瞳は線の高さへたたむ。まぶたの上に残る赤い塗りは、まわりの肌の色へ戻す */
+export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
+  const { verts, mats, morphs, sharp } = c, P = verts.pos, U = verts.uv, n = P.length / 3, kd = (i) => mats[verts.mat[i]].kind, nm = (i) => mats[verts.mat[i]].name || ''; let ex = 0, y0 = 9, y1 = -9, q = 0; for (let i = 0; i < n; i++) if (kd(i) === 'iris') { ex += abs(P[i * 3]); y0 = min(y0, P[i * 3 + 1]); y1 = max(y1, P[i * 3 + 1]); q++; } if (!q) return; ex /= q; const ym = (y0 + y1) / 2;
+  // 上の帯: 目の線の面のうち、つながったかたまりで、瞳のまん中より上まであるもの
+  const up = new Int32Array(n).map((_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map(); for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) if (/Eyeline|Eyelash/.test(nm(tris[t]))) for (let e = 0; e < 3; e++) { const i = tris[t + e], key = [0, 1, 2].map((a) => Math.round(P[i * 3 + a] * 2e4)).join(); if (at.has(key)) up[find(i)] = find(at.get(key)); else at.set(key, i); up[find(tris[t])] = find(i); }
+  const G = new Map(); for (let i = 0; i < n; i++) if (/Eyeline|Eyelash/.test(nm(i))) { const r = find(i); if (!G.has(r)) G.set(r, []); G.get(r).push(i); }
+  for (const [m, K] of [['blink', k], ['joy', kj]]) { const M = new Map((morphs[m] || []).map((x) => [x[0], x])); if (!M.size) continue; const Y = (i) => P[i * 3 + 1] + (M.get(i)?.[2] || 0), X = (i) => abs(P[i * 3] + (M.get(i)?.[1] || 0)); let s = 0, w = 0;
+    for (const sd of [1, -1]) { const A = [...G.values()].filter((I) => max(...I.map((i) => P[i * 3 + 1])) > ym + 0.004).flat().filter((i) => P[i * 3] * sd > 0); if (!A.length) continue; const lo = (x, r = 0.0035) => { let b = 9; for (const i of A) if (abs(X(i) - x) < r) b = min(b, Y(i)); return b > 8 ? lo(x, r * 2) : b; }; const B = A.map((i) => { let b = 0; for (const d of [-0.004, 0, 0.004]) b += lo(X(i) + d) / 3; return b; }); A.forEach((i, j) => { const d = (Y(i) - B[j]) * (K - 1); const o = M.get(i); if (o) o[2] += d; else morphs[m].push([i, 0, d, 0]); if (abs(X(i) - ex) < 0.007) { s += B[j]; w++; } }); }
+    if (!w) continue; s /= w; const is = (i) => kd(i) === 'iris' || kd(i) === 'eyehl'; morphs[m] = morphs[m].filter(([i]) => !is(i)); for (let i = 0; i < n; i++) if (is(i)) morphs[m].push([i, 0, (s + 0.002 - P[i * 3 + 1]) * 0.96, -0.004]); }
+  brows(c); ears(c);
+  // まぶたの赤い塗り
+  const fm = mats.findIndex((m) => m.kind === 'face'), src = c.pic(mats[fm]), { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), w = info.width, h = info.height, mk = new Float32Array(w * h);
+  const f = (i) => { const x = abs(P[i * 3]) - ex, y = P[i * 3 + 1] - y1; return ss(-0.036, -0.028, x) * ss(0.044, 0.034, x) * ss(-0.012, -0.004, y) * ss(0.034, 0.026, y); };
+  for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) { const V = [tris[t], tris[t + 1], tris[t + 2]]; if (verts.mat[V[0]] !== fm || P[V[0] * 3 + 2] < 0) continue; const F = V.map(f); if (max(...F) < 0.01) continue; const [A, B, C] = V.map((i) => [U[i * 2] * w, U[i * 2 + 1] * h]), D = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (abs(D) < 1e-6) continue; for (let y = max(0, Math.floor(min(A[1], B[1], C[1]))); y <= min(h - 1, Math.ceil(max(A[1], B[1], C[1]))); y++) for (let x = max(0, Math.floor(min(A[0], B[0], C[0]))); x <= min(w - 1, Math.ceil(max(A[0], B[0], C[0]))); x++) { const b = ((x + 0.5 - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (y + 0.5 - A[1])) / D, g = ((B[0] - A[0]) * (y + 0.5 - A[1]) - (x + 0.5 - A[0]) * (B[1] - A[1])) / D; if (b < -0.02 || g < -0.02 || b + g > 1.02) continue; mk[y * w + x] = max(mk[y * w + x], F[0] * (1 - b - g) + F[1] * b + F[2] * g); } }
+  const L = []; for (let i = 0; i < w * h; i++) if (mk[i] > 0.5) L.push(i); if (!L.length) return; const lum = (i) => data[i * 4] * 0.3 + data[i * 4 + 1] * 0.55 + data[i * 4 + 2] * 0.15; L.sort((a, b) => lum(b) - lum(a)); const T = L.slice(Math.floor(L.length * 0.15), Math.floor(L.length * 0.45)), sk = [0, 1, 2].map((a) => T.reduce((s, i) => s + data[i * 4 + a], 0) / T.length);
+  for (let i = 0; i < w * h; i++) if (mk[i] > 0) for (let a = 0; a < 3; a++) data[i * 4 + a] = Math.round(mix(data[i * 4 + a], sk[a], mk[i] * 0.92)); mats[fm].png = await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+}
 
 export const NINE = {
   mio: async (c) => { fringe(c, { eye: 0.014 }); return c.vbase; },

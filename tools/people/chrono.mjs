@@ -2,7 +2,7 @@
 import { Kit, TAU, sin, cos, abs, min, max, hypot, atan2, PI, floor, sqrt, clamp, mix, ss, add, sub, mul, dot, nor, cross, lerp, hash, tab, curve, crv } from './kit.mjs';
 import { art } from './chrono-art.mjs';
 import { parts, tri } from './parts.mjs';
-import { fit, jaw } from './face.mjs';
+import { fit, jaw, brows } from './face.mjs';
 import { eyes } from './eyes.mjs';
 import { warp, smooth } from './warp.mjs';
 const D = PI / 180, KB = 0.90, KH = 0.955; // 体と頭の縮み (身長 160 cm・頭は少し大きめ)
@@ -192,6 +192,7 @@ export default async function (c) {
   warp(z, { ...WT, zc,
     leg: { C: lc, k: [[0, 1.0], [0.080, 1.0], [0.135, 0.81], [0.20, 0.80], [0.30, 0.83], [0.45, 0.90], [0.58, 1.02], [0.75, 1.06]], dx: [[0, 0.0115], [0.30, 0.0085], [0.50, -0.001], [0.62, -0.0065], [0.80, -0.0050]], dz: [[0, 0.020], [0.45, 0.017], [0.80, 0.005]], foot: 0.95 },
     arm: { S: S0[0], W: H0[0], l: 0.885, k: 0.84, hand: 0.90, dy: 0.0085, axis }, keep: KEEP, fix: /^pad_/ });
+  brows(c, { up: 0.004 }); // 笑ったとき、怒ったまゆにならないように
   // ==== 耳: 設定画では、もう少し後ろの低い所にある。顔との継ぎ目は動かさず、離れるほど大きく動かす ====
   { const v = c.verts, Q = v.pos, E = [], F = []; for (let i = 0; i < Q.length / 3; i++) if (z.kd(i) === 'body' && Q[i * 3 + 1] > 1.36) F.push(i); else if (z.kd(i) === 'face') { const m = min(v.uv[i * 2], 1 - v.uv[i * 2]) * 1024, y = v.uv[i * 2 + 1] * 1024; (((y < 160 && m < 246 && m * 0.62 + y < 178) || (y > 896 && m < 216)) ? E : F).push(i); } let t = -9; for (const i of E) t = max(t, Q[i * 3 + 1]); for (const i of E) { let d = 9; for (const j of F) d = min(d, hypot(Q[i * 3] - Q[j * 3], Q[i * 3 + 1] - Q[j * 3 + 1], Q[i * 3 + 2] - Q[j * 3 + 2])); const w = ss(0, 0.014, d); Q[i * 3] += Math.sign(Q[i * 3]) * 0.003 * w; Q[i * 3 + 1] -= (0.008 + (t - Q[i * 3 + 1]) * 0.10) * w; Q[i * 3 + 2] -= 0.009 * w; } }
   // ==== えら: 横顔のあごの線が、角ばった段になっていた。ふちの高さを奥行きごとに測り、設定画の丸い線まで持ち上げる ====
