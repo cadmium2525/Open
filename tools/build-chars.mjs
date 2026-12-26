@@ -107,6 +107,7 @@ async function build(id, dir) {
     }
   }
   const pic = (m) => m.png || img(g.textures[m.tex].source);
+  for (const l of verts.tri) for (const o of l) { const k = []; for (let t = 0; t < o.tris.length; t += 3) { const q = o.tris.slice(t, t + 3); if (mats[verts.mat[q[0]]].kind === 'mouth' && q.every((i) => verts.uv[i * 2] < 0.51 && verts.uv[i * 2 + 1] > 0.25 && verts.uv[i * 2 + 1] < 0.51)) continue; k.push(...q); } o.tris = k; } // 下の歯は描かない (アニメの顔では、口の中の白は上の歯だけ)
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
   const own = /HairSample|Fumiriya/.test(CHARS[id].vrm);
   for (const m of mats) {
