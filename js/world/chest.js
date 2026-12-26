@@ -1,6 +1,6 @@
 // 宝箱: 面取りした箱・帯金・鋲・錠前・唐草の浮き彫り・中の金貨まで、手続きで組み立てる
 import * as T from '../../lib/three.min.js';
-import { mat } from '../render/engine.js';
+import { mat, slim } from '../render/engine.js';
 import { rng } from '../core/util.js';
 const V3 = T.Vector3, TAU = Math.PI * 2;
 // 種類ごとの色: 木, 金具, 下地の鉄, 内張り, 石の光
@@ -25,7 +25,7 @@ class CB {
   gem(c, d, r, m = 2) { this.lathe(c, d, [[-0.004, r * 1.42], [r * 0.3, r * 1.36], [r * 0.36, r * 1.05]], 1, 10); this.lathe(c, d, [[r * 0.2, r], [r * 0.52, r * 0.94], [r * 0.86, r * 0.52], [r * 0.9, 0]], m, 6); }
   /** 細い管 (唐草) */
   tube(pts, r, m, n = 5) { const L = pts.map((p) => new V3(...p)); const R = L.map((p, i) => { const t = L[Math.min(L.length - 1, i + 1)].clone().sub(L[Math.max(0, i - 1)]).normalize(); const z = new V3(0, 0, 1), x = t.clone().cross(z).normalize(); const rr = r * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * (1 - i / (L.length - 1))))); return Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * TAU; const q = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)); return [p.clone().addScaledVector(q, rr).toArray(), q.toArray()]; }); }); for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < n; k++) this.poly([R[i][k][0], R[i][k + 1][0], R[i + 1][k + 1][0], R[i + 1][k][0]], m, [R[i][k][1], R[i][k + 1][1], R[i + 1][k + 1][1], R[i + 1][k][1]]); }
-  build(dz = 0) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.N, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(this.C, 4)); g.setIndex(this.I); if (dz) g.translate(0, 0, dz); return g; }
+  build(dz = 0) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.N, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(this.C, 4)); g.setIndex(this.I); if (dz) g.translate(0, 0, dz); return slim(g); }
 }
 const W = 0.98, D = 0.62, H = 0.46, ST = 0.29; // 幅・奥行き・胴の高さ・帯金の位置
 function scroll(b, x, y, z, s, r, turns = 1.35) { const P = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = -1.9 + t * TAU * turns, q = r * (1 - t * 0.82); P.push([x + Math.cos(a) * q * s, y + Math.sin(a) * q, z]); } b.tube(P, r * 0.13, 1); }

@@ -35,6 +35,9 @@ export const QUALITY = {
   ultra: { label: '最高', scale: 2, msaa: 4, shadow: 2048, grass: 1.3, grassFar: 95, trees: 1.6, ssao: true, rays: true, cloud: 1024, bloom: 6 },
 };
 
+/** 動かない形を、小さく持つ: 向きは 8 bit、色などの値 (aC・aM・aK) は、使えるブラウザでは 16 bit の小数にする (位置と絵の座標は、そのまま) */
+export function slim(g) { const N = g.attributes.normal?.array; if (N instanceof Float32Array) { const n = N.length / 3, a = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) a[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, N[i * 3 + k])) * 127); g.setAttribute('normal', new T.BufferAttribute(a, 4, true)); }
+  if (typeof Float16Array !== 'undefined') for (const k of ['aC', 'aM', 'aK']) { const A = g.attributes[k]; if (A?.array instanceof Float32Array && A.itemSize === 4) g.setAttribute(k, new T.BufferAttribute(new Float16Array(A.array), 4)); } return g; }
 export class Engine {
   constructor(canvas) {
     const r = (this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__KEEP }));

@@ -2,8 +2,10 @@
 /*
  * 空島の地形づくり: 設計データ (js/data/sky.js) → 高さ・草/道/陰影のマスク
  *   NODE_LIBS=<sharp のある所> node tools/build-sky.mjs   (PREVIEW=<出力先.png> で見取り図も書く)
- * 6 つの島を縦に並べて assets/world/sky_h.png (高さ) と sky_m.webp (マスク) へ書き出す。
+ * 6 つの島を縦に並べて assets/world/sky_h.bin (高さ) と sky_m.webp (マスク) へ書き出す。
  */
+import { writeFileSync } from 'node:fs';
+import { grid } from './pack.mjs';
 import { createRequire } from 'node:module';
 import { ISLES, SZ, SN as N, rim, fbm, noise, sm } from '../js/data/sky.js';
 const sharp = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url)('sharp');
@@ -11,7 +13,7 @@ const OUT = new URL('../assets/world/', import.meta.url).pathname, C = SZ / N, c
 const near = (P, u, v) => { let b = 1e9, y = 0; for (let i = 1; i < P.length; i++) { const [a, c, h0] = P[i - 1], [d, e, h1] = P[i], dx = d - a, dz = e - c, t = cl(((u - a) * dx + (v - c) * dz) / (dx * dx + dz * dz)), q = Math.hypot(u - a - dx * t, v - c - dz * t); if (q < b) { b = q; y = mix(h0, h1, t); } } return [b, y]; };
 /** 折れ線の角をまるめる */
 const round = (P) => { for (let k = 0; k < 3; k++) { const o = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; o.push(a.map((x, j) => mix(x, b[j], 0.25)), a.map((x, j) => mix(x, b[j], 0.75))); } o.push(P.at(-1)); P = o; } return P; };
-const pk = Buffer.alloc(N * N * ISLES.length * 3), mk = Buffer.alloc(N * N * ISLES.length * 2 * 3), pv = process.env.PREVIEW ? Buffer.alloc(N * N * ISLES.length * 3) : null;
+const pk = new Uint16Array(N * N * ISLES.length), mk = Buffer.alloc(N * N * ISLES.length * 2 * 3), pv = process.env.PREVIEW ? Buffer.alloc(N * N * ISLES.length * 3) : null;
 ISLES.forEach((I, q) => {
   const H = new Float32Array(N * N), K = new Float32Array(N * N), A = new Float32Array(N * N), G = new Float32Array(N * N), S = new Float32Array(N * N), W = new Float32Array(N * N).fill(-99), paths = I.path.map(round), s = I.seed;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -32,8 +34,8 @@ ISLES.forEach((I, q) => {
     const p = (q * N + j) * N + i, r = p * 3, r2 = (q * 2 * N + j) * N + i, r3 = ((q * 2 + 1) * N + j) * N + i; mk[r2 * 3] = Math.round(cl(g) * 255); mk[r2 * 3 + 1] = Math.round(cl(G[o]) * 255); mk[r2 * 3 + 2] = Math.round(cl(A[o] ** 0.9) * 255); mk[r3 * 3] = mk[r3 * 3 + 1] = mk[r3 * 3 + 2] = Math.round(cl(S[o]) * 255);
     if (pv) { const ii = Math.min(N - 2, Math.max(1, i)), jj = Math.min(N - 2, Math.max(1, j)), nx = -(H[jj * N + ii + 1] - H[jj * N + ii - 1]) / (2 * C), nz = -(H[(jj + 1) * N + ii] - H[(jj - 1) * N + ii]) / (2 * C), L = Math.hypot(nx, 1, nz), li = cl((nx * -0.5 + 0.65 + nz * -0.55) / L) * 1.1 + 0.15; let c = H[o] < W[o] ? [60, 160, 190] : [150 - g * 60, 140 + g * 40, 120 - g * 50]; if (G[o] > 0.4) c = [190, 160, 110]; if (S[o] > 0.4 && H[o] >= W[o]) c = [225, 220, 205]; for (let k = 0; k < 3; k++) pv[r + k] = K[o] > 1 ? 40 : Math.min(255, c[k] * li * A[o]); }
   }
-  // 高さは 1/1024 m きざみ。となりとの差だけを書く
-  let first = 0; for (let j = 0; j < N; j++) { let p = first; for (let i = 0; i < N; i++) { const o = j * N + i, z = Math.round((Math.max(-8, Math.min(40, H[o])) + 8) * 1024 / 4) * 4, d = (((z - p + 32768) & 65535) - 32768), w = d >= 0 ? d * 2 : -d * 2 - 1; const r = ((q * N + j) * N + i) * 3; pk[r] = (w >> 8) & 255; pk[r + 1] = w & 255; p = z; if (i === 0) first = z; } }
+  // 高さは 1/256 m きざみ
+  for (let o = 0; o < N * N; o++) pk[q * N * N + o] = Math.round((Math.max(-8, Math.min(40, H[o])) + 8) * 256);
   let lo = 1e9, hi = -1e9, n = 0; for (let o = 0; o < N * N; o++) if (K[o] < 1) { lo = Math.min(lo, H[o]); hi = Math.max(hi, H[o]); n++; } console.log(I.id, I.name, 'x', I.x.toFixed(1), 'z', I.z.toFixed(1), '高さ', lo.toFixed(1), '〜', hi.toFixed(1), '広さ', (n * C * C).toFixed(0), 'm²');
 });
-const T = N * ISLES.length; await Promise.all([sharp(pk, { raw: { width: N, height: T, channels: 3 } }).png({ compressionLevel: 9 }).toFile(OUT + 'sky_h.png'), sharp(mk, { raw: { width: N, height: T * 2, channels: 3 } }).webp({ quality: 90 }).toFile(OUT + 'sky_m.webp'), pv && sharp(pv, { raw: { width: N, height: T, channels: 3 } }).png().toFile(process.env.PREVIEW)]);
+const T = N * ISLES.length; writeFileSync(OUT + 'sky_h.bin', grid(pk, N, T)); await Promise.all([sharp(mk, { raw: { width: N, height: T * 2, channels: 3 } }).webp({ quality: 90 }).toFile(OUT + 'sky_m.webp'), pv && sharp(pv, { raw: { width: N, height: T, channels: 3 } }).png().toFile(process.env.PREVIEW)]);

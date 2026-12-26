@@ -1,10 +1,11 @@
 // 空島: 湖の上に浮かぶ 6 つの島。島ごとに地面の図 (高さ・法線・草と道) を持ち、上に立つと、草や足もとの計算がその島のものに切りかわる
 import * as T from '../../lib/three.min.js';
-import { G, mat } from '../render/engine.js';
+import { G, mat, slim } from '../render/engine.js';
 import { ISLES, SZ, SN, rim, under, sm } from '../data/sky.js';
 import { Staff } from './staff.js';
 import { Skyland } from './skyland.js';
 import { loadImage, imagePixels, clamp } from '../core/util.js';
+import { gunzip, ungrid } from '../core/pack.js';
 const V3 = T.Vector3, V4 = T.Vector4, BASE = new URL('../../assets/world/', import.meta.url).href, TAU = Math.PI * 2, C = SZ / SN, AN = 720;
 export const TONES = { water: [0.12, 0.5, 1.0], wind: [0.16, 0.86, 0.42], ice: [0.4, 0.86, 1.0], thunder: [1.0, 0.72, 0.12], fire: [1.0, 0.3, 0.1], light: [1.0, 0.5, 0.78] };
 
@@ -60,10 +61,10 @@ const EFS = `in vec3 vP,vN; in vec4 vK; void main(){ float x=vK.x,y=vK.y,tp=vK.w
 export class Isles {
   constructor(world) { this.w = world; this.e = world.e; this.root = new T.Object3D(); (world.out || this.e.scene).add(this.root); this.list = []; this.plats = []; }
   async load(tick) {
-    const y = () => new Promise((r) => setTimeout(r, 0)); const [hi, mi] = await Promise.all([loadImage(BASE + 'sky_h.png'), loadImage(BASE + 'sky_m.webp')]); const p = imagePixels(hi).data, m = imagePixels(mi).data, N = SN;
+    const y = () => new Promise((r) => setTimeout(r, 0)); const [hi, mi] = await Promise.all([fetch(BASE + 'sky_h.bin').then((r) => r.arrayBuffer()).then((b) => gunzip(new Uint8Array(b))), loadImage(BASE + 'sky_m.webp')]); const N = SN, p = ungrid(hi, N, N * ISLES.length), m = imagePixels(mi).data;
     const tx = (v) => { const t = new T.DataTexture(new Uint8Array(16).fill(v), 4, 4, T.RedFormat); t.needsUpdate = true; return { value: t }; }; Field.k = tx(0); Field.w = tx(255); const gnd = this.w.gnd || this.w.hf;
     for (let q = 0; q < ISLES.length; q++) {
-      const I = ISLES[q], H = new Float32Array(N * N), M = new Uint8Array(N * N * 4); let first = 0; for (let j = 0; j < N; j++) { let v = first; for (let i = 0; i < N; i++) { const o = ((q * N + j) * N + i) * 4, w = (p[o] << 8) | p[o + 1]; v += w & 1 ? -((w + 1) >> 1) : w >> 1; if (i === 0) first = v; H[j * N + i] = I.y - 8 + v / 1024; } }
+      const I = ISLES[q], H = new Float32Array(N * N), M = new Uint8Array(N * N * 4); for (let o = 0, s = q * N * N; o < N * N; o++) H[o] = I.y - 8 + p[s + o] / 256;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * 4, a = ((q * 2 * N + j) * N + i) * 4, b = (((q * 2 + 1) * N + j) * N + i) * 4; M[o] = m[a]; M[o + 1] = m[a + 1]; M[o + 2] = m[a + 2]; M[o + 3] = m[b]; }
       this._isle(new Field(I, H, M, gnd)); tick?.(); await y();
     }
@@ -87,12 +88,12 @@ export class Isles {
     const A = new V3(), B = new V3(), D = new V3(); for (let i = U0; i < X.length; i += 3) { const [a, b, c] = [X[i], X[i + 1], X[i + 2]]; A.fromArray(P, a * 3); B.fromArray(P, b * 3).sub(A); D.fromArray(P, c * 3).sub(A); B.cross(D); for (const j of [a, b, c]) { Nn[j * 3] += B.x; Nn[j * 3 + 1] += B.y; Nn[j * 3 + 2] += B.z; } }
     for (let r = 0; r <= RU; r++) { const a = (o0 + r * W) * 3, b = a + S * 3; for (let c = 0; c < 3; c++) Nn[a + c] = Nn[b + c] = Nn[a + c] + Nn[b + c]; } for (let i = o0; i < P.length / 3; i++) { A.fromArray(Nn, i * 3).normalize().toArray(Nn, i * 3); }
     for (let r = 1; r < RU; r++) for (let s = 0; s <= S; s++) { const i = o0 + r * W + s, y = P[i * 3 + 1]; let m = 0; for (const [a, b] of [[0, 3], [0, -3], [2, 0], [-2, 0], [1, 2], [-1, -2]]) { const rr = clamp(r + a, 0, RU), j = o0 + rr * W + ((s + b + S) % S), w = Math.hypot(P[j * 3] - P[i * 3], P[j * 3 + 2] - P[i * 3 + 2]) + 0.4; m += clamp((y - P[j * 3 + 1]) / w * 0.5, -0.3, 1); } K[i * 4 + 1] = clamp(1.02 - m / 4.2, 0.22, 1.05); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 4)); g.setIndex(X); g.computeBoundingSphere(); return g;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 4)); g.setIndex(X); g.computeBoundingSphere(); return slim(g);
   }
   _edge(F) {
     const I = F.I, S = 300, P = [], Nn = [], K = [], X = []; const lay = (k, off, len, row, z, tp) => { const b0 = P.length / 3; for (let s = 0; s <= S; s++) { const a = ((s % S) / S) * TAU - Math.PI, R = F.rim(a) * k, sn = Math.sin(a), cs = Math.cos(a), y = F.top(I.x + sn * R, I.z + cs * R) - I.y + 0.04, ln = len * (tp ? 1 : 0.75 + 0.5 * Math.abs(Math.sin(a * 17 + z))); for (let r = 0; r <= row; r++) { const t = r / row, out = off + (tp ? 0.42 * Math.min(1, t * 6) : 0.55 * Math.sin(Math.min(1, t * 1.25) * 1.57)); P.push(sn * (R + out), y - ln * (tp ? t : t * t), cs * (R + out)); Nn.push(sn, 0.2, cs); K.push((s / S) * I.R * TAU, t, z, tp); } } for (let s = 0; s < S; s++) for (let r = 0; r < row; r++) { const a = b0 + s * (row + 1) + r, b = a + row + 1; X.push(a, a + 1, b, b, a + 1, b + 1); } };
     lay(0.991, 0.02, 0.62, 2, 1, 0); lay(0.9985, 0.03, 0.95, 3, 3, 0); lay(0.998, 0.02, 5.2, 5, 5.2, 1);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 4)); g.setIndex(X); g.computeBoundingSphere(); return g;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 4)); g.setIndex(X); g.computeBoundingSphere(); return slim(g);
   }
   /** その点がある島 (上から見て) */
   at(x, z) { for (const o of this.list) { const u = x - o.I.x, v = z - o.I.z; if (u * u + v * v < 6400 && o.F.k(x, z) < 1) return o; } return null; }

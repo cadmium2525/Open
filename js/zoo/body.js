@@ -3,31 +3,35 @@
 import * as T from '../../lib/three.min.js';
 import { mat, G } from '../render/engine.js';
 import { FSQ } from '../render/glsl.js';
+import { gunzip, openBody } from '../core/pack.js';
 const BASE = new URL('../../assets/zoo/', import.meta.url).href, V3 = T.Vector3;
 export const NBONE = 28;
 const REG = new Map(); let ZDIS = ''; /** 溶ける・光る表現 (enemies.js と共通) */ export const setDis = (s) => { ZDIS = s; };
 // ---- 絵: 画像の中に並べた値を、GPU で 3 枚の絵に分ける ----
-let ENG = null, UN = null; const LIVE = new Set(), KEEP = 34; /** 描く装置を渡す (起動のとき) */ export const setEngine = (e) => { ENG = e; };
+let ENG = null, UN = null; const LIVE = new Set(), keep = () => ({ low: 9, mid: 14 }[ENG?.qk] || 20), HOLD = 32; /** 描く装置を渡す (起動のとき) */ export const setEngine = (e) => { ENG = e; };
 const one = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; }, D0 = one(128, 128, 128, 128), C0 = one(0, 0, 0, 255), W0 = one(255, 0, 0, 0);
 const pic = async (b) => { const t = new T.Texture(await createImageBitmap(new Blob([b], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; };
 const plate = (w, f, a, b) => { const m = (UN[f] ||= mat({ vs: FSQ, common: false, depthTest: false, depthWrite: false, u: { a: { value: null }, b: { value: null }, w: { value: 1 } }, fs: `uniform sampler2D a,b; uniform int w; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ${f} }` })); m.uniforms.a.value = a; m.uniforms.b.value = b; m.uniforms.w.value = w; const rt = new T.WebGLRenderTarget(w, w, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: 2 }); ENG.pass(m, rt); ENG.r.setRenderTarget(null); return rt; };
 const U_D = 'oC=vec4(texelFetch(a,p,0).r,texelFetch(a,p+ivec2(w,0),0).r,texelFetch(a,p+ivec2(0,w),0).r,texelFetch(a,p+w,0).r);', U_C = 'oC=vec4(texelFetch(a,p,0).rgb,texture(b,gl_FragCoord.xy/float(w)).r);', U_W = 'oC=vec4(texelFetch(a,p+ivec2(w,0),0).rgb,1.);';
 async function paint(e) { if (e.tx || e.txp || !ENG) return e.txp; e.txp = Promise.all(e.img.map(pic)).then(([d, c, a]) => { UN ||= {}; const [W, Wc] = e.H.tx, L = [plate(W, U_D, d), plate(Wc, U_C, c, a), plate(Wc, U_W, c)]; for (const t of [d, c, a]) { t.dispose(); t.image.close?.(); } e.tx = { d: L[0].texture, c: L[1].texture, w: L[2].texture, L }; e.txp = null; LIVE.add(e); }); return e.txp; }
 /** 毎こま: 使う絵を材質へ渡す。長く使わない種類の絵は、多くなりすぎたら捨てる (また要るときに作り直す) */
-export function wear(u, e) { e.use = G.uTime.value; const t = e.tx; if (!t) paint(e); u.uTd.value = t ? t.d : D0; u.uTc.value = t ? t.c : C0; u.uTw.value = t ? t.w : W0; if (LIVE.size > KEEP) { let o = null; for (const x of LIVE) if (!o || x.use < o.use) o = x; if (Math.abs(G.uTime.value - o.use) > 6) { LIVE.delete(o); const L = o.tx.L; o.tx = null; L.forEach((r) => r.dispose()); } } }
+export function wear(u, e) { e.use = G.uTime.value; const t = e.tx; if (!t) paint(e); u.uTd.value = t ? t.d : D0; u.uTc.value = t ? t.c : C0; u.uTw.value = t ? t.w : W0; if (LIVE.size > keep()) { const o = oldest(LIVE); if (Math.abs(G.uTime.value - o.use) > 6) strip(o); } }
+const oldest = (S) => { let o = null; for (const x of S) if (!o || x.use < o.use) o = x; return o; }, strip = (e) => { if (!LIVE.delete(e)) return; const L = e.tx.L; e.tx = null; L.forEach((r) => r.dispose()); };
+/** 形も、長く使わない種類から手放す (使っている所が残っていても、描くときに GPU へ送り直されるだけ) */
+function tidy() { while (REG.size > HOLD) { const o = oldest([...REG.values()].filter((e) => e.geo && !e.txp)); if (!o || Math.abs(G.uTime.value - o.use) < 45) return; strip(o); o.geo.dispose(); o.fur?.dispose(); REG.delete(o.id); } }
 /** ごく細かい表面のざらつき (近くで見たとき): uTx = [くり返しの数, 強さ] */
 export const micro = (u, H) => u.uTx.value.set((H.tx[3] * H.tx[0]) / 0.16, 0.22, 0, 0);
+/** 重い準備のあいだに、画面を 1 こま進める */ const turn = () => new Promise((r) => setTimeout(r, 0));
 async function read(e) {
-  const r = await fetch(BASE + e.id + '.bin'); if (!r.ok) throw new Error('zoo ' + e.id + ' ' + r.status); const f = await r.arrayBuffer(), h = new DataView(f), S = [4, 8, 12, 16].map((o) => h.getUint32(o, true)); let p = 20 + S[0]; e.img = S.slice(1).map((n) => new Uint8Array(f, (p += n) - n, n));
-  const b = new Uint8Array(await new Response(new Blob([new Uint8Array(f, 20, S[0])]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), nv = H.nv; let o = 4 + n;
-  /* 成分ごとに、前との差で並んでいるのを、元に戻す */ const open = (C, m, k) => { const a = new C(m * k), w = a.BYTES_PER_ELEMENT; for (let c = 0; c < k; c++) { let l = 0; for (let i = 0; i < m; i++) { if (w === 1) l += b[o + i]; else { const z = b[o + i] | (b[o + m + i] << 8); l += (z >> 1) ^ -(z & 1); } a[i * k + c] = l; } o += m * w; } return a; };
-  const g = new T.BufferGeometry(), at = (k, C, m, nr = true) => g.setAttribute(k, new T.BufferAttribute(open(C, nv, m), m, nr)); at('position', Int16Array, 4); at('normal', Int8Array, 4); at('aF', Uint8Array, 4); at('aP', Uint8Array, 4, false); at('aU', Uint16Array, 2); at('aB', Uint8Array, 4, false); const I = open(Uint16Array, H.ni, 1); g.setIndex(new T.BufferAttribute(I, 1));
+  const r = await fetch(BASE + e.id + '.bin'); if (!r.ok) throw new Error('zoo ' + e.id + ' ' + r.status); const f = await r.arrayBuffer(), h = new DataView(f), S = [4, 8, 12, 16].map((o) => h.getUint32(o, true)); let p = 20 + S[0]; e.img = S.slice(1).map((n) => new Uint8Array(f.slice((p += n) - n, p)));
+  const b = await gunzip(new Uint8Array(f, 20, S[0])), n = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); await turn(); const B = openBody(b, 4 + n, H.ls, H.ni / 3, H.nv), I = B.I; await turn();
+  const g = new T.BufferGeometry(), at = (k, a, m, nr = true) => g.setAttribute(k, new T.BufferAttribute(a, m, nr)); at('position', B.P, 4); at('normal', B.N, 4); at('aF', B.F, 4); at('aP', B.K, 4, false); at('aU', B.U, 2); at('aB', B.B, 4, false); g.setIndex(new T.BufferAttribute(I, 1));
   const c = H.lo.map((x, i) => (x + H.hi[i]) / 2), q = Math.hypot(...H.hi.map((x, i) => x - c[i])); g.boundingSphere = new T.Sphere(new V3(...c), q * 1.35 + 0.3); H.ix = Object.fromEntries(H.bones.map((x, i) => [x.n, i]));
   /* 毛のある面だけを取り出す */ const P = g.attributes.aP.array, F = g.attributes.aF.array, J = []; for (let i = 0; i < I.length; i += 3) { const [x, y, z] = [I[i] * 4 + 3, I[i + 1] * 4 + 3, I[i + 2] * 4 + 3]; if (P[x] === 1 && P[y] === 1 && P[z] === 1) J.push(I[i], I[i + 1], I[i + 2]); } let fur = null; if (J.length > 60) { fur = new T.InstancedBufferGeometry(); for (const k in g.attributes) fur.setAttribute(k, g.attributes[k]); fur.setIndex(new T.BufferAttribute(new Uint16Array(J), 1)); fur.instanceCount = 1; fur.boundingSphere = g.boundingSphere; }
   e.H = H; await paint(e); return { geo: g, H, fur };
 }
 /** 体を取りよせる。読みこみ済みなら .geo がある */
-export function zooBody(id) { let e = REG.get(id); if (!e) { e = { id, geo: null, H: null, use: 0 }; e.p = read(e).then((r) => Object.assign(e, r), (er) => { REG.delete(id); throw er; }); e.p.catch(() => {}); REG.set(id, e); } return e; }
+export function zooBody(id) { let e = REG.get(id); if (!e) { e = { id, geo: null, H: null, use: 0 }; e.p = read(e).then((r) => { Object.assign(e, r); e.use = G.uTime.value; tidy(); return e; }, (er) => { REG.delete(id); throw er; }); e.p.catch(() => {}); REG.set(id, e); } return e; }
 export const preload = (ids) => Promise.all(ids.map((k) => zooBody(k).p.catch(() => null)));
 export const EMPTY = new T.BufferGeometry(); for (const k of ['position', 'normal', 'aF', 'aP', 'aU', 'aB']) EMPTY.setAttribute(k, new T.BufferAttribute(new Float32Array(12), 4)); EMPTY.boundingSphere = new T.Sphere(new V3(), 1);
 // ---- 頂点 ----

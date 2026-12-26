@@ -6,6 +6,7 @@
  * 高さ (u16)・草/道/陰影のマスク・木や岩の配置を書き出す。
  */
 import { writeFileSync } from 'node:fs';
+import { grid } from './pack.mjs';
 import { createRequire } from 'node:module';
 import * as W from '../js/data/world.js';
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
@@ -111,9 +112,8 @@ for (let z = -1000; z < 1000; z += 7.5) for (let x = -1000; x < 1000; x += 7.5) 
 const can = new Float32Array(N * N); for (const [x, z, t] of obj) if (t < 5) each(x, z, 5, (o, X, Z) => { can[o] = Math.min(1, can[o] + ss(5.5, 1, Math.hypot(X - x, Z - z)) * 0.55); }); const cb = blur(can, 1);
 for (let o = 0; o < N * N; o++) mA[o * 3 + 2] = Math.round(cl(shade[o] * (1 - cb[o] * 0.42)) * 255);
 const u16 = new Uint16Array(N * N); let mn = 1e9, mx = -1e9; for (let o = 0; o < N * N; o++) { mn = Math.min(mn, H[o]); mx = Math.max(mx, H[o]); u16[o] = Math.round(cl((H[o] - HMIN) / (HMAX - HMIN)) * 65535); }
-// 上位/下位バイトを分け、横方向の差分にして可逆 WebP に (約 1/3 のサイズ)
-const pk = Buffer.alloc(N * N * 3); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, p = i ? u16[o - 1] : j ? u16[o - N] : 0, d = (u16[o] - p + 65536) & 65535; const zz = d & 0x8000 ? ((65535 - d) << 1) | 1 : d << 1; pk[o * 3] = (zz >> 8) & 255; pk[o * 3 + 1] = zz & 255; pk[o * 3 + 2] = (zz >> 16) & 255; }
-await Promise.all([sharp(pk, { raw: { width: N, height: N, channels: 3 } }).png({ compressionLevel: 9 }).toFile(OUT + 'height.png'), sharp(mA, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 92 }).toFile(OUT + 'mask_a.webp'), sharp(mB, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 92 }).toFile(OUT + 'mask_b.webp')]);
+// 高さは、となりから予測した値とのずれだけを書く (劣化なし。読む側は js/world/heightfield.js)
+writeFileSync(OUT + 'height.bin', grid(u16, N, N)); await Promise.all([sharp(mA, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 92 }).toFile(OUT + 'mask_a.webp'), sharp(mB, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 92 }).toFile(OUT + 'mask_b.webp')]);
 const ob = new Int16Array(obj.length * 5); obj.forEach((q, i) => { ob[i * 5] = Math.round(q[0] * 16); ob[i * 5 + 1] = Math.round(q[1] * 16); ob[i * 5 + 2] = q[2]; ob[i * 5 + 3] = Math.round(q[3] * 1000); ob[i * 5 + 4] = Math.round(q[4] * 10000); }); writeFileSync(OUT + 'objects.bin', Buffer.from(ob.buffer)); writeFileSync(OUT + 'rivers.json', JSON.stringify(rivers));
 log(`高さ ${mn.toFixed(1)}〜${mx.toFixed(1)}m  植生など ${obj.length} (${[...Array(10).keys()].map((t) => obj.filter((q) => q[2] === t).length)})`);
 for (const w of W.WAYPOINTS) console.log(w.name, at(w.x, w.z).toFixed(1)); console.log('山頂', at(W.PEAK.x, W.PEAK.z).toFixed(0), 'spawn', at(W.SPAWN.x, W.SPAWN.z).toFixed(1), 'アリーナ', at(W.ARENA.x, W.ARENA.z).toFixed(1), W.TOWERS.map((t) => at(t.x, t.z).toFixed(0)));

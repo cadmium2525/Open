@@ -8,6 +8,7 @@
  * - 髪や服の色替えもここで焼き込む
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { packTable } from './pack.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { jaw } from './people/face.mjs';
@@ -167,11 +168,10 @@ async function build(id, dir) {
     let w = [0, 1, 2, 3].map((q) => verts.wgt[i * 4 + q]); const s = w.reduce((a, b) => a + b, 0) || 1; w = w.map((x) => Math.round(x / s * 255)); const mx = w.indexOf(Math.max(...w)); w[mx] += 255 - w.reduce((a, b) => a + b, 0); for (let q = 0; q < 4; q++) { wgt[i * 4 + q] = w[q]; jnt[i * 4 + q] = w[q] ? bi.get(verts.jnt[i * 4 + q]) : 0; }
   }
   const flat = verts.tri.map((l) => l.sort((a, b) => a.order - b.order).flatMap((x) => x.tris)); const index = new Uint16Array([...flat[0], ...flat[1]]); if (n > 65535) throw new Error('頂点が多すぎます ' + n);
-  const chunks = [], meta = {}; let off = 0; const put = (k, a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); meta[k] = [off, a.length]; chunks.push(b); off += b.length; const pad = (4 - (off % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); off += pad; } };
-  put('pos', pos); put('nor', nor); put('uv', uv); put('jnt', jnt); put('wgt', wgt); put('idx', index);
-  for (const m in morphs) { const L = morphs[m]; const ix = new Uint16Array(L.map((x) => x[0])), d = new Int16Array(L.length * 3); L.forEach((x, i) => { for (let c = 0; c < 3; c++) d[i * 3 + c] = Math.round(x[c + 1] * PS); }); put('mi_' + m, ix); put('md_' + m, d); }
-  const head = Buffer.from(JSON.stringify({ id, src: CHARS[id].vrm, n, solid: flat[0].length, total: index.length, ps: 1 / PS, bones, human, springs, colliders: cg, morphs: Object.keys(morphs), lo, hi, buf: meta })); const pad = Buffer.alloc((4 - ((head.length + 8) % 4)) % 4, 32);
-  const hd = Buffer.alloc(8); hd.write('ECH1'); hd.writeUInt32LE(head.length + pad.length, 4); const file = Buffer.concat([hd, head, pad, ...chunks]); writeFileSync(OUT + id + '.bin', file);
+  const cols = {}, put = (k, a, c) => { cols[k] = [a, c]; };
+  put('pos', pos, 4); put('nor', nor, 4); put('uv', uv, 2); put('jnt', jnt, 4); put('wgt', wgt, 4); put('idx', index, 3);
+  for (const m in morphs) { const L = morphs[m]; const ix = new Uint16Array(L.map((x) => x[0])), d = new Int16Array(L.length * 3); L.forEach((x, i) => { for (let c = 0; c < 3; c++) d[i * 3 + c] = Math.round(x[c + 1] * PS); }); put('mi_' + m, ix, 1); put('md_' + m, d, 3); }
+  const file = packTable({ id, src: CHARS[id].vrm, n, solid: flat[0].length, total: index.length, ps: 1 / PS, bones, human, springs, colliders: cg, morphs: Object.keys(morphs), lo, hi }, cols); writeFileSync(OUT + id + '.bin', file);
   if (CHARS[id].make) { const C = {}; for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) { const k = mats[verts.mat[tris[t]]].name; C[k] = (C[k] || 0) + 1; } console.log('  ' + Object.entries(C).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' / ')); }
   console.log(id.padEnd(7), CHARS[id].vrm.padEnd(18), `頂点 ${n} 三角形 ${index.length / 3} 骨 ${bones.length} 高さ ${hi[1].toFixed(2)}m  ${(file.length / 1024).toFixed(0)}KB  アトラス倍率 ${k.toFixed(2)} 隠れた肌 ${build.cut[id]}`, [...new Set(mats.map((m) => m.kind + (m.blend ? '*' : '')))].join(' '));
 }
