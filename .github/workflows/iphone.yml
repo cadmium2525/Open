@@ -4,7 +4,7 @@ name: iphone
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/iphone.yml", "tools/iphone/*.sh", "tools/iphone/play.js"]
+    paths: [".github/workflows/iphone.yml"]
 permissions:
   contents: read
 concurrency:

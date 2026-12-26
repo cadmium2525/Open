@@ -1,0 +1,22 @@
+# 描画の係 (GPU プロセス) のメモリの内訳を、Mac の WebKit で量る (手もとで回せないので GitHub の機械で。公開リポジトリなので費用はかからない)
+name: mem
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/mem.yml", "tools/iphone/surf.sh", "tools/iphone/mac.sh", "tools/iphone/play.js"]
+permissions:
+  contents: read
+concurrency:
+  group: mem
+  cancel-in-progress: true
+jobs:
+  mem:
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ["low|game/?q=low&plan=dom", "mid|game/?q=mid&plan=dom"]
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: MEM=surf.sh bash tools/iphone/mac.sh '${{ matrix.v }}'
