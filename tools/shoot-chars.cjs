@@ -21,7 +21,7 @@ const [url, out, ...only] = process.argv.slice(2);
       for (const o of snap) E.scene.remove(o); if (cur) cur.visible = false; const a = (cur = await Actor.make(E, id)); a.visible = true; E.casters.length = 0; const d = CHARS[id], cute = d.pose === 'v_cute'; G.uSunDir.value.set(0.42, 0.62, 0.66).normalize();
       settle(a, null, 1.2, cute ? { joy: 0.5 } : { fun: 0.3 }, false); const h = a.c.wp('head'), i = shot(V(h.x + 0.16, h.y + 0.06, h.z + 1.5), V(h.x, h.y + 0.075, h.z), 16.5, 144, 144, 4);
       settle(a, null, 1.4, cute ? { joy: 0.6 } : { fun: 0.35 }, false); const h2 = a.c.wp('head'), bu = shot(V(h2.x + 0.3, h2.y - 0.02, h2.z + 2.1), V(h2.x, h2.y - 0.16, h2.z), 23, 440, 520, 2);
-      settle(a, d.pose, 1.5, cute ? { joy: 0.7 } : { fun: 0.4 }, true); const hs = a.h / 1.55, f = shot(V(0.55 * hs, 1.0 * hs, 4.2), V(0, 0.86 * hs, 0), 26.5, 600, 900, 2); return [i, bu, f].map((c) => c.toDataURL('image/webp', 0.88)); };
+      settle(a, d.pose, 1.5, cute ? { joy: 0.7 } : { fun: 0.4 }, true); const hs = a.h / 1.55, f = shot(V(0.55 * hs, 1.0 * hs, 4.2), V(0, (id === 'ren' ? 0.82 : 0.86) * hs, 0), id === 'ren' ? 28 : 26.5, 600, 900, 2); return [i, bu, f].map((c) => c.toDataURL('image/webp', 0.88)); };
     return CID; });
   fs.mkdirSync(out, { recursive: true }); for (const id of only.length ? only : ids) { const r = await p.evaluate((k) => shoot(k), id); r.forEach((d, i) => fs.writeFileSync(path.join(out, id + '_' + 'ibf'[i] + '.webp'), Buffer.from(d.split(',')[1], 'base64'))); console.log(id); }
   await b.close(); console.log('done');
