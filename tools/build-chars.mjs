@@ -173,7 +173,7 @@ async function build(id, dir) {
   const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), jnt = new Uint8Array(n * 4), wgt = new Uint8Array(n * 4); const PS = 32767 / 2.2;
   for (let i = 0; i < n; i++) {
     const kd = mats[verts.mat[i]].kind; for (let c = 0; c < 3; c++) { pos[i * 4 + c] = Math.round((verts.pos[i * 3 + c] - (c === 1 ? 1 : 0)) * PS); nor[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, verts.nor[i * 3 + c])) * 127); }
-    pos[i * 4 + 3] = TYPE[kd]; nor[i * 4 + 3] = Math.round(OUTL[kd] * 127);
+    pos[i * 4 + 3] = TYPE[kd]; { const o = verts.ol?.get(i); nor[i * 4 + 3] = o == null ? Math.round(OUTL[kd] * 127) : Math.max(2, Math.round(OUTL[kd] * o * 127)); } /* ol: 頂点ごとの輪郭線の太さの倍率 */
     let w = [0, 1, 2, 3].map((q) => verts.wgt[i * 4 + q]); const s = w.reduce((a, b) => a + b, 0) || 1; w = w.map((x) => Math.round(x / s * 255)); const mx = w.indexOf(Math.max(...w)); w[mx] += 255 - w.reduce((a, b) => a + b, 0); for (let q = 0; q < 4; q++) { wgt[i * 4 + q] = w[q]; jnt[i * 4 + q] = w[q] ? bi.get(verts.jnt[i * 4 + q]) : 0; }
   }
   const flat = verts.tri.map((l) => l.sort((a, b) => a.order - b.order).flatMap((x) => x.tris)); const index = new Uint16Array([...flat[0], ...flat[1]]); if (n > 65535) throw new Error('頂点が多すぎます ' + n);
