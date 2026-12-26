@@ -36,15 +36,17 @@ vec3 fog(vec3 col,vec3 wp){ vec3 v=wp-uCam; float d=length(v); vec3 dir=v/max(d,
   vec3 T=exp(-od*vec3(.72,.92,1.3))*(1.-smoothstep(2200.,5000.,d)); vec3 s=skyCol(normalize(vec3(dir.x,max(dir.y,.015)+.02,dir.z))); float mu=sat(dot(dir,uSunDir)); s+=uSunCol*.035*pow(mu,6.)*(1.-uNight); return col*T+s*uFogTint*(1.-T); }
 float viewDepth(vec3 wp){ return length(wp-uCam); }
 // しじま: 音が消えて、色のぬけた所 (0〜1)。n: ふちをみだすノイズ
-float hush(vec2 xz,float n){ float s=texture(uHush,wuv(xz)).r; if(s<.05) return 0.; s=smoothstep(.40,.53,s+(n-.5)*.55); for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>0.) s*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return s; }
+float hushS(float s,vec2 xz,float n){ if(s<.05) return 0.; s=smoothstep(.40,.53,s+(n-.5)*.55); for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>0.) s*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return s; }
+float hush(vec2 xz,float n){ return hushS(texture(uHush,wuv(xz)).r,xz,n); }
 vec3 pale(vec3 c,float s){ float l=dot(c,vec3(.34,.56,.10)); return mix(c,vec3(.92,.88,1.02)*(l*.92+.135),s); }
 /* しじまの縁をめぐる五本の細い線 (等高線のように、しじまの形をなぞる) */
-float hushLine(vec2 xz){ float s=texture(uHush,wuv(xz)).r; if(s<.02||s>.42) return 0.; float v=(s-.06)/.062,i=clamp(floor(v+.5),0.,4.); float o=smoothstep(.15,.07,abs(v-i))*smoothstep(150.,70.,length(xz-uCam.xz))*smoothstep(9.,26.,length(xz-uCam.xz)); for(int k=0;k<4;k++){ vec4 r=uHushR[k]; if(r.w>0.) o*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return o; }
+float hushLine(float s,vec2 xz){ if(s<.02||s>.42) return 0.; float v=(s-.06)/.062,i=clamp(floor(v+.5),0.,4.); float o=smoothstep(.15,.07,abs(v-i))*smoothstep(150.,70.,length(xz-uCam.xz))*smoothstep(9.,26.,length(xz-uCam.xz)); for(int k=0;k<4;k++){ vec4 r=uHushR[k]; if(r.w>0.) o*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return o; }
 // 広がっていく輪のふち (w が 1 をこえているあいだだけ光る)
 float hushEdge(vec2 xz){ float e=0.; for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>1.) e+=(r.w-1.)*smoothstep(1.7,0.,abs(length(xz-r.xy)-r.z+1.2)); } return e; }
 // 草の色 (地面と草の葉で共有して境目をなくす)
-vec3 grassTintL(vec2 xz,float lk){ if(uMap.w<1000.){ float n=texture(uNoise,xz*.009).r,n2=texture(uNoise,xz*.031+.37).g; vec3 g=mix(uTnA,uTnB,smoothstep(.22,.8,n)); return mix(g,mix(uTnB,vec3(dot(uTnB,vec3(.34,.5,.16)))*vec3(1.25,1.1,.6),.4),smoothstep(.55,.85,n2)*.5); } vec4 b=texture(uMaskB,wuv(xz)); float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g; vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(mix(pale(g,hush(xz,n2)),vec3(.80,.74,.58),hushLine(xz)*lk),vec3(.17,.12,.26),c)+vec3(.75,.68,.34)*hushEdge(xz); }
-vec3 grassTint(vec2 xz){ return grassTintL(xz,.12); }
+vec3 grassTintB(vec4 b,vec2 xz,float lk,out float hs){ float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g,h0=texture(uHush,wuv(xz)).r; hs=hushS(h0,xz,n2); vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(mix(pale(g,hs),vec3(.80,.74,.58),hushLine(h0,xz)*lk),vec3(.17,.12,.26),c)+vec3(.75,.68,.34)*hushEdge(xz); }
+vec3 grassTintH(vec2 xz,float lk,out float hs){ if(uMap.w<1000.){ hs=hush(xz,texture(uNoise,xz*.021+.37).g); float n=texture(uNoise,xz*.009).r,n2=texture(uNoise,xz*.031+.37).g; vec3 g=mix(uTnA,uTnB,smoothstep(.22,.8,n)); return mix(g,mix(uTnB,vec3(dot(uTnB,vec3(.34,.5,.16)))*vec3(1.25,1.1,.6),.4),smoothstep(.55,.85,n2)*.5); } return grassTintB(texture(uMaskB,wuv(xz)),xz,lk,hs); }
+vec3 grassTint(vec2 xz){ float h; return grassTintH(xz,.12,h); }
 `;
 /** フラグメント専用 (影) */
 export const FRAG = `

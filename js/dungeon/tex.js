@@ -43,7 +43,7 @@ vec4 S(vec2 uv,int L,out float em){ em=0.; float a=fb(uv*8.,8.,5),b=fb(uv*24.+3.
 /** 階の景色に合わせて 2 枚組の模様を作る */
 export function bakeTex(eng, th, size) {
   const ok = { moss: 0, amber: 1, mirror: 0, ice: 0, forge: 1, volt: 1, petal: 0, star: 2, heaven: 0, abyss: 1 }[th.id]; const u = { uW: { value: th.wall }, uF: { value: th.floor }, uK: { value: ok } };
-  const A = eng.bakeArray(size, 5, SRC + 'void main(){ float e; oC=S(vUv,uL,e)*vec4(.5,1.,1.,.7); }', { u }); // 明るさは半分にして入れる
-  const B = eng.bakeArray(size, 5, SRC + `uniform sampler2DArray uA; float H(vec2 o){ return textureLod(uA,vec3(vUv+o/vec2(textureSize(uA,0).xy),float(uL)),0.).a; } void main(){ float e; S(vUv,uL,e); float a=H(vec2(-1,0)),b=H(vec2(1,0)),c=H(vec2(0,-1)),d=H(vec2(0,1)),h=H(vec2(0)); float k=float(textureSize(uA,0).x)/512.; vec3 n=normalize(vec3((a-b)*3.4*k,(c-d)*3.4*k,1.)); float ao=0.; for(int i=0;i<8;i++){ float t=float(i)*.785; ao+=max(0.,H(vec2(cos(t),sin(t))*7.*k)-h); } oC=vec4(n.xy*.5+.5,sat(1.-ao*.42),sat(e*.6)); }`, { u: { ...u, uA: { value: A.texture } } });
+  const A = eng.bakeArray(size, 5, SRC + 'void main(){ float e; oC=S(vUv,uL,e)*vec4(.5,1.,1.,.7); }', { u, format: { anisotropy: 2 } }); // 明るさは半分にして入れる
+  const B = eng.bakeArray(size, 5, SRC + `uniform sampler2DArray uA; float H(vec2 o){ return textureLod(uA,vec3(vUv+o/vec2(textureSize(uA,0).xy),float(uL)),0.).a; } void main(){ float e; S(vUv,uL,e); float a=H(vec2(-1,0)),b=H(vec2(1,0)),c=H(vec2(0,-1)),d=H(vec2(0,1)),h=H(vec2(0)); float k=float(textureSize(uA,0).x)/512.; vec3 n=normalize(vec3((a-b)*3.4*k,(c-d)*3.4*k,1.)); float ao=0.; for(int i=0;i<8;i++){ float t=float(i)*.785; ao+=max(0.,H(vec2(cos(t),sin(t))*7.*k)-h); } oC=vec4(n.xy*.5+.5,sat(1.-ao*.42),sat(e*.6)); }`, { u: { ...u, uA: { value: A.texture } }, format: { anisotropy: 2 } });
   return { A, B, dispose() { A.dispose(); B.dispose(); } };
 }
