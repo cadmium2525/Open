@@ -5,12 +5,15 @@ export default ({ ramp, rampL }) => {
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   // ニットベストだけ染めて白シャツは残す
   const vest = (f, shirt) => (r, g, b) => { const l = lum(r, g, b); const t = ss(0.34, 0.5, l); return mix(f(l, l, l), shirt ? shirt(r, g, b) : [r, g, b], t); };
-  /** 顔の絵を整える: 鼻の茶色い線・目のふちの赤・口の橙と照りを消し、細い口の線と、小さな鼻の影を描く。e 目, n 鼻先の縦, m [口の縦, 半分のはば, 反り], c [地の色, 口の線, 鼻の影, ほお] */
-  const skin = ({ e, n, m, c: [S, L, N, B], er = 0.3, bl = 0, t = [1, 1, 1] }) => (r, g, b, u, v) => { let q = [r, g, b]; const x = Math.abs(u - 0.5), y = m[0] - m[2] * (x / m[1]) ** 2, G = (dx, dy) => Math.exp(-dx * dx - dy * dy); q = mix(q, S, 1 - (1 - (1 - er) * Math.min(1, 1.5 * G((x - 0.5 + e[0]) / 0.095, (v - e[1]) / 0.062))) * (1 - ss(0.080, 0.045, x) * ss(n - 0.075, n - 0.045, v) * ss(n + 0.055, n + 0.035, v)) * (1 - ss(m[1] + 0.055, m[1] + 0.03, x) * ss(m[0] - 0.045, m[0] - 0.025, v) * ss(m[0] + 0.055, m[0] + 0.035, v)));
-    q = mix(q, B, bl * G((x - 0.19) / 0.06, (v - n - 0.012) / 0.030)); q = mix(q, N, 0.75 * G((u - 0.5) / 0.0065, (v - n - 0.010) / 0.0055)); return mix(q, L, ss(m[1], m[1] * 0.80, x) * Math.exp(-(((v - y) / (0.0030 - 0.0012 * (x / m[1]))) ** 2)) * 0.95).map((a, i) => Math.min(1, a * t[i])); };
+  /** 顔の絵を整える: 鼻の茶色い線・目のふちの赤・口の橙と照りを消し、細い口の線と、小さな鼻の影を描く。e 目, n 鼻先の縦, m [口の縦, 半分のはば, 反り], c [地の色, 口の線, 鼻の影, ほお], lw 口の線の太さ */
+  const skin = ({ e, n, m, c: [S, L, N, B], er = 0.3, bl = 0, lw = 1, t = [1, 1, 1] }) => (r, g, b, u, v) => { let q = [r, g, b]; const x = Math.abs(u - 0.5), y = m[0] - m[2] * (x / m[1]) ** 2, G = (dx, dy) => Math.exp(-dx * dx - dy * dy); q = mix(q, S, 1 - (1 - (1 - er) * Math.min(1, 1.5 * G((x - 0.5 + e[0]) / 0.095, (v - e[1]) / 0.062))) * (1 - ss(0.080, 0.045, x) * ss(n - 0.075, n - 0.045, v) * ss(n + 0.055, n + 0.035, v)) * (1 - ss(m[1] + 0.055, m[1] + 0.03, x) * ss(m[0] - 0.045, m[0] - 0.025, v) * ss(m[0] + 0.055, m[0] + 0.035, v)));
+    q = mix(q, B, bl * G((x - 0.19) / 0.06, (v - n - 0.012) / 0.030)); q = mix(q, N, 0.75 * G((u - 0.5) / 0.0065, (v - n - 0.010) / 0.0055)); return mix(q, L, ss(m[1], m[1] * 0.80, x) * Math.exp(-(((v - y) / ((0.0030 - 0.0012 * (x / m[1])) * lw)) ** 2)) * 0.95).map((a, i) => Math.min(1, a * t[i])); };
+  /** レンのうしろ髪: 前髪と同じ茶に染め、先だけ元の紫を残す。hi いちばん明るい所, a 髪の上のはし, h 長さ, k0・k1 紫がまじり始める所と終わる所 */
+  const brown = (hi, a, h, k0, k1) => { const f = rampL(0, hi, '#2a1a16', '#6b4638', '#a9785f', '#d9a78d'); return (r, g, b, u, v) => mix(f(r, g, b), [r, g, b], ss(k0, k1, (v - a) / h) * 0.75); };
   const iris = (cols) => { const f = rampL(0.02, 0.75, ...cols); return (r, g, b) => f(r, g, b); };
   return {
     sora: {
+      face: skin({ e: [0.343, 0.54], n: 0.647, m: [0.759, 0.072, 0.004], c: [[0.972, 0.905, 0.842], [0.38, 0.18, 0.15], [0.74, 0.54, 0.46], [1, 1, 1]], er: 0.35, lw: 1.5 }),
       hair: rampL(0.02, 0.42, '#27324f', '#6f8fc4', '#dcebff', '#ffffff'),
       tops: (r, g, b, u, v) => { const l = lum(r, g, b); const white = rampL(0.35, 0.97, '#3b5684', '#a9c2e6', '#fbfdff')(r, g, b); const navy = rampL(0.35, 0.97, '#0d1530', '#1e3566', '#3d63a8')(r, g, b); const t = v < 0.46 ? ss(0.2, 0.36, Math.min(v, 1)) * 0.0 + (v > 0.4 ? 1 : 0) : ss(0.72, 0.76, v); return mix(white, navy, Math.max(t, u < 0.0 ? 1 : 0) * (l > 0 ? 1 : 1)); },
       bottoms: rampL(0, 0.35, '#0a0f20', '#27365e', '#5673a8'), shoes: rampL(0, 0.6, '#1a120d', '#6b4a30', '#d8b27a'), iris: iris(['#06262e', '#0e7f8c', '#7ff3e4', '#ffffff']),
@@ -25,6 +28,8 @@ export default ({ ramp, rampL }) => {
       iris: iris(['#04214a', '#1467c2', '#66d8ff', '#ffffff']), shoes: rampL(0, 0.6, '#101a30', '#33507f', '#a9c9ea'),
     },
     ren: {
+      face: skin({ e: [0.343, 0.54], n: 0.647, m: [0.759, 0.072, 0.001], c: [[0.972, 0.905, 0.842], [0.38, 0.18, 0.15], [0.74, 0.54, 0.46], [1, 1, 1]], er: 0.35, lw: 1.5 }),
+      hairback: brown(0.324, 0.0664, 0.842, 0.72, 0.98), F00_000_Hair_00_HAIR_02: brown(0.363, -0.0082, 1.013, 0.70, 0.95),
       tops: vest(rampL(0.05, 0.4, '#120a24', '#33205e', '#6d4bb0')), bottoms: rampL(0, 0.35, '#0c0818', '#241a3e', '#54418a'), iris: iris(['#1c0a40', '#6a35c8', '#c79bff', '#ffffff']),
       acc: (r, g, b) => [Math.min(1, r * 0.95), g * 1.5, b * 0.6], shoes: rampL(0, 0.6, '#0e0a14', '#3a2d4c', '#a48fc2'),
     },

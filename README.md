@@ -152,7 +152,7 @@ BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器な
 
 | 素材 | 出どころ | ライセンス |
 |---|---|---|
-| キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化） | CC0 |
+| キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化。ソラとレンは顔の輪郭も彫り直し） | CC0 |
 | リリア、クロノ | 体と顔の土台は VRoid プロジェクトのサンプルモデル（CC0）。髪・服・ブーツ・飾り・目と眉の絵は、設定画をもとに自作。顔の輪郭も設定画に合わせて彫り直し（`tools/people/`） | 体の土台は CC0。髪・服などは自作 |
 | BGM の生楽器の録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |

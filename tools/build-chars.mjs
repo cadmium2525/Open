@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { jaw } from './people/face.mjs';
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
 const sharp = require('sharp');
 const OUT = new URL('../assets/chars/', import.meta.url).pathname;
@@ -23,9 +24,10 @@ const ramp = (...cols) => { const c = cols.map(hex); return (r, g, b) => { const
 /** コントラストを調整してからグラデーション */
 const rampL = (lo, hi, ...cols) => { const f = ramp(...cols); return (r, g, b) => { const l = Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - lo) / (hi - lo))); return f(l, l, l); }; };
 export const CHARS = {
-  sora: { vrm: 'HairSample_Male' }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
+  /* jaw: 顔の輪郭の彫り直し (people/face.mjs) */
+  sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.010, d: [[0, 0], [0.06, 0.003], [0.11, 0.009], [0.16, 0.025], [0.2, 0.040], [0.3, 0.061], [0.4, 0.069], [0.5, 0.066], [0.58, 0.056], [0.68, 0.030], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
-  ren: { vrm: 'Sakurada_Fumiriya' }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
+  ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.045, tip: 0.007, d: [[0, 0], [0.06, 0.003], [0.11, 0.009], [0.16, 0.023], [0.2, 0.035], [0.3, 0.053], [0.4, 0.058], [0.5, 0.051], [0.58, 0.041], [0.68, 0.021], [0.85, 0]], nose: { up: 0.030, z: -0.010 }, mouth: { w: 0.74 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
   lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
@@ -100,6 +102,7 @@ async function build(id, dir) {
   }
   const pic = (m) => m.png || img(g.textures[m.tex].source);
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
+  if (CHARS[id].jaw) jaw({ verts, mats, g, morphs }, CHARS[id].jaw);
   // --- 服に隠れた肌を捨てる (動いた時の突き抜けを防ぎ、三角形も減らす)
   {
     const kd = (i) => mats[verts.mat[i]].kind, P = verts.pos, Nn = verts.nor, pants = id === 'sora' || id === 'ren'; const boneName = (i) => g.nodes[verts.jnt[i * 4 + [0, 1, 2, 3].reduce((m, q) => (verts.wgt[i * 4 + q] > verts.wgt[i * 4 + m] ? q : m), 0)]].name;
