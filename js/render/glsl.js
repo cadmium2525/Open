@@ -45,7 +45,7 @@ float viewDepth(vec3 wp){ return length(wp-uCam); }
 // しじま: 音が消えて、色のぬけた所 (0〜1)。n: ふちをみだすノイズ
 float hushS(float s,vec2 xz,float n){ if(s<.05) return 0.; s=smoothstep(.40,.53,s+(n-.5)*.55); for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>0.) s*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return s; }
 float hush(vec2 xz,float n){ return hushS(texture(uHush,wuv(xz)).r,xz,n); }
-vec3 pale(vec3 c,float s){ float l=dot(c,vec3(.34,.56,.10)); return mix(c,vec3(.92,.88,1.02)*(l*.92+.135),s); }
+vec3 pale(vec3 c,float s){ float l=dot(c,vec3(.34,.56,.10)); l=l*.92+.135; l/=1.+max(0.,l-.28)*1.35; /* 白い花の木だけが光って見えないよう、明るい側をおさえる */ return mix(c,vec3(.92,.88,1.02)*l,s); }
 /* しじまの縁をめぐる五本の細い線 (等高線のように、しじまの形をなぞる) */
 float hushLine(float s,vec2 xz){ if(s<.02||s>.42) return 0.; float v=(s-.06)/.062,i=clamp(floor(v+.5),0.,4.); float o=smoothstep(.15,.07,abs(v-i))*smoothstep(150.,70.,length(xz-uCam.xz))*smoothstep(9.,26.,length(xz-uCam.xz)); for(int k=0;k<4;k++){ vec4 r=uHushR[k]; if(r.w>0.) o*=1.-min(r.w,1.)*smoothstep(r.z,r.z-3.,length(xz-r.xy)); } return o; }
 // 広がっていく輪のふち (w が 1 をこえているあいだだけ光る)
