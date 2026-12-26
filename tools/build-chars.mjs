@@ -25,9 +25,9 @@ const ramp = (...cols) => { const c = cols.map(hex); return (r, g, b) => { const
 const rampL = (lo, hi, ...cols) => { const f = ramp(...cols); return (r, g, b) => { const l = Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - lo) / (hi - lo))); return f(l, l, l); }; };
 export const CHARS = {
   /* jaw: 顔の輪郭の彫り直し (people/face.mjs) */
-  sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.010, d: [[0, 0], [0.06, 0.003], [0.11, 0.009], [0.16, 0.025], [0.2, 0.040], [0.3, 0.061], [0.4, 0.069], [0.5, 0.066], [0.58, 0.056], [0.68, 0.030], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
+  sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.005, d: [[0, 0], [0.06, -0.001], [0.11, 0.002], [0.16, 0.015], [0.2, 0.030], [0.3, 0.056], [0.4, 0.069], [0.5, 0.070], [0.58, 0.062], [0.68, 0.034], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
-  ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.045, tip: 0.007, d: [[0, 0], [0.06, 0.003], [0.11, 0.009], [0.16, 0.023], [0.2, 0.035], [0.3, 0.053], [0.4, 0.058], [0.5, 0.051], [0.58, 0.041], [0.68, 0.021], [0.85, 0]], nose: { up: 0.030, z: -0.010 }, mouth: { w: 0.74 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
+  ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.045, tip: 0.002, d: [[0, 0], [0.06, -0.002], [0.11, 0.000], [0.16, 0.012], [0.2, 0.025], [0.3, 0.047], [0.4, 0.059], [0.5, 0.059], [0.58, 0.051], [0.68, 0.028], [0.85, 0]], nose: { up: 0.030, z: -0.010 }, mouth: { w: 0.74 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
   lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
