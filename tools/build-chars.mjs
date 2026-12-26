@@ -107,7 +107,7 @@ async function build(id, dir) {
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
   const own = /HairSample|Fumiriya/.test(CHARS[id].vrm);
   for (const m of mats) {
-    if (m.kind === 'eyewhite' && /HairSample/.test(CHARS[id].vrm)) m.png = await sharp(Buffer.from(whiteSvg())).png().toBuffer();
+    if (m.kind === 'eyewhite' && /HairSample/.test(CHARS[id].vrm)) m.png = await sharp(Buffer.from(whiteSvg(id === 'lilia' ? '#f3ecf1' : undefined))).png().toBuffer();
     if (!/EyeHighlight/.test(m.name) || m.png || id === 'lumiel') continue;
     if (own) m.png = await sharp(Buffer.from(hlSvg({ ...(/Female/.test(CHARS[id].vrm) ? { C: [[256, 256], [768, 256]], R: [118, 132] } : { C: [[251, 256], [772, 256]], R: [119, 133] }), hl: HL }))).png().toBuffer();
     else { const { data, info } = await sharp(pic(m)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let k = 0; k < data.length; k += 4) { data[k + 3] *= Math.min(data[k], data[k + 1], data[k + 2]) / 255; data[k] = data[k + 1] = data[k + 2] = 255; } m.png = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer(); } // 白い芯だけ残す

@@ -1,6 +1,6 @@
 // 顔の輪郭を、設定画に合わせて彫り直す (素体の頬〜あごは、まっすぐな V 字に近いため)
 import { ss, mix, tab, cross, nor, sub, mul, abs, min, max } from './kit.mjs';
-/** 以下の長さは「目〜あごの長さ」を 1 とする。nose { up }: 鼻先を上げる / eye { w, h, z0, tilt, iris }: 目頭を動かさずに横へ、上下へ広げる割合・下まぶただけの割合・目じりを上げる量・虹彩の大きさ / mouth { w, up }: 口の横幅の割合・上げる量 / chin: 横から見たあご先を前へ
+/** 以下の長さは「目〜あごの長さ」を 1 とする。nose { up }: 鼻先を上げる / eye { w, h, z0, tilt, iris }: 目頭を動かさずに横へ、上下へ広げる割合・下まぶただけの割合・目じりを上げる量・虹彩の大きさ・wrap 目じりを奥へ回りこませる量 (横顔で目が細くならないように) / mouth { w, up }: 口の横幅の割合・上げる量 / chin: 横から見たあご先を前へ
  *  d: 正面から見た横の位置 (単位 = 目〜あごの長さ) ごとに、えらの線を下げる量 / k: 頬骨から上の横幅をせばめる割合 / tip: あご先の丸み */
 export function jaw(c, { d, k = 0, tip = 0, nose = {}, eye = {}, mouth = {}, chin = 0, back = [1.0, 1.5] /* えらの奥で、下げるのをやめる所 */ }) {
   const v = c.verts, P = v.pos, kd = (i) => c.mats[v.mat[i]].kind, n = P.length / 3, N = c.g.nodes, par = new Map(); N.forEach((x, i) => (x.children || []).forEach((q) => par.set(q, i)));
@@ -17,6 +17,7 @@ export function jaw(c, { d, k = 0, tip = 0, nose = {}, eye = {}, mouth = {}, chi
   /** 目鼻口の動き [横, 縦, 前後]。kind: 顔の皮だけは、輪郭の手前で止める */
   const feat = (p, skin) => { const s = p[0] < 0 ? -1 : 1, x = abs(p[0]), y = p[1], fr = ss(0.02, 0.045, p[2]); let dx = 0, dy = 0, dz = 0; if (!fr) return [0, 0, 0];
     { const u = (x - ex) / ew, q = (y - ey) / eh, w = (1 - ss(1.05, 2.1, hy(u, q * 0.8))) * (skin ? 1 - ss(0.70, 0.88, x / E) : 1), m = ((eye.w || 0) * (x - (ex - ew)) + (eye.dx || 0) * ew) * w; dx += m; dz -= 0.43 * m * ss(-0.6, 0.6, u); dy += ((eye.h || 0) + (q < 0 ? (eye.lo || 0) * ss(0, -0.8, q) - (eye.inn || 0) * ss(-0.25, -1.1, u) : 0)) * (y - ey) * w + (eye.tilt || 0) * E * u * w; if (!skin && eye.out && u > 0.9) { const o = eye.out * (u - 0.9) * ew * ss(2.0, 1.4, q); dx += o; dy += o * 0.45; } }
+    if (eye.wrap) dz -= eye.wrap * E * ss(-0.5, 1.6, (x - ex) / ew) * (1 - ss(1.4, 3.8, abs(y - ey) / eh));
     { const w = (1 - ss(0.05, 0.20, x / E)) * Math.exp(-(((y - ny) / (0.115 * E)) ** 2)); dy += (nose.up || 0) * E * w; dz += (nose.z || 0) * E * w * (1 - ss(0, 0.08, x / E)); }
     { const w = 1 - ss(0.9, 2.1, hy(x / (0.21 * E), (y - my) / (0.15 * E))); dx += ((mouth.w ?? 1) - 1) * x * w; dy += (mouth.up || 0) * E * w; }
     { const h = (y - ch) / E, w = 1 - ss(0.08, 0.30, x / E); dz += chin * E * w * (ss(-0.10, 0.02, h) * (1 - ss(0.07, 0.20, h)) - 0.45 * Math.exp(-(((h - 0.235) / 0.05) ** 2))); }
