@@ -1,0 +1,5 @@
+# macOS に入っている WebKit で、自動で遊ばせる: wk.sh '名前|アドレス' …
+O=/tmp/iphone; mkdir -p $O; cd "$(dirname "$0")/../.."; L=$O/wk.txt; : > $L; node tools/iphone/serve.cjs 8125 $L "$PWD/_old" > /dev/null & S=$!; bash tools/iphone/mem.sh $L & M=$!; tail -f $L | cut -c1-300 & T=$!; trap "kill $S $M $T" EXIT
+swiftc -O tools/iphone/wk.swift -o /tmp/wk 2>&1 | tail -3
+for v in "$@"; do n=${v%%|*}; echo "==== $n" >> $L; c0=$(wc -l < $L); /tmp/wk "http://127.0.0.1:8125/${v#*|}&tag=$n&debug" 420 >> $L 2>&1 & W=$!; for i in $(seq 1 100); do sleep 4; [ $i = 20 ] && screencapture -x $O/$n.png 2>/dev/null; tail -n +$c0 $L | grep -q おわり && break; kill -0 $W 2>/dev/null || break; done; kill $W 2>/dev/null; sleep 4; done
+echo "---- 描画の別プロセスの記録"; log show --last 14m --style compact --predicate 'process == "com.apple.WebKit.GPU" AND (messageType == error OR messageType == fault)' 2>/dev/null | cut -c1-260 | awk '{k=substr($0,60,90)} !s[k]++' | tail -30; ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | tail -20

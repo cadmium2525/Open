@@ -12,10 +12,7 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 22
-    strategy:
-      fail-fast: false
-      matrix: { part: [old, new, mac] }
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -24,8 +21,7 @@ jobs:
       - name: 機械
         run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes | grep iOS
       - name: 試験
-        env: { PART: '${{ matrix.part }}' }
         run: bash tools/iphone/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'iphone-${{ matrix.part }}', path: /tmp/iphone, retention-days: 5 }
+        with: { name: iphone, path: /tmp/iphone, retention-days: 5 }
