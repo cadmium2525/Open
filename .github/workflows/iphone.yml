@@ -1,4 +1,5 @@
 # iPhone と同じ描画のしくみ (WebKit + Metal) で、自動で遊んで、描画が切れないかとメモリの量を見る試験 (公開リポジトリなので費用はかからない)
+# 途中で機械ごと固まることがあるので、段階ごとに記録を外へ出す
 name: iphone
 on:
   workflow_dispatch:
@@ -12,16 +13,50 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
-        continue-on-error: true
       - name: 機械
-        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes | grep iOS
-      - name: 試験
-        run: bash tools/iphone/run.sh
+        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; swiftc -O tools/iphone/wk.swift -o /tmp/wk; ls -la /tmp/wk
+      - name: '1-title'
+        if: always()
+        timeout-minutes: 4
+        run: bash tools/iphone/wk.sh 1-title 'game/index.html?plan=none&sec=10&q=mid' 60
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone, path: /tmp/iphone, retention-days: 5 }
+        timeout-minutes: 2
+        with: { name: '1-title', path: '/tmp/iphone/1-title*', retention-days: 3 }
+      - name: '2-field'
+        if: always()
+        timeout-minutes: 4
+        run: bash tools/iphone/wk.sh 2-field 'game/index.html?plan=field&sec=25&dyn=1&q=mid' 80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 2
+        with: { name: '2-field', path: '/tmp/iphone/2-field*', retention-days: 3 }
+      - name: '3-fight'
+        if: always()
+        timeout-minutes: 4
+        run: bash tools/iphone/wk.sh 3-fight 'game/index.html?plan=fight&sec=25&dyn=1&q=mid' 80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 2
+        with: { name: '3-fight', path: '/tmp/iphone/3-fight*', retention-days: 3 }
+      - name: '4-solo'
+        if: always()
+        timeout-minutes: 4
+        run: bash tools/iphone/wk.sh 4-solo 'game/index.html?plan=solo,swap&sec=25&dyn=1&q=mid' 110
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 2
+        with: { name: '4-solo', path: '/tmp/iphone/4-solo*', retention-days: 3 }
+      - name: '5-old'
+        if: always()
+        timeout-minutes: 4
+        run: bash tools/iphone/wk.sh 5-old 'old/index.html?plan=field,fight,solo&sec=25&dyn=1&q=mid' 140
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 2
+        with: { name: '5-old', path: '/tmp/iphone/5-old*', retention-days: 3 }
