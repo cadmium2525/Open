@@ -1,11 +1,11 @@
 // 途中で止まったことを覚えておく見張りと、メモリの使い方の段階
 //  level 0: ふつう / 1: 前に止まったことがある (画質は「標準」まで) / 2: また止まった (画質は「軽い」)
 //  lean  0: パソコン / 1: スマホ (細かすぎて見えない分の絵を小さく持つ) / 2: いちばん軽く
-const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', STEP = { ultra: 'high', high: 'mid', mid: 'low', low: 'low' };
+const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', LOG = 'ech_log', STEP = { ultra: 'high', high: 'mid', mid: 'low', low: 'low' };
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 30, phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
   boot() { const l = get(S(), LIVE); this.level = Math.min(2, get(S(), MEM)?.l || 0); if (l && !l.dev) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
   /** 見えているあいだだけ印を立てる。ふつうに閉じる・裏に回すと消えるので、残っていたら途中で落ちたとわかる */
@@ -15,5 +15,7 @@ export const guard = {
   /** 決めた画質を、この端末で保てる所まで下げる */
   cap(q) { return this.level > 1 ? 'low' : this.level && q !== 'low' ? 'mid' : q; }, step: (q) => STEP[q] || 'mid',
   /** 読み直したあと、題名をとばして続きへ戻るための印。続けて失敗した回数も数える */
+  /** できごとの控え (新しい 30 個)。描けなくなったときの画面に出して、原因をたどれるようにする。この端末の中だけに残る */
+  note(t) { const L = this.log, m = String(t).slice(0, 170), z = L[L.length - 1]; if (z && z[1] === m) { z[0] = Date.now(); z[2] = (z[2] || 1) + 1; } else L.push([Date.now(), m]); put(S(), LOG, L.slice(-30)); }, get log() { const L = get(S(), LOG); return Array.isArray(L) ? L : []; },
   mark(k) { put(W(), BACK, { t: Date.now(), k, n: (this.back?.n || 0) + 1 }); },
 };

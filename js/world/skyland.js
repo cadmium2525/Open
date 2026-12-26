@@ -9,8 +9,8 @@ import { rng, clamp, damp, TAU } from '../core/util.js';
 const V3 = T.Vector3, V4 = T.Vector4, sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
 // 材質 (aC.w): 0 塗り 1 骨 2 石 3 光 4 真鍮 5 水晶 6 黒鉄 7 大理石 8 木 9 布
-const VS = `in vec3 position,normal; in vec4 aC; out vec3 vP,vN,vL; flat out int vK; out vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=mat3(modelMatrix)*normal; vK=int(aC.w+.5); vC=aC.rgb; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FS = `in vec3 vP,vN,vL; flat in int vK; in vec3 vC; uniform sampler2DArray uAlb,uNrm; uniform float uAwk; uniform vec3 uTone; vec4 tx(vec2 p,float l){ vec4 a=texture(uAlb,vec3(p,l)); a.rgb*=a.rgb; return a; }
+const VS = `in vec3 position,normal; in vec4 aC; out vec3 vP,vN,vL; out float vKf; out vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vL=position; vN=mat3(modelMatrix)*normal; vKf=floor(aC.w+.5); vC=aC.rgb; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const FS = `in vec3 vP,vN,vL; in float vKf;\n#define vK int(vKf+.5)\n in vec3 vC; uniform sampler2DArray uAlb,uNrm; uniform float uAwk; uniform vec3 uTone; vec4 tx(vec2 p,float l){ vec4 a=texture(uAlb,vec3(p,l)); a.rgb*=a.rgb; return a; }
 void main(){ if(occl(vP,gl_FragCoord.xy)) discard; vec3 N=normalize(gl_FrontFacing?vN:-vN); vec3 V=uCam-vP; float d=length(V); V/=d; vec3 a=vC; float sp=.12,gl=22.,em=0.,met=0.,sss=0.; float n1=texture(uNoise,vL.xz*.11+vL.y*.07).r,n2=texture(uNoise,vL.xz*.047+vL.y*vec2(.031,.083)).g; float dn=1.-smoothstep(18.,75.,d); float ao=1.;
   vec3 w=pow(abs(N),vec3(5.)); w/=w.x+w.y+w.z;
   if(vK==1){ /* 骨: 縦の筋、くぼみの汚れ、うすい所は光がすける */ vec4 t=tx(vL.zy*.16,2.)*w.x+tx(vL.xz*.16,2.)*w.y+tx(vL.xy*.16,2.)*w.z; float g=texture(uNoise,vec2(dot(vL.xz,vec2(.9,.8)),vL.y*.11)).b; a*=mix(1.,.60+.42*g+.5*(t.r-.25),mix(.55,1.,dn)); a=mix(a,a*vec3(.44,.38,.36),smoothstep(.50,.95,n2+.25*(1.-t.a))*.42); a=mix(a,vec3(.12,.16,.07),smoothstep(.76,1.,n1*.6+N.y*.45)*.30); sss=.35; sp=.16; gl=26.; N=normalize(N+(vec3(g,n1,t.r)-.5)*.35*dn); }

@@ -19,12 +19,9 @@ jobs:
         with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
         continue-on-error: true
       - name: 機械
-        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone | head -30; system_profiler SPDisplaysDataType | head -20
-      - name: Mac の WebKit
-        run: bash tools/iphone/mac.sh
-      - name: iPhone シミュレーター
-        if: always()
-        run: bash tools/iphone/sim.sh
+        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes | tail -3
+      - name: 試験
+        run: bash tools/iphone/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: /tmp/iphone, retention-days: 5 }

@@ -48,8 +48,8 @@ function build() {
   return K.build();
 }
 const LAMP = [[-2.5, 9.6, 1], [2.5, 9.6, -1], [-3.3, -4.6, 1], [3.3, -4.6, -1]];
-const VS = `in vec3 position,normal; in vec4 aC; uniform float uBar[8]; out vec3 vP,vN,vL; flat out int vK; out vec3 vC; out float vB; void main(){ vec3 p=position; int k=int(aC.w+.5); vB=0.; if(k>6){ vB=uBar[k-7]; p.y-=vB*.045; } vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vL=position; vN=mat3(modelMatrix)*normal; vK=k; vC=aC.rgb; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FS = `in vec3 vP,vN,vL; flat in int vK; in vec3 vC; in float vB; uniform vec4 uLp[6]; uniform float uGy;
+const VS = `in vec3 position,normal; in vec4 aC; uniform float uBar[8]; out vec3 vP,vN,vL; out float vKf; out vec3 vC; out float vB; void main(){ vec3 p=position; int k=int(aC.w+.5); vB=0.; if(k>6){ vB=uBar[k-7]; p.y-=vB*.045; } vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vL=position; vN=mat3(modelMatrix)*normal; vKf=float(k); vC=aC.rgb; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const FS = `in vec3 vP,vN,vL; in float vKf;\n#define vK int(vKf+.5)\n in vec3 vC; in float vB; uniform vec4 uLp[6]; uniform float uGy;
  void main(){ if(occl(vP,gl_FragCoord.xy)) discard; vec3 N=normalize(gl_FrontFacing?vN:-vN); vec3 V=uCam-vP; float d=length(V); V/=d; vec3 a=vC; float gl=.25,sp=.12,em=0.; float n1=texture(uNoise,vP.xz*.31+vP.y*.17).r, n2=texture(uNoise,vP.xz*.11+vP.y*vec2(.07,.19)).g; float dn=1.-smoothstep(14.,55.,d);
   if(vK==1){ float g=texture(uNoise,vec2(dot(vL.xz,vec2(1.7,1.9)),vL.y*.16)).r; float r=texture(uNoise,vec2(dot(vL.xz,vec2(5.3,4.7)),vL.y*.42)).g; a*=mix(1.,.62+.45*g+.3*r,dn); sp=.05; }
   else if(vK==2){ a*=mix(1.,.86+.24*n1,dn); a=mix(a,a*vec3(.62,.66,.5),smoothstep(.45,0.,vP.y-uGy)*smoothstep(.3,.7,n1)*.7); sp=.03; }
