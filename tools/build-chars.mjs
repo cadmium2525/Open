@@ -34,6 +34,8 @@ export const CHARS = {
   lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
+/** 肌の絵にかかれた濃い桃色の影 (わき・ひざ・指・耳・首) をやわらげ、平らな塗りに近づける。k 効きめ */
+const calm = (c, k) => { const [r, g, b] = c, q = g / r, p = b / r; if (!k || r < 0.80 || q < 0.56 || q > 0.855 || p < 0.45 || b > g * 1.04) return c; const t = 0.62 * k * Math.min(1, (r - 0.80) / 0.05), d = 0.855 - q, R = r + Math.max(0, 0.965 - r) * t; return [R, R * (q + d * t), R * Math.min(1, p + d * t * 0.95)]; };
 let RECOLOR = {};
 try { RECOLOR = (await import(recolorFile)).default({ ramp, rampL, hex }); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
 
@@ -147,8 +149,8 @@ async function build(id, dir) {
   let k = 1.15; for (;;) { for (const e of ents) { const s = Math.min(1, (e.m.sc ?? SCALE[e.m.kind]) * k); e.w = Math.max(8, Math.round(e.crop[2] * s)) + PAD * 2; e.h = Math.max(8, Math.round(e.crop[3] * s)) + PAD * 2; } if (ents.every((e) => e.w <= ATLAS && e.h <= ATLAS) && pack(ents, ATLAS)) break; k *= 0.97; }
   const comps = []; const rc = RECOLOR[id] || {};
   for (const e of ents) {
-    const [cx, cy, cw, ch] = e.crop; const buf = Buffer.alloc(cw * ch * 4); const f = rc[e.m.name] || rc[e.m.kind];
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const s = ((((cy + y) % e.H) + e.H) % e.H * e.W + (((cx + x) % e.W) + e.W) % e.W) * 4, d = (y * cw + x) * 4; let c = [e.px[s] / 255 * e.m.col[0], e.px[s + 1] / 255 * e.m.col[1], e.px[s + 2] / 255 * e.m.col[2]]; if (f && !(e.paint && e.paint[s >> 2])) c = f(c[0], c[1], c[2], (cx + x) / e.W, (cy + y) / e.H); for (let q = 0; q < 3; q++) buf[d + q] = Math.max(0, Math.min(255, Math.round(c[q] * 255))); buf[d + 3] = e.px[s + 3]; }
+    const flat = e.m.kind === 'body' ? 1 : e.m.kind === 'face' ? 2 : 0; const [cx, cy, cw, ch] = e.crop; const buf = Buffer.alloc(cw * ch * 4); const f = rc[e.m.name] || rc[e.m.kind];
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const s = ((((cy + y) % e.H) + e.H) % e.H * e.W + (((cx + x) % e.W) + e.W) % e.W) * 4, d = (y * cw + x) * 4; let c = [e.px[s] / 255 * e.m.col[0], e.px[s + 1] / 255 * e.m.col[1], e.px[s + 2] / 255 * e.m.col[2]]; if (f && !(e.paint && e.paint[s >> 2])) c = f(c[0], c[1], c[2], (cx + x) / e.W, (cy + y) / e.H); if (flat && !(e.paint && e.paint[s >> 2])) c = calm(c, flat === 1 ? 1 : ((cx + x) / e.W - 0.5) ** 2 > 0.13 || (cy + y) / e.H > 0.87 || (cy + y) / e.H < 0.15 ? 1 : 0); for (let q = 0; q < 3; q++) buf[d + q] = Math.max(0, Math.min(255, Math.round(c[q] * 255))); buf[d + 3] = e.px[s + 3]; }
     bleed(buf, cw, ch); const iw = e.w - PAD * 2, ih = e.h - PAD * 2;
     // アルファと色を別々に縮小して、縁の色が濁らないようにする
     const rgb = await sharp(buf, { raw: { width: cw, height: ch, channels: 4 } }).removeAlpha().resize(iw, ih, { kernel: 'lanczos3', fit: 'fill' }).raw().toBuffer(); const al = await sharp(buf, { raw: { width: cw, height: ch, channels: 4 } }).extractChannel(3).resize(iw, ih, { kernel: 'cubic', fit: 'fill' }).raw().toBuffer(); const o = Buffer.alloc(iw * ih * 4); for (let i = 0; i < iw * ih; i++) { o[i * 4] = rgb[i * 3]; o[i * 4 + 1] = rgb[i * 3 + 1]; o[i * 4 + 2] = rgb[i * 3 + 2]; o[i * 4 + 3] = al[i]; }
