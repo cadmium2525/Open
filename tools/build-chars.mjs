@@ -12,6 +12,7 @@ import { packTable } from './pack.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { jaw } from './people/face.mjs';
+import { whiteSvg } from './people/eyes.mjs';
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
 const sharp = require('sharp');
 const OUT = new URL('../assets/chars/', import.meta.url).pathname;
@@ -103,6 +104,7 @@ async function build(id, dir) {
   }
   const pic = (m) => m.png || img(g.textures[m.tex].source);
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
+  if (/HairSample/.test(CHARS[id].vrm)) for (const m of mats) if (m.kind === 'eyewhite') m.png = await sharp(Buffer.from(whiteSvg())).png().toBuffer();
   if (CHARS[id].jaw) jaw({ verts, mats, g, morphs }, CHARS[id].jaw);
   // --- 服に隠れた肌を捨てる (動いた時の突き抜けを防ぎ、三角形も減らす)
   {

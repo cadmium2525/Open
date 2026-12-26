@@ -25,7 +25,7 @@ mix(Foe, {
   cry(S) { if (S.d && Math.random() < (S.ult ? 1 : 0.5)) this.voice(this.ally ? 0.3 : 0.6); },
 });
 MAKE.body = (f, seen) => {
-  const u = f.u, zu = zooU(f.seed, f.col, [[0.5, 0.5, 0.5], [0.8, 0.8, 0.8], [0.8, 0.4, 0.2]]); for (const k of ['uB', 'uExt', 'uPal', 'uEy', 'uEz', 'uTd', 'uTc', 'uTw', 'uTx']) u[k] = zu[k]; u.uE.value.set(1, 0, 0, 0); u.uOc.value = seen ? 1 : 0; f.B = u.uB.value; f.zo = zooBody(f.kind); f.J = {}; if (!f.el) { const c = f.K.cl || GOLD; f.col = c; u.uC.value.set(...c); u.uAur.value.set(...c, 0); }
+  const u = f.u, zu = zooU(f.seed, f.col, [[0.5, 0.5, 0.5], [0.8, 0.8, 0.8], [0.8, 0.4, 0.2]]); for (const k of ['uB', 'uExt', 'uPal', 'uEy', 'uEz', 'uTd', 'uTc', 'uTw', 'uTx', 'uEc', 'uLd']) u[k] = zu[k]; u.uE.value.set(1, 0, 0, 0); u.uOc.value = seen ? 1 : 0; f.B = u.uB.value; f.zo = zooBody(f.kind); f.J = {}; if (!f.el) { const c = f.K.cl || GOLD; f.col = c; u.uC.value.set(...c); u.uAur.value.set(...c, 0); }
   f.m = new T.Mesh(EMPTY, zooMat(u)); f.m.renderOrder = 5; f.g.eng.scene.add(f.m); f.dm = depthZ(u); f.g.eng.cast(f.m, f.dm, 0); u.uF.value.x = 1;
 };
 /** 主人公に当たるときの重さ。仲間の技の威力 (0.3〜3) を、野生の一撃の幅へ縮める */
