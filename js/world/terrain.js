@@ -45,7 +45,7 @@ export class Terrain {
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; eng.scene.add(this.mesh); this._f = new T.Frustum(); this._m = new T.Matrix4(); this._b = new T.Box3(); eng.pre.push((r, cam) => this.select(cam));
   }
   _bake() {
-    const e = this.e, Z = [1024, 768, 512][e.lean]; this.alb = e.bakeArray(Z, 5, `${ROCK}
+    const e = this.e, Z = [1024, 512, 384][e.lean]; this.alb = e.bakeArray(Z, 5, `${ROCK}
       void main(){ vec2 p=vUv; vec3 c=vec3(.5); float h=.5; float f=fb(p*8.,8.,6), f2=fb(p*32.+5.,32.,4);
       if(uL==0){ // 草の地面
         float b=0.; for(int i=0;i<3;i++){ float fi=float(i); vec2 q=p*vec2(46.+fi*13.,15.+fi*4.); q.x+=vn(p*8.+fi*3.,8.)*5.; b=max(b,vn(q+fi*7.,46.+fi*13.)*(.6+.4*vn(p*16.+fi,16.))); } h=sat(b*.75+f*.35); float cl=smoothstep(.35,.7,f); c=vec3(sat(.18+h*.62+cl*.18)); c*=.8+.35*f2; }

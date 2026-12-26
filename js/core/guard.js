@@ -5,7 +5,7 @@ const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', LOG = 'ech_log', ST
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  ver: 30, phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 31, phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
   boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0); if (m && this.level && (m.v !== this.ver || Date.now() - m.t > 2.6e8)) { /* 直した版に変わった・3 日ふつうに遊べた: 1 段戻してためす */ this.level--; this.keep(); } if (l && !l.dev && l.v === this.ver) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
   /** 見えているあいだだけ印を立てる。ふつうに閉じる・裏に回すと消えるので、残っていたら途中で落ちたとわかる */
@@ -19,6 +19,9 @@ export const guard = {
   note(t) { const L = this.log, m = String(t).slice(0, 170), z = L[L.length - 1]; if (z && z[1] === m) { z[0] = Date.now(); z[2] = (z[2] || 1) + 1; } else L.push([Date.now(), m]); put(S(), LOG, L.slice(-30)); }, get log() { const L = get(S(), LOG); return Array.isArray(L) ? L : []; },
   /** 描く細かさの段 (main.js の DYN)。落ち着いた段を覚えて、次はそこから始める。3 日たったら忘れる */
   dyn(q, k) { if (k === undefined) { const d = get(S(), 'ech_dyn'); return d && d.q === q && Date.now() - d.t < 2.6e8 ? Math.min(3, Math.max(0, d.k | 0)) : 0; } put(S(), 'ech_dyn', { q, k, t: Date.now() }); return k; },
+  /** 見張りの絵: 描画の係 (ブラウザの GPU プロセス) ごと落ちると、この 2D の絵は消える・読めなくなる。係は生きていて描く命令だけが失敗したのなら、残る */
+  canary() { try { const c = document.createElement('canvas'); c.width = c.height = 300; const x = (this.cn = c.getContext('2d')); x.fillStyle = '#f00'; x.fillRect(0, 0, 300, 300); } catch { this.cn = null; } },
+  alive() { if (!this.cn) return ''; let k = false; try { k = this.cn.getImageData(5, 5, 1, 1).data[0] > 200; } catch { /* 読めない = 落ちた */ } this.cn.canvas.width = 1; this.cn = null; return k ? '係は生きている' : '係ごと落ちた'; },
   /** 控えを、読める文字にする */
   text(n = 16) { const T = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.toTimeString().slice(0, 8)}`; }; return [navigator.userAgent.replace(/^.*?\(|\).*?(Version\/\S+|$)/g, ' $1').trim().slice(0, 90), ...this.log.slice(-n).map(([t, m, k]) => T(t) + ' ' + m + (k ? ' ×' + k : ''))].join('\n'); },
   mark(k) { put(W(), BACK, { t: Date.now(), k, n: (this.back?.n || 0) + 1 }); },

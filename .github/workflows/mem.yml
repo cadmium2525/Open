@@ -14,9 +14,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: ["low|game/?q=low&plan=dom", "mid|game/?q=mid&plan=dom"]
-    runs-on: macos-26
+        include:
+          - { os: macos-26, v: "new|game/?q=mid&plan=field,fight,free", mem: mem.sh }
+          - { os: macos-15, v: "old|old/?q=mid&plan=field,fight,free", mem: mem.sh }
+          - { os: macos-15, v: "dom|game/?q=mid&plan=dom", mem: surf.sh }
+          - { os: macos-26, v: "dom|game/?q=mid&plan=dom", mem: surf.sh }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: MEM=surf.sh bash tools/iphone/mac.sh '${{ matrix.v }}'
+      - uses: actions/checkout@v4
+        with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
+      - run: MEM=${{ matrix.mem }} bash tools/iphone/mac.sh '${{ matrix.v }}'
