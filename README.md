@@ -137,6 +137,9 @@
 - モンスターの体は、細かい型を計算で作り、毛並み・うろこ・しわなどの凹凸を絵に焼きつけてから、軽い形に落としています（`tools/zoo/lib.mjs`・`bake.mjs`）。このとき `meshoptimizer`・`watlas`・`sharp` を使うので、`npm install --prefix tools meshoptimizer watlas sharp` をしておいてください（ゲーム本体には入りません）。
 - プログラムを変えたら `npx eslint@9 -c tools/eslint.config.mjs js` で、読みこみ忘れや名前のまちがいがないか確かめてください。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
+- 地形の高さ・人・モンスターの `.bin` は、となりとの差に直してから gzip で縮めたものです（読む側は `js/core/pack.js`、書く側は `tools/pack.mjs`）。書きこむ時に、元に戻して誤差を確かめます。
+- 人の顔やモンスターの見た目を変えたら、画面用の絵も `node tools/shoot-chars.cjs`・`shoot-zoo.cjs`・`shoot-monsters.cjs` で撮り直してください。
+- 見えなくなったモンスターや人の絵・形は、GPU のメモリから消えます（`js/zoo/body.js` の `keep()`、`js/char/character.js` の `drop()`）。
 
 ### 音
 
