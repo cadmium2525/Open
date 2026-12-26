@@ -3,16 +3,16 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 /** th: 目じり (上がる +), kx/ky: 目の幅と高さ, kj: あごの細さ, kc: あごの長さ, ch: ほおのふくらみ, br: まゆ (外が上がる +), by: まゆの高さ, bg: 前髪のそろわなさ */
 const FACE = {
   sora: { th: 0.083, kx: 0.02, ky: -0.037, kj: 0.028, kc: 0, ch: 0, br: 0.075, by: 0 },
-  mio: { th: -0.33, kx: 0.05, ky: 0.1, kj: -0.07, kc: -0.0015, ch: 0.02, br: -0.18, by: 0.002, bg: 0.006 },
-  akane: { th: 0.33, kx: 0.07, ky: 0.025, kj: 0.055, kc: -0.0005, ch: -0.01, br: 0.21, by: -0.001, bg: 0.005 },
+  mio: { th: -0.33, kx: 0.05, ky: 0.1, kj: -0.07, kc: -0.0015, ch: 0.02, br: -0.18, by: 0.002 },
+  akane: { th: 0.33, kx: 0.07, ky: 0.025, kj: 0.055, kc: -0.0005, ch: -0.01, br: 0.21, by: -0.001 },
   ren: { th: 0.066, kx: 0.07, ky: -0.13, kj: 0.030, kc: -0.0030, ch: -0.02, br: 0.03, by: -0.002 },
   ciel: { th: 0.231, kx: 0.08, ky: 0.025, kj: 0.07, kc: 0, ch: 0, br: 0.09, by: 0.001 },
-  coco: { th: -0.132, kx: 0.10, ky: 0.125, kj: -0.14, kc: -0.0035, ch: 0.05, br: -0.09, by: 0.002, bg: 0.004 },
+  coco: { th: -0.132, kx: 0.10, ky: 0.125, kj: -0.14, kc: -0.0035, ch: 0.05, br: -0.09, by: 0.002 },
   nel: { th: 0.165, kx: 0.05, ky: 0.138, kj: -0.042, kc: -0.0030, ch: 0.03, br: -0.06, by: 0.003 },
-  lumiel: { th: -0.264, kx: 0.03, ky: -0.062, kj: -0.014, kc: 0.0010, ch: 0.01, br: -0.15, by: 0.002, bg: 0.006 },
+  lumiel: { th: -0.264, kx: 0.03, ky: -0.062, kj: -0.014, kc: 0.0010, ch: 0.01, br: -0.15, by: 0.002 },
   lilia: { th: 0.06, kx: 0.0, ky: 0.0, kj: 0.0, kc: 0, ch: 0, br: 0, by: 0 },
   chrono: { th: 0.02, kx: 0, ky: 0, kj: 0.02, kc: 0, ch: 0, br: -0.10, by: 0 },
-  nox: { th: 0.165, kx: 0.09, ky: -0.25, kj: 0.098, kc: 0.0040, ch: -0.02, br: 0.09, by: -0.001, bg: 0.005 },
+  nox: { th: 0.165, kx: 0.09, ky: -0.25, kj: 0.098, kc: 0.0040, ch: -0.02, br: 0.09, by: -0.001 },
 };
 export function face(h, P, morph) {
   const f = FACE[h.id]; if (!f) return; const ps = h.ps, n = P.length / 4, at = (i) => { let y = 0, z = 0; for (; i >= 0; i = h.bones[i].p) { y += h.bones[i].t[1]; z += h.bones[i].t[2]; } return [y, z]; }; const [ey] = at(h.human.leftEye), [, hz] = at(h.human.head);

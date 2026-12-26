@@ -31,7 +31,7 @@ const blur = async (sharp, a, w, h, s) => { const o = await sharp(Buffer.from(a.
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), tone = (C, x) => { const n = C.length - 1, q = clamp(x) * n, i = min(n - 1, Math.floor(q)), f = q - i; return [0, 1, 2].map((k) => mix(C[i][k], C[i + 1][k], f)); };
 
 export const NINE = {
-  mio: async (c) => { fringe(c); return c.vbase; },
+  mio: async (c) => { fringe(c, { eye: 0.014 }); return c.vbase; },
   coco: async (c) => { fringe(c, { k: 0.5 }); return c.vbase; },
   akane: async (c) => { fringe(c); return c.vbase; },
   /** ルミエル: 板のようだった緑のリボンを、蝶結びと 2 本の垂れに */
