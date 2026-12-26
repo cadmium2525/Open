@@ -141,6 +141,9 @@
 - 設定画のある人を作るときは、設定画と同じ向きから撮った 3D を `python3 tools/overlay.py 設定画.png 3D.png 出力.jpg` で重ね、ちがう所を直してまた重ねます。測ったずれは `tools/people/warp.mjs` の寸法の表に書くと、体・服・骨がいっしょに動きます。
 - 人の顔やモンスターの見た目を変えたら、画面用の絵も `node tools/shoot-chars.cjs`・`shoot-zoo.cjs`・`shoot-monsters.cjs` で撮り直してください。
 - 見えなくなったモンスターや人の絵・形は、GPU のメモリから消えます（`js/zoo/body.js` の `keep()`、`js/char/character.js` の `drop()`）。
+- 人の絵（`assets/chars/<名前>.webp`）を変えたら、`ASTCENC=<astcenc の場所> node tools/char-astc.mjs <名前>` で、スマホの GPU がそのまま読める形（`<名前>_t.bin`）も作り直してください。読めない端末は、これまでどおり `.webp` を使います。
+- 描画の接続が切れたとき（iPhone で、メモリが足りないときや裏に回したあとに起こります）は、ページを読み直さずにその場で描き直して続けます（`js/game/main.js` の `onLost()`・`onBack()`、`js/render/engine.js` の `back()`）。1 回だけ描く絵を新しく作るときは、`eng.bake()`・`eng.bakeArray()`・`eng.once()` を使うと、戻ったときに自動で描き直されます。
+- 遊んでいる最中に落ちたときは、次に開いたときに画質を 1 段下げて始めます（`js/core/guard.js`）。設定で画質を選び直すと、元に戻ります。
 
 ### 音
 

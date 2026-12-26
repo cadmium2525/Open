@@ -51,6 +51,8 @@ export class Sky {
     this.sunR = new T.Vector3(); this.moonR = new T.Vector3(); this._ts = 0; this._tick = 0; eng.pre.push(Object.assign((r, cam, dt) => this.draw(r, cam, dt), { sky: 1 })); this.setCloudRes();
   }
   setCloudRes() { const n = this.e.q.cloud; if (this.cr === n) return; this.cr = n; this.cl?.forEach((c) => c.dispose()); this.cl = [0, 1, 2].map(() => new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter })); this.tile = 0; this.nt = n / 128; this.need = true; }
+  /** 描画の接続が戻った: 空の色・雲・遠い影を、はじめから描き直す */
+  back() { this._lut = this.need = true; this._cy = 0; }
   /** 時刻 (0〜24) から光を決める */
   setTime(h) {
     this.hour = ((h % 24) + 24) % 24; const th = ((this.hour - 6) / 12) * Math.PI, tl = 0.98; this.sunR.set(Math.cos(th), Math.sin(th) * Math.sin(tl), Math.sin(th) * Math.cos(tl) + 0.12).normalize(); const mt = th + Math.PI; this.moonR.set(Math.cos(mt) * 0.9, Math.abs(Math.sin(mt)) * Math.sign(Math.sin(mt)) * 0.72, -0.55 + Math.sin(mt) * 0.25).normalize();

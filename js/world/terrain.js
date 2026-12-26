@@ -45,7 +45,7 @@ export class Terrain {
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; eng.scene.add(this.mesh); this._f = new T.Frustum(); this._m = new T.Matrix4(); this._b = new T.Box3(); eng.pre.push((r, cam) => this.select(cam));
   }
   _bake() {
-    const e = this.e; this.alb = e.bakeArray(1024, 5, `${ROCK}
+    const e = this.e, Z = [1024, 768, 512][e.lean]; this.alb = e.bakeArray(Z, 5, `${ROCK}
       void main(){ vec2 p=vUv; vec3 c=vec3(.5); float h=.5; float f=fb(p*8.,8.,6), f2=fb(p*32.+5.,32.,4);
       if(uL==0){ // 草の地面
         float b=0.; for(int i=0;i<3;i++){ float fi=float(i); vec2 q=p*vec2(46.+fi*13.,15.+fi*4.); q.x+=vn(p*8.+fi*3.,8.)*5.; b=max(b,vn(q+fi*7.,46.+fi*13.)*(.6+.4*vn(p*16.+fi,16.))); } h=sat(b*.75+f*.35); float cl=smoothstep(.35,.7,f); c=vec3(sat(.18+h*.62+cl*.18)); c*=.8+.35*f2; }
@@ -59,7 +59,7 @@ export class Terrain {
       else { // 雪
         h=sat(fb(p*5.,5.,6)*.8+f2*.15); c=vec3(.78,.84,.92)+h*.14; }
       oC=vec4(sqrt(c),h); }`);
-    this.nrm = e.bakeArray(1024, 5, `uniform sampler2DArray uA; ${ROCK} void main(){ float e=1./1024.; float l=float(uL); if(uL==2){ vec4 z; float h=rockH(vUv,z); vec2 g=vec2(rockH(vUv+vec2(e,0),z)-h,rockH(vUv+vec2(0,e),z)-h)*1024./9.; g*=min(1.,1.9/max(length(g),1e-4)); oC=vec4(normalize(vec3(-g,1.))*.5+.5,h); return; } float a=texture(uA,vec3(vUv-vec2(e,0),l)).a,b=texture(uA,vec3(vUv+vec2(e,0),l)).a,c=texture(uA,vec3(vUv-vec2(0,e),l)).a,d=texture(uA,vec3(vUv+vec2(0,e),l)).a; float k=uL==4?3.:uL==3?3.5:5.; vec3 n=normalize(vec3((a-b)*k,(c-d)*k,1.)); oC=vec4(n*.5+.5,1.); }`, { u: { uA: { value: this.alb.texture } } });
+    this.nrm = e.bakeArray(Z, 5, `uniform sampler2DArray uA; ${ROCK} void main(){ float e=1./${Z}.; float l=float(uL); if(uL==2){ vec4 z; float h=rockH(vUv,z); vec2 g=vec2(rockH(vUv+vec2(e,0),z)-h,rockH(vUv+vec2(0,e),z)-h)*${Z}./9.; g*=min(1.,1.9/max(length(g),1e-4)); oC=vec4(normalize(vec3(-g,1.))*.5+.5,h); return; } float a=texture(uA,vec3(vUv-vec2(e,0),l)).a,b=texture(uA,vec3(vUv+vec2(e,0),l)).a,c=texture(uA,vec3(vUv-vec2(0,e),l)).a,d=texture(uA,vec3(vUv+vec2(0,e),l)).a; float k=uL==4?3.:uL==3?3.5:5.; k*=${(Z / 1024).toFixed(3)}; vec3 n=normalize(vec3((a-b)*k,(c-d)*k,1.)); oC=vec4(n*.5+.5,1.); }`, { u: { uA: { value: this.alb.texture } } });
   }
   select(cam) {
     this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const F = this._f.setFromProjectionMatrix(this._m), c = G.uCam.value, arr = this.inst.array, R0 = this.mesh.material.uniforms.uRng.value; let n = 0; const B = this._b;
