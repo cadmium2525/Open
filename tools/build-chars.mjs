@@ -27,7 +27,7 @@ export const CHARS = {
   /* jaw: 顔の輪郭の彫り直し (people/face.mjs) */
   sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.005, d: [[0, 0], [0.06, -0.001], [0.11, 0.002], [0.16, 0.015], [0.2, 0.030], [0.3, 0.056], [0.4, 0.069], [0.5, 0.070], [0.58, 0.062], [0.68, 0.034], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
-  ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.045, tip: 0.002, d: [[0, 0], [0.06, -0.002], [0.11, 0.000], [0.16, 0.012], [0.2, 0.025], [0.3, 0.047], [0.4, 0.059], [0.5, 0.059], [0.58, 0.051], [0.68, 0.028], [0.85, 0]], nose: { up: 0.030, z: -0.010 }, mouth: { w: 0.74 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
+  ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.012, tip: 0.002, d: [[0, 0], [0.06, -0.002], [0.11, 0.000], [0.16, 0.012], [0.2, 0.025], [0.3, 0.047], [0.4, 0.059], [0.5, 0.059], [0.58, 0.051], [0.68, 0.028], [0.85, 0]], nose: { up: 0.040, z: -0.010 }, mouth: { w: 0.74, up: 0.020 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
   lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
