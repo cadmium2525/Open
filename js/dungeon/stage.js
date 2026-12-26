@@ -58,7 +58,7 @@ const FS = LIT + ROSE + `in vec3 vP,vN,vL; in vec2 vU; in vec4 vM; uniform sampl
  uniform int uTh;
 #endif
 
- vec3 refl(vec3 p,vec3 R,vec3 fb,float j){ float t=.35+j*.35,st=.55; for(int i=0;i<15;i++){ vec3 q=p+R*t; vec4 c=uPrevVP*vec4(q,1.); if(c.w<=0.) break; vec2 w=c.xy/c.w*.5+.5; if(w.x<0.||w.x>1.||w.y>1.||w.y<0.) break; vec4 h=texture(uHist,w); float df=length(q-uCam)-h.a; if(df>0.&&df<st*1.3+.35){ vec2 ed=smoothstep(vec2(0.),vec2(.08),w)*smoothstep(vec2(1.),vec2(.92),w); return mix(fb,clamp(h.rgb,0.,9.),ed.x*ed.y); } st*=1.24; t+=st; } return fb; }
+ vec3 refl(vec3 p,vec3 R,vec3 fb,float j){ float t=.35+j*.35,st=.55; for(int i=0;i<15;i++){ vec3 q=p+R*t; vec4 c=uPrevVP*vec4(q,1.); if(c.w<=0.) break; vec2 w=c.xy/c.w*.5+.5; if(w.x<0.||w.x>1.||w.y>1.||w.y<0.) break; vec4 h=texture(uHist,w); float df=length(q-uCam)-h.a; if(df>0.&&df<st*1.3+.35){ float a=max(t-st,0.),b=t; for(int k=0;k<5;k++){ float m=(a+b)*.5; q=p+R*m; c=uPrevVP*vec4(q,1.); vec2 w2=c.xy/c.w*.5+.5; vec4 h2=texture(uHist,w2); float e=length(q-uCam)-h2.a; if(e>0.){ b=m; w=w2; h=h2; df=e; } else a=m; } vec2 ed=smoothstep(vec2(0.),vec2(.08),w)*smoothstep(vec2(1.),vec2(.92),w); return mix(fb,clamp(h.rgb,0.,9.),ed.x*ed.y*smoothstep(.75,.25,df)); } st*=1.24; t+=st; } return fb; }
  float rg(float r,float a,float w){ return smoothstep(w,w*.3,abs(r-a)); }
  void main(){
 #ifdef KS
