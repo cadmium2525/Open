@@ -22,4 +22,8 @@ jobs:
         run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; swiftc -O tools/iphone/wk.swift -o /tmp/wk; ls -la /tmp/wk
       - name: 調べる用のページ
         timeout-minutes: 19
-        run: (python3 -m http.server 8130 >/dev/null 2>&1 &); sleep 1; /tmp/wk 'http://127.0.0.1:8130/tools/iphone/check.html?auto' 1000 | tail -40
+        run: |
+          (python3 -m http.server 8130 >/dev/null 2>&1 &); sleep 1
+          # 見張りの試験: 起動の 45 秒後に、描画の係 (GPU プロセス) を落とす
+          (sleep 45; echo '### GPU の係を落とす'; pkill -9 -f com.apple.WebKit.GPU) &
+          /tmp/wk 'http://127.0.0.1:8130/tools/iphone/check.html?auto' 1000 | grep -v 起動中 | tail -60
