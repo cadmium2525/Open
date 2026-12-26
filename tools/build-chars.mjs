@@ -61,16 +61,19 @@ function bleed(px, w, h) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (px[i + 3] > 24) continue; for (let l = 1; l < lv.length; l++) { const p = lv[l], j = (Math.min(p.h - 1, y >> l) * p.w + Math.min(p.w - 1, x >> l)) * 4; if (p.c[j + 3] > 0) { for (let k = 0; k < 3; k++) px[i + k] = p.c[j + k] / p.c[j + 3]; break; } } }
 }
 
-/** スカイライン法で詰める */
+/** 最大長方形法で詰める。並べ順を変えて、入るものを採用する */
 function pack(rects, S) {
-  let sky = [[0, 0, S]]; const pos = [];
-  for (const r of [...rects].sort((a, b) => b.h - a.h || b.w - a.w)) {
-    let best = null;
-    for (let i = 0; i < sky.length; i++) { const x = sky[i][0]; if (x + r.w > S) continue; let y = 0, k = i, left = r.w; while (left > 0 && k < sky.length) { y = Math.max(y, sky[k][1]); left -= sky[k][2]; k++; } if (left > 0 || y + r.h > S) continue; if (!best || y < best.y) best = { x, y }; }
-    if (!best) return null;
-    r.x = best.x; r.y = best.y; const ns = []; for (const [x, y, w] of sky) { const a = x, b = x + w, ra = r.x, rb = r.x + r.w; if (b <= ra || a >= rb) { ns.push([x, y, w]); continue; } if (a < ra) ns.push([a, y, ra - a]); if (b > rb) ns.push([rb, y, b - rb]); } ns.push([r.x, r.y + r.h, r.w]); ns.sort((a, b) => a[0] - b[0]); sky = ns;
+  for (const key of [(r) => r.w * r.h, (r) => Math.max(r.w, r.h), (r) => r.h, (r) => r.w, (r) => r.w + r.h]) for (const mode of [0, 1]) {
+    let free = [[0, 0, S, S]], ok = true;
+    for (const r of [...rects].sort((a, b) => key(b) - key(a))) {
+      let best = null; for (const [x, y, w, h] of free) { if (r.w > w || r.h > h) continue; const a = Math.min(w - r.w, h - r.h), b = Math.max(w - r.w, h - r.h), q = mode ? [y + r.h, x] : [a, b]; if (!best || q[0] < best.q[0] || (q[0] === best.q[0] && q[1] < best.q[1])) best = { q, x, y }; }
+      if (!best) { ok = false; break; } r.x = best.x; r.y = best.y; const nf = [];
+      for (const [x, y, w, h] of free) { if (r.x >= x + w || r.x + r.w <= x || r.y >= y + h || r.y + r.h <= y) { nf.push([x, y, w, h]); continue; } if (r.x > x) nf.push([x, y, r.x - x, h]); if (r.x + r.w < x + w) nf.push([r.x + r.w, y, x + w - r.x - r.w, h]); if (r.y > y) nf.push([x, y, w, r.y - y]); if (r.y + r.h < y + h) nf.push([x, r.y + r.h, w, y + h - r.y - r.h]); }
+      free = nf.filter((a, i) => !nf.some((b, k) => k !== i && b[0] <= a[0] && b[1] <= a[1] && b[0] + b[2] >= a[0] + a[2] && b[1] + b[3] >= a[1] + a[3] && (k < i || b[2] * b[3] > a[2] * a[3])));
+    }
+    if (ok) return rects;
   }
-  return rects;
+  return null;
 }
 
 async function build(id, dir) {
