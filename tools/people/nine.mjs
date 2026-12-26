@@ -66,6 +66,11 @@ function calm(D, w, h, sk) {
     }
     for (let a = 0; a < 3; a++) D[q + a] = Math.round(c[a]);
   }
+  // 仕上げ: 鼻と口のまわりに残る四角い塗りあとを、大きくぼかした肌の色へなじませる。鼻・口・ほおの模様はそのまま残す
+  const X0 = 344, X1 = 680, Y0 = 580, Y1 = 852, G = 8, gw = (X1 - X0) / G, gh = (Y1 - Y0) / G, mark = (o) => { const l = L(D[o], D[o + 1], D[o + 2]) / ls; return max(ss(0.95, 0.86, l), ss(0.02, 0.09, D[o + 2] / D[o] - sk[2] / sk[0]), ss(0.02, 0.09, sk[2] / sk[0] - D[o + 2] / D[o])); };
+  let g = []; for (let b = 0; b < gh; b++) for (let a = 0; a < gw; a++) { const t = [0, 0, 0, 1e-6]; for (let y = 0; y < G; y += 2) for (let x = 0; x < G; x += 2) { const o = at(X0 + a * G + x, Y0 + b * G + y), k = (1 - mark(o)) ** 2; for (let e = 0; e < 3; e++) t[e] += D[o + e] * k; t[3] += k; } g.push(t); }
+  for (let n = 0; n < 9; n++) g = g.map((_, i) => { const a = i % gw, b = (i - a) / gw, t = [0, 0, 0, 0]; for (const [u, v, k] of [[0, 0, 2], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]]) { const o = g[max(0, min(gh - 1, b + v)) * gw + max(0, min(gw - 1, a + u))]; for (let e = 0; e < 4; e++) t[e] += o[e] * k; } return t.map((e) => e / 6); });
+  for (let j = Math.round(Y0 * s); j < Y1 * s; j++) for (let i = Math.round(X0 * s); i < X1 * s; i++) { const x = i / s, y = j / s, k = ss(X0, X0 + 46, x) * ss(X1, X1 - 46, x) * ss(Y0, Y0 + 40, y) * ss(Y1, Y1 - 40, y), o = (j * w + i) * 4, m = mark(o); if (k <= 0) continue; const fa = max(0, min(gw - 1.001, (x - X0) / G - 0.5)), fb = max(0, min(gh - 1.001, (y - Y0) / G - 0.5)), a = floor(fa), b = floor(fb), u = fa - a, v = fb - b, p = [0, 1, 2, 3].map((e) => mix(mix(g[b * gw + a][e], g[b * gw + a + 1][e], u), mix(g[(b + 1) * gw + a][e], g[(b + 1) * gw + a + 1][e], u), v)); for (let e = 0; e < 3; e++) D[o + e] = Math.round(mix(D[o + e], p[e] / p[3], k * (1 - m))); }
 }
 /** 閉じた目を、細い 1 本の線にする: 上まつ毛の帯を閉じた線へ寄せて薄くし、瞳は線の高さへたたむ。まぶたの上に残る赤い塗りは、まわりの肌の色へ戻す */
 export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
