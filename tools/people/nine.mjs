@@ -69,6 +69,8 @@ export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
 }
 
 export const NINE = {
+  /** シエル: 肩の出る服。わきのくぼみが、濃い桃色の切れ目に見えないよう、向きを前にそろえて線を消す */
+  ciel: async (c) => { const v = c.verts, Q = v.pos; v.ol ||= new Map(); for (let i = 0; i < Q.length / 3; i++) { if (c.mats[v.mat[i]].kind !== 'body') continue; const x = abs(Q[i * 3]), y = Q[i * 3 + 1], q = ss(0.066, 0.082, x) * ss(0.180, 0.150, x) * ss(1.200, 1.235, y) * ss(1.335, 1.312, y) * ss(-0.045, -0.010, Q[i * 3 + 2]); if (q <= 0) continue; const m = [0, 0.15, 0.99].map((t, a) => mix(v.nor[i * 3 + a], t, 0.9 * q)), l = Math.hypot(...m) || 1; for (let a = 0; a < 3; a++) v.nor[i * 3 + a] = m[a] / l; v.ol.set(i, (v.ol.get(i) ?? 1) * (1 - q)); } return c.vbase; },
   mio: async (c) => { fringe(c, { eye: 0.014 }); return c.vbase; },
   coco: async (c) => { fringe(c, { k: 0.5 }); return c.vbase; },
   akane: async (c) => { fringe(c); return c.vbase; },

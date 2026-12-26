@@ -187,7 +187,7 @@ export default async function (c) {
 
   await (await import('./chrono-hair.mjs')).default(z, M, { yw });
   // ==== 服の下の肌を捨てる ====
-  const P = c.verts.pos; z.drop((a, b, d) => { if (z.kd(a) !== 'body') return false; return [a, b, d].every((i) => { const x = abs(P[i * 3]), y = P[i * 3 + 1], bn = z.dom(i); if (/Hand|Index|Middle|Ring|Little|Thumb/.test(bn)) return x < 0.545; if (/C_Head/.test(bn)) return false; if (/Leg|Foot|Toe|Hips|Spine|Chest|Shoulder|Arm/.test(bn)) return y < 1.300 || (x > 0.046 && y < 1.345); if (/Neck/.test(bn)) return y < 1.300 || (x > 0.046 && y < 1.345); return false; }); });
+  const P = c.verts.pos; z.drop((a, b, d) => { if (z.kd(a) !== 'body') return false; if ([a, b, d].every((i) => P[i * 3 + 2] < -0.012 && P[i * 3 + 1] < 1.366 && P[i * 3 + 1] > 1.2 && abs(P[i * 3]) < 0.10)) return true; /* 首の後ろ: えりの下から、肌がのぞかないように */ return [a, b, d].every((i) => { const x = abs(P[i * 3]), y = P[i * 3 + 1], bn = z.dom(i); if (/Hand|Index|Middle|Ring|Little|Thumb/.test(bn)) return x < 0.545; if (/C_Head/.test(bn)) return false; if (/Leg|Foot|Toe|Hips|Spine|Chest|Shoulder|Arm/.test(bn)) return y < 1.300 || (x > 0.046 && y < 1.345); if (/Neck/.test(bn)) return y < 1.300 || (x > 0.046 && y < 1.345); return false; }); });
   // ==== 設定画と重ねて測ったずれを直す (正面・横・後ろの輪郭の幅を、高さごとに合わせる) ====
   warp(z, { ...WT, zc,
     leg: { C: lc, k: [[0, 1.0], [0.080, 1.0], [0.135, 0.81], [0.20, 0.80], [0.30, 0.83], [0.45, 0.90], [0.58, 1.02], [0.75, 1.06]], dx: [[0, 0.0115], [0.30, 0.0085], [0.50, -0.001], [0.62, -0.0065], [0.80, -0.0050]], dz: [[0, 0.020], [0.45, 0.017], [0.80, 0.005]], foot: 0.95 },
