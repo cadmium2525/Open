@@ -11,17 +11,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: xcode-27
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix: { part: [old, new, mac] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
         continue-on-error: true
       - name: 機械
-        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes | tail -3
+        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes | grep iOS
       - name: 試験
+        env: { PART: '${{ matrix.part }}' }
         run: bash tools/iphone/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone, path: /tmp/iphone, retention-days: 5 }
+        with: { name: 'iphone-${{ matrix.part }}', path: /tmp/iphone, retention-days: 5 }

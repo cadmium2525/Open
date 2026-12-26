@@ -1,4 +1,3 @@
 # いま調べていること (ここを書きかえて push すると、GitHub の Mac で走る)
-cd "$(dirname "$0")/../.."; F='plan=field,fight,solo,free&sec=10&dyn=1'
-bash tools/iphone/mac.sh "old-mid|old/index.html?q=mid&$F" "new-mid|game/index.html?q=mid&$F" "new-low|game/index.html?q=low&$F"
-[ -n "$SIM" ] && bash tools/iphone/sim.sh; true
+cd "$(dirname "$0")/../.."; F='plan=field,solo,swap,solo&sec=40&dyn=1&q=mid'
+case "$PART" in old) bash tools/iphone/sim.sh "old|old/index.html?$F";; new) bash tools/iphone/sim.sh "new|game/index.html?$F";; mac) bash tools/iphone/mac.sh "old-mac|old/index.html?$F" "new-mac|game/index.html?$F";; esac; true
