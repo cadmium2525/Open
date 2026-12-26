@@ -39,7 +39,7 @@ export class Fan {
   show(id, on) { this.k[id].g.style.display = on ? '' : 'none'; }
 }
 // ---- 譜面の寸法 (viewBox 88×44)。扇のすぐ上に小さく出し、音を置いていないあいだは消す ----
-const LY = 9, LS = 5, NX = [15.5, 44, 72.5]; const ny = (el) => LY + LS * 4 - (TONE[el].pos - 2) * (LS / 2); const DIRS = [['北', 0], ['東', 90], ['南', 180], ['西', 270]];
+const LY = 7.5, LS = 4.6, NX = [15.5, 44, 72.5]; const ny = (el) => LY + LS * 4 - (TONE[el].pos - 2) * (LS / 2); const DIRS = [['北', 0], ['東', 90], ['南', 180], ['西', 270]];
 /** 帯に出す印 (24×24) */
 const MARK = { fork: 'M6.8 1.8h2.7v9.4a2.500 2.500 0 0 0 5 0V1.800h2.700v9.700a5.200 5.200 0 0 1-3.850 5v5.700h-2.700v-5.700a5.200 5.200 0 0 1-3.850-5z', tower: 'M12 1.500l2 4.500h-4zM9.300 7h5.400l2.300 13h2v2H5v-2h2z', gate: 'M3 22V11a9 9 0 0 1 18 0v11h-5.500V11.500a3.500 3.500 0 0 0-7 0V22z', arena: 'M2 9c0-3.300 4.500-5.500 10-5.500S22 5.700 22 9v8c0 2.200-4.500 4-10 4S2 19.200 2 17zM12 6c-4 0-7 1.300-7 3s3 3 7 3 7-1.300 7-3-3-3-7-3z', chest: 'M4 10a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v.8h-6.500V9h-3v1.800H4zM4 12.600h6.500V15h3v-2.400H20V20H4z', heart: 'M12 21C5 16 2.500 12.500 2.500 8.500a5 5 0 0 1 9.500-2.200 5 5 0 0 1 9.500 2.200C21.500 12.500 19 16 12 21z' }; const PT = {}; const mpath = (k) => (PT[k] ||= new Path2D(k === 'quest' ? GL.note8[1] : MARK[k]));
 const v3 = new T.Vector3();
@@ -73,7 +73,7 @@ export const HUDX = {
   },
   // ---------------- 譜面 ----------------
   /** 音符 1 つ (i: 何番目) */
-  noteG(n, i, c = '') { const col = n.w ? '#fff' : ELEMENTS[n.el].c, y = n.w ? LY + LS * 2 : ny(n.el), x = NX[i]; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'nn ' + c); g.setAttribute('transform', `translate(${x} ${y})`); g.style.setProperty('--ec', col); g.innerHTML = `<g class="in">${y > LY + LS * 4 + 3 ? '<path class="lg" d="M-14 0H14"/>' : ''}<path class="sm" d="M9.200 -2V-20"/><ellipse class="hd" rx="11" ry="9" transform="rotate(-20)"/>${n.w ? `<text class="wt" y="3.900">白</text>` : `<g class="nic" transform="translate(-6.500 -6.500) scale(.542)">${raw(n.el)}</g>`}</g>`; return g; },
+  noteG(n, i, c = '') { const col = n.w ? '#fff' : ELEMENTS[n.el].c, y = n.w ? LY + LS * 2 : ny(n.el), x = NX[i]; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'nn ' + c); g.setAttribute('transform', `translate(${x} ${y})`); g.style.setProperty('--ec', col); g.innerHTML = `<g class="in">${y > LY + LS * 4 + 3 ? `<path class="lg" d="M-14 0H14${y > LY + LS * 5 + 3 ? `M-14 ${-LS}H14` : ''}"/>` : ''}<path class="sm" d="M9.200 -2V-17.500"/><ellipse class="hd" rx="11" ry="9" transform="rotate(-20)"/>${n.w ? `<text class="wt" y="3.900">白</text>` : `<g class="nic" transform="translate(-6.500 -6.500) scale(.542)">${raw(n.el)}</g>`}</g>`; return g; },
   noteIn(i) { const n = this.g.score.notes[i]; if (!n) return; if (!i) this.unhit(); const g = this.noteG(n, i); this.nt[i] = g; this.e.nts.append(g); this.e.rst[i].classList.add('off'); this.c.gh = null; },
   /** 結果が出ている途中でも、次の譜面へ移る */
   unhit() { const e = this.e; e.nts.innerHTML = ''; this.nt = []; if (!this.hitE) return; this.hitE = 0; clearTimeout(this._cr); clearTimeout(e.stf._hit); this.c.stfo = null; e.stf.classList.remove('hit'); e.res.innerHTML = ''; e.rst.forEach((r) => r.classList.remove('off')); this.c.gh = null; },

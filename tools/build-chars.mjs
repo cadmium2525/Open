@@ -26,7 +26,7 @@ export const CHARS = {
   sora: { vrm: 'HairSample_Male' }, akane: { vrm: 'Sendagaya_Shibu' }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
   ren: { vrm: 'Sakurada_Fumiriya' }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
-  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' },
+  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
 let RECOLOR = {};

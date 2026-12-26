@@ -3,6 +3,7 @@
 import * as T from '../../lib/three.min.js';
 import { P, COL } from './fx.js';
 import { Tool, LightRose } from './tools.js';
+import { KAGE, TOCCATA } from './shade.js';
 import { WZ } from '../char/anim.js';
 import { rand, pick, clamp, TAU, damp } from '../core/util.js';
 const v = (x, y, z) => new T.Vector3(x, y, z), GOLD = [1, 0.8, 0.32], WHITE = [1, 1, 1], PETAL = [1.75, 1.05, 0.22];
@@ -13,6 +14,7 @@ export const PRE = {
   birds(m) { const g = this.g, t = new Tool(g, 'flute', [0.5, 1, 0.8], 0), ch = m.a.c, h = v(), a = v(), b = v(); g.audio.se('el_wind', { vol: 0.3 }); this.kill('flute'); this.zone({ id: 'flute', life: 0.96, each: (dt, s) => { t.to = s.t > 0.78 || g.player.cur !== m ? 1.2 : 0; t.up(dt, 20); ch.wp('head', h); ch.wp('leftHand', a); ch.wp('rightHand', b); const f = ch.root.rotation.y, k = ch.scale; h.set(h.x + Math.sin(f) * 0.115 * k, h.y + 0.035 * k, h.z + Math.cos(f) * 0.115 * k); t.m.position.copy(h); t.aim(b.sub(h).setY(b.y + 0.02).normalize()); t.m.scale.setScalar(1.18 * k); }, end: () => t.drop() }); void a; },
 };
 export const SK = {
+  ...KAGE,
   /** 笛の音が小鳥になり、敵を追いかけてつつく */
   birds(m, k, el, c, y, here, nt) { const g = this.g, fx = g.fx, n = 6; fx.ground(here, 0.4, 3.4, 0.7, c, 4); fx.ringBurst(P.petal, here, 14, c, { R: 0.6, sp: 4, up: 2, drag: 2 }); for (let i = 0; i < n; i++) fx.after(i * 0.055, () => { const a = y + (i - (n - 1) / 2) * 0.42, s = v(here.x + Math.sin(y) * 0.5, here.y + 1.35, here.z + Math.cos(y) * 0.5); g.audio.tone('wind', { vol: 0.5, oct: [0, 2, 5, 7, 9, 12][i] }); this.shoot({ pos: s, vel: v(Math.sin(a) * 12, 5 + (i % 2) * 2, Math.cos(a) * 12), el, r: 0.6, size: 0.4, tr: P.petal, home: 7, hd: 0.2, life: 2.1, draw: bird(fx, c), o: { nt, k: k * 0.42, el, from: m, knock: 1.5, up: 2, stag: 1.2, quiet: i > 0 }, onEnd: (q) => fx.ringBurst(P.petal, q.pos, 7, c, { R: 0.2, sp: 3, up: 1.4, size: 0.12, drag: 2 }) }); }); },
   /** 歌声が水面をわたり、譜面に白い音を 1 つ置く */
@@ -47,6 +49,7 @@ export const SK = {
   },
 };
 export const BU = {
+  ...TOCCATA,
   /** 花火: 太鼓に合わせて打ち上げ、空で開いた火の花が降りそそぐ */
   hanabi(m, k, el, c, q, here, nt) {
     const g = this.g, fx = g.fx, low = g.dun.on, H = low ? 2.9 : 3.5, C = [[1, 0.2, 0.03], [1, 0.52, 0.06], [1, 0.1, 0.34], [1, 0.2, 0.03], [0.62, 0.22, 1], [0.06, 0.85, 0.3], [1, 0.24, 0.04]], fw = low ? 5 : 9.5, cd = v(); /* 花火は、いつも画面の正面の空で開く。火の粉が敵へ降る */
