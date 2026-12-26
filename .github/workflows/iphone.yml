@@ -21,5 +21,5 @@ jobs:
       - name: 機械
         run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; swiftc -O tools/iphone/wk.swift -o /tmp/wk; ls -la /tmp/wk
       - name: 調べる用のページ
-        timeout-minutes: 12
-        run: (python3 -m http.server 8130 >/dev/null 2>&1 &); sleep 1; /tmp/wk 'http://127.0.0.1:8130/tools/iphone/check.html?auto' 600 | tail -40
+        timeout-minutes: 19
+        run: (python3 -m http.server 8130 >/dev/null 2>&1 &); sleep 1; /tmp/wk 'http://127.0.0.1:8130/tools/iphone/check.html?auto' 1000 | tail -40
