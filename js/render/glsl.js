@@ -6,7 +6,7 @@ export const HEAD = `precision highp float; precision highp int; precision highp
 /** 共通ユニフォーム + 高さ・影・霧・環境光 */
 export const COMMON = `
 uniform float uTime, uExposure, uCloudCover, uNight, uWet, uHide;
-uniform vec3 uCam, uSunDir, uSunCol, uAmbUp, uAmbHor, uAmbDn, uPlayer, uFogTint;
+uniform vec3 uCam, uSunDir, uSunCol, uAmbUp, uAmbHor, uAmbDn, uPlayer, uFogTint; uniform float uCine;
 uniform vec4 uMap; uniform vec3 uTnA, uTnB; // uMap: 地面の図の左上 xz, 1/広さ, 細かさ (空島では、島ごとの図に切りかわる)
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
@@ -19,6 +19,8 @@ vec2 hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // カメラと操作キャラのあいだに入った物を網目状に透かす
 float occA(vec3 p){ vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c); if(L>13.) return 0.; c/=L; vec3 f=p-uCam; float a=dot(f,c); if(a<0.||a>L-.45) return 0.; return smoothstep(.86,.50,length(f-c*a)); }
+// 独奏の見せ場では、カメラと本人のあいだにいる敵をすべて消す (床や壁には使わない)
+float occC(vec3 p){ if(uCine<.01) return 0.; vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c),a=dot(p-uCam,c/L); return a<0.?0.:uCine*smoothstep(L-.9,L-1.5,a); }
 bool occl(vec3 p,vec2 fc){ float a=occA(p); return a>0.&&ign(fc)<a*1.02; }
 float hgt(vec2 xz){ vec2 t=(xz-uMap.xy)*(uMap.z*uMap.w)-.5; ivec2 i=ivec2(floor(t)); vec2 f=t-vec2(i); ivec2 m=ivec2(int(uMap.w)-1);
   float a=texelFetch(uHeight,clamp(i,ivec2(0),m),0).r,b=texelFetch(uHeight,clamp(i+ivec2(1,0),ivec2(0),m),0).r,c=texelFetch(uHeight,clamp(i+ivec2(0,1),ivec2(0),m),0).r,d=texelFetch(uHeight,clamp(i+ivec2(1,1),ivec2(0),m),0).r;

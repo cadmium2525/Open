@@ -7,7 +7,7 @@ export const G = { // 全マテリアル共有のユニフォーム
   uTime: { value: 0 }, uExposure: { value: 1 }, uCloudCover: { value: 0.35 }, uNight: { value: 0 }, uWet: { value: 0 },
   uHide: { value: 0 }, // 明るい場所で、エフェクトが下の色をどれだけ隠すか (0 = 足し算だけ)
   uCam: { value: new T.Vector3() }, uSunDir: { value: new T.Vector3(0.4, 0.7, 0.4).normalize() }, uSunCol: { value: new T.Vector3(3, 2.8, 2.5) },
-  uAmbUp: { value: new T.Vector3(0.4, 0.6, 1) }, uAmbHor: { value: new T.Vector3(0.5, 0.6, 0.7) }, uAmbDn: { value: new T.Vector3(0.2, 0.2, 0.15) }, uPlayer: { value: new T.Vector3() }, uFogTint: { value: new T.Vector3(1, 1, 1) },
+  uAmbUp: { value: new T.Vector3(0.4, 0.6, 1) }, uAmbHor: { value: new T.Vector3(0.5, 0.6, 0.7) }, uAmbDn: { value: new T.Vector3(0.2, 0.2, 0.15) }, uPlayer: { value: new T.Vector3() }, uCine: { value: 0 }, uFogTint: { value: new T.Vector3(1, 1, 1) },
   uWind: { value: new T.Vector4(0.8, 0.6, 1, 0) }, uFog: { value: new T.Vector4(0.00042, 0.006, 12, 0) },
   uMap: { value: new T.Vector4(-1024, -1024, 1 / 2048, 1024) }, uTnA: { value: new T.Vector3() }, uTnB: { value: new T.Vector3() },
   uHeight: { value: null }, uNormTex: { value: null }, uMaskA: { value: null }, uMaskB: { value: null }, uNoise: { value: null }, uSkyLUT: { value: null }, uTerrShadow: { value: null }, uHist: { value: null }, uHush: { value: null }, uHushR: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },

@@ -1,12 +1,18 @@
 // 技でつかう道具: 太鼓・鐘・雪玉・笛。武器と同じ作り方と質感で、必要なあいだだけ出す
 import * as T from '../../lib/three.min.js';
-import { mat } from '../render/engine.js';
+import { mat, BLEND } from '../render/engine.js';
 import { Geo, WVS, WFS, WVD } from '../char/weapons.js';
+import { rose } from '../char/arms.js';
+import { grid } from './sculpt.js';
 import { damp } from '../core/util.js';
 const hex = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2), cache = {}, TAU = Math.PI * 2;
 /** 同じ場所にある面の向きをならす (折れ目が cos より急なところは残す) */
 const soft = (o, cos = 0.72) => { const at = new Map(), n = o.p.length / 3, src = o.n.slice(); for (let i = 0; i < n; i++) { const k = o.p.slice(i * 3, i * 3 + 3).map((x) => Math.round(x * 2000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i); } for (const L of at.values()) for (const i of L) { let x = 0, y = 0, z = 0; for (const j of L) { const s = src[i * 3] * src[j * 3] + src[i * 3 + 1] * src[j * 3 + 1] + src[i * 3 + 2] * src[j * 3 + 2]; if (s < cos) continue; x += src[j * 3]; y += src[j * 3 + 1]; z += src[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; o.n[i * 3] = x / l; o.n[i * 3 + 1] = y / l; o.n[i * 3 + 2] = z / l; } return o; };
 const MAKE = {
+  /** 金の薔薇: 半径 1。正面は +z */
+  rose(o) { rose(o, [0, 0, 0], [0, 0, 1], [0, 1, 0], 1, hex('#ffc84a'), 0, { n: 8 }); },
+  /** 金の花びら 1 枚: 長さ 1。根もとは -z、先は +z */
+  petal(o) { const C = hex('#ffc84a'), D = hex('#b9741c'), H = hex('#fff0b8'), n = 8, U = Array.from({ length: n + 1 }, (_, i) => i / n); grid(o, (u, v) => { const e = Math.min(1, Math.max(0, u)) * 2 - 1, t = Math.min(1, Math.max(0, v)); return [e * 0.36 * Math.sin(0.35 + 2.35 * t) ** 0.8, 0.30 * t * t - 0.16 * t + 0.16 * e * e * (0.4 + t), t * (1 - 0.13 * e * e) - 0.5]; }, U, U, (u, v) => { const k = Math.min(1, Math.max(0, v)); return k < 0.8 ? D.map((q, i) => q + (C[i] - q) * (k / 0.8)) : C.map((q, i) => q + (H[i] - q) * ((k - 0.8) / 0.2)); }, 0); },
   /** 締太鼓: 軸は z。打つ面は +z。胴は朱の漆、鋲と金の輪、革には三つ巴 */
   drum(o) {
     const R = hex('#b3261a'), R2 = hex('#5c1410'), Y = hex('#d9a544'), K = hex('#f3e6c8'), I = hex('#2a1a18'), P = []; for (let i = 0; i <= 10; i++) { const t = i / 10, z = (t - 0.5) * 1.0; P.push([z, 0.6 + 0.13 * Math.sin(t * Math.PI), 0.6 + 0.13 * Math.sin(t * Math.PI), 0, 0, i % 10 === 0 || i === 1 || i === 9 ? R2 : R]); } o.round(P, R, 1, 28);
@@ -29,4 +35,16 @@ export class Tool {
   aim(d, up) { this.m.up.copy(up || this.m.up); this.m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), d.clone().normalize()); }
   flash(k = 1) { this.u.uGl.value.w = k; }
   drop() { if (this.gone) return; this.gone = 1; if (this.sh) this.g.eng.uncast(this.m); this.m.removeFromParent(); this.m.material.dispose(); }
+}
+
+/** 雷でできた薔薇: 光だけの花。中心から外へ、一重ずつ開く (open 0〜1) */
+let bloomGeo = null;
+export class LightRose {
+  constructor(g, c = [1, 0.78, 0.12]) {
+    // 花びら [枚数, 向きのずれ, 中心からの長さ, はば, 高さ, 先の反り] を、つぼみの芯 → 外の順に。奥行きを書くので、手前の花びらだけが重なって見える
+    bloomGeo ||= (() => { const P = [], Q = [], I = [], N = 12, M = 11; [[3, 0.2, 0.11, 0.13, 0.235, 0.00], [4, 1.1, 0.21, 0.21, 0.265, 0.03], [5, 0.3, 0.37, 0.31, 0.285, 0.08], [5, 0.95, 0.61, 0.46, 0.265, 0.13], [6, 0.2, 0.95, 0.62, 0.215, 0.135]].forEach(([n, a0, r, w, h, cu], L) => { for (let i = 0; i < n; i++) { const b = P.length / 4; for (let y = 0; y <= M; y++) for (let x = 0; x <= N; x++) { P.push(Math.sin(((x / N) * 2 - 1) * 1.3) / Math.sin(1.3), 1 - (1 - y / M) ** 1.5, a0 + (i / n) * TAU + 0.12 * Math.sin(i * 5.1 + L), L / 4); Q.push(r * (1 + 0.07 * Math.sin(i * 3.7 + L * 2)), w, h * (1 + 0.10 * Math.sin(i * 2.3 + L)), cu); } for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) { const k = b + y * (N + 1) + x; I.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } } }); const G0 = new T.BufferGeometry(); G0.setAttribute('aP', new T.Float32BufferAttribute(P, 4)); G0.setAttribute('aQ', new T.Float32BufferAttribute(Q, 4)); G0.setIndex(I); return G0; })();
+    this.u = { uO: { value: 0 }, uK: { value: 0 }, uC: { value: new T.Vector3(...c) } }; this.g = g;
+    this.m = new T.Mesh(bloomGeo, mat({ u: this.u, side: T.DoubleSide, ...BLEND, depthWrite: true, vs: `in vec4 aP,aQ; uniform float uO; out vec2 vQ; out vec3 vP; out float vL; void main(){ float e=aP.x,v=aP.y,L=aP.w,o=smoothstep(L*.42,L*.42+.58,uO); /* まるい先: はばは 6 割の所でいちばん広く、先で丸く閉じる */ float wd=v<.6?mix(.30,1.,sin(v/.6*1.5708)):sqrt(max(0.,1.-pow((v-.6)/.4,2.4))); vQ=vec2(e*wd,v); vL=L; float r=aQ.x*mix(.30,1.,o)*(.10+.90*v),R=max(r,.10+aQ.x*.25),w=aQ.y*wd*e*mix(.62,1.,o); float a=aP.z+w/R*.92; r*=1.-.05*e*e; float h=aQ.z*mix(1.25,1.,o)*sin(min(v*1.75,1.5708))-aQ.w*o*pow(smoothstep(.45,1.,v),1.5)*(1.+.35*e*e)+.010*sin(e*4.+aP.z*3.)*v*v; r+=aQ.w*.35*o*smoothstep(.7,1.,v); vec4 q=modelMatrix*vec4(cos(a)*r,h,sin(a)*r,1.); vP=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+      fs: `in vec2 vQ; in vec3 vP; in float vL; uniform float uK; uniform vec3 uC; void main(){ vec3 n=normalize(cross(dFdx(vP),dFdy(vP))),V=normalize(uCam-vP); float f=1.-abs(dot(n,V)),e=abs(vQ.x),v=vQ.y,wd=v<.6?mix(.30,1.,sin(v/.6*1.5708)):sqrt(max(0.,1.-pow((v-.6)/.4,2.4))); float ed=min((wd-e)*1.6,(1.-v)*1.3),w=.012+fwidth(ed)*1.1,rim=smoothstep(w*2.2,w*.6,ed),in_=smoothstep(.34,.0,ed); /* 付け根は濃い琥珀、先は明るい金。日の向きで陰をつけて、重なりを読ませる */ float sh=.72+.28*dot(n*sign(dot(n,V)),uSunDir); vec3 c=mix(uC*vec3(.70,.24,.05),uC*vec3(1.05,.78,.50),smoothstep(mix(.10,.42,vL),.95,v)); float gl=smoothstep(.55,1.,sin(vQ.x*11.+v*2.+uTime*2.))*smoothstep(.3,.6,v)*.12; c=mix(c,vec3(1.,.86,.46),in_*in_*.75)*sh*sh*1.25+gl; c+=vec3(1.,.95,.76)*(rim*1.6+f*f*.22); float al=mix(.62,.80,v)*mix(1.,.86,vL)+rim*.4; oC=vec4(c*(.80+.25*uK)/uExposure,sat(al)*min(1.,uK)); }` })); this.m.frustumCulled = false; this.m.renderOrder = 6; g.eng.scene.add(this.m); }
+  drop() { if (this.gone) return; this.gone = 1; this.m.removeFromParent(); this.m.material.dispose(); }
 }

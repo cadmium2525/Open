@@ -46,8 +46,8 @@
 
 ### 仲間を増やす（芽吹き）
 
-- 最初の仲間は3人。音の種に「朝露」をそそぐ「芽吹き」で6人増え、全部で9人です。
-- 仲間が出る確率はいつも15%で、途中で変わりません。はじめての10回のうちに、いちばんめずらしい仲間（シエル・ノクス・ルミエルのだれか）が1人かならず出ます。1回そそぐごとに「つぼみ」が1つたまり、40個で好きな仲間を必ず迎えられます。
+- 最初の仲間は3人。音の種に「朝露」をそそぐ「芽吹き」で7人増え、全部で10人です。
+- 仲間が出る確率はいつも15%で、途中で変わりません。はじめての10回のうちに、いちばんめずらしい仲間（シエル・ノクス・ルミエル・リリアのだれか）が1人かならず出ます。1回そそぐごとに「つぼみ」が1つたまり、40個で好きな仲間を必ず迎えられます。
 - 同じ仲間がもう一度出ると「重ね咲き」が進みます（3段まで）。選べる奏法が、両方とも効くようになります。
 - 朝露は宝箱・依頼・敵・鐘の塔から手に入るものだけです。**お金を使う場所はありません。**
 - セーブは端末のブラウザの中に自動で保存されます。閲覧データを消すとセーブも消えます（「設定」から控えを書き出せます）。前の版のセーブは、開いたときに自動で引き継がれます。
@@ -152,6 +152,7 @@ BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器な
 | 素材 | 出どころ | ライセンス |
 |---|---|---|
 | キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化） | CC0 |
+| リリア | 体と顔の土台は VRoid プロジェクトのサンプルモデル（CC0）。髪・服・ブーツ・飾りは、設定画をもとに自作（`tools/people/`） | 体の土台は CC0。髪・服などは自作 |
 | BGM の生楽器の録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |
 | モンスターの体を作る道具（ゲームには含まれません） | [meshoptimizer](https://github.com/zeux/meshoptimizer)、[xatlas](https://github.com/jpcy/xatlas)（watlas）、[sharp](https://github.com/lovell/sharp) | MIT、MIT、Apache-2.0 |

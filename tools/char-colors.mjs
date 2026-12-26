@@ -29,6 +29,7 @@ export default ({ ramp, rampL }) => {
       hair: (r, g, b) => (lum(r, g, b) > 0.55 ? [r, g * 0.93, b * 0.96] : rampL(0.02, 0.36, '#56679c', '#aebfe6', '#eef5ff', '#ffffff')(r, g, b)),
       tops: (r, g, b, u, v) => { const w = rampL(0.3, 0.97, '#4b6a9e', '#b4d0ee', '#fafdff')(r, g, b), d = rampL(0.3, 0.97, '#0b1c44', '#23539c', '#5aa9e2')(r, g, b); return mix(w, d, v > 0.5 ? ss(0.62, 0.97, v) : ss(0.18, 0.5, v) * 0.25); }, iris: iris(['#062b45', '#1b86b8', '#9df0ff', '#ffffff']), shoes: rampL(0.2, 0.95, '#142a55', '#3f78b8', '#dff2ff'),
     },
+    lilia: { face: (r, g, b, u, v) => { const k = 0.44 * Math.min(1, [0.31, 0.69].reduce((a, x) => a + Math.exp(-(((u - x) / 0.055) ** 2) - ((v - 0.635) / 0.035) ** 2), 0)); return [r, g * (1 - 0.22 * k), b * (1 - 0.14 * k)]; }, iris: iris(['#141d62', '#2351c6', '#5cb4ff', '#e6fbff']), F00_000_00_FaceBrow_00_FACE: (r, g, b) => { const l = Math.min(1, lum(r, g, b) / 0.3); return [0.70 * (0.7 + 0.3 * l), 0.47 * (0.7 + 0.3 * l), 0.24 * (0.7 + 0.3 * l)]; }, F00_000_00_FaceEyelash_00_FACE: rampL(0, 0.3, '#24130f', '#5a3426'), F00_000_00_FaceEyeline_00_FACE: rampL(0, 0.3, '#24130f', '#4a2a20') },
     nox: { hair: rampL(0.02, 0.24, '#0e0820', '#3a2468', '#8d6fd6', '#efe2ff'), hairback: rampL(0.02, 0.24, '#0a0618', '#2a1a50', '#6d50b4'), body: (r, g, b) => [r, g, b], iris: iris(['#1a0640', '#6b22d0', '#e07bff', '#ffffff']) },
   };
 };
