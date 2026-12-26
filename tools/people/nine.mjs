@@ -31,21 +31,38 @@ const svg = (w, h, b, d = '') => Buffer.from(`<svg xmlns="http://www.w3.org/2000
 const blur = async (sharp, a, w, h, s) => { const o = await sharp(Buffer.from(a.map((x) => Math.round(clamp(x) * 255))), { raw: { width: w, height: h, channels: 1 } }).blur(s).extractChannel(0).raw().toBuffer(); return Float32Array.from(o, (x) => x / 255); };
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), tone = (C, x) => { const n = C.length - 1, q = clamp(x) * n, i = min(n - 1, Math.floor(q)), f = q - i; return [0, 1, 2].map((k) => mix(C[i][k], C[i + 1][k], f)); };
 
-/** 耳: 大きな平たい板に見えないよう、付け根は動かさず、小さくして頭へ寄せる */
-export function ears(c, k = 0.64) {
-  const { verts, mats } = c, P = verts.pos, U = verts.uv, E = [], F = []; for (let i = 0; i < P.length / 3; i++) { if (mats[verts.mat[i]].kind !== 'face') continue; const m = min(U[i * 2], 1 - U[i * 2]) * 1024, y = U[i * 2 + 1] * 1024; ((y < 160 && m < 246 && m * 0.62 + y < 178) || (y > 896 && m < 216) ? E : F).push(i); }
-  for (const s of [1, -1]) { const e = E.filter((i) => P[i * 3] * s > 0), f = F.filter((i) => P[i * 3] * s > 0), D = e.map((i) => min(...f.map((j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2])))), A = e.filter((_, j) => D[j] < 0.004); if (!A.length) continue; const o = [0, 1, 2].map((a) => A.reduce((q, i) => q + P[i * 3 + a], 0) / A.length); e.forEach((i, j) => { const w = ss(0, 0.012, D[j]); for (let a = 0; a < 3; a++) P[i * 3 + a] = o[a] + (P[i * 3 + a] - o[a]) * mix(1, a ? k : k * 0.8, w); }); }
+const BROW = { akane: '#8a2028', nox: '#5a4590', nel: '#54659e', ren: '#7d5540', sora: '#2f4a78', mio: '#1f4d92' };
+/** 耳と眉 (9 人)。もとの耳は角ばった板なので、付け根のふたに変え、縁の丸い耳を新しく付ける。眉は、髪の色を暗くした色にそろえる */
+export async function ears(c, id) {
+  const { verts, mats, sharp } = c, P = verts.pos, U = verts.uv, E = [], F = []; const fm = mats.findIndex((m) => m.kind === 'face'); for (let i = 0; i < P.length / 3; i++) { if (verts.mat[i] !== fm) continue; const m = min(U[i * 2], 1 - U[i * 2]) * 1024, y = U[i * 2 + 1] * 1024; ((y < 160 && m < 246 && m * 0.62 + y < 178) || (y > 896 && m < 216) ? E : F).push(i); }
+  const S = []; verts.ol ||= new Map();
+  for (const s of [1, -1]) { const e = E.filter((i) => P[i * 3] * s > 0), f = F.filter((i) => P[i * 3] * s > 0), D = e.map((i) => min(...f.map((j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2])))), A = e.filter((_, j) => D[j] < 0.0015); if (!A.length) continue; const r = (a) => A.map((i) => P[i * 3 + a]), o = [0, 1, 2].map((a) => r(a).reduce((q, x) => q + x, 0) / A.length); S.push({ s, o, y0: min(...r(1)), y1: max(...r(1)), z0: min(...r(2)), z1: max(...r(2)) }); e.forEach((i, j) => { const w = ss(0.0002, 0.0014, D[j]); for (let a = 0; a < 3; a++) P[i * 3 + a] = mix(P[i * 3 + a], o[a], w); verts.ol.set(i, 0); });
+    const q = S.at(-1), xl = abs(o[0]) + 0.005; for (const i of [...e, ...f]) { const y = P[i * 3 + 1], z = P[i * 3 + 2]; if (y > q.y0 - 0.02 && y < q.y1 + 0.04 && z < q.z1 + 0.004 && abs(P[i * 3]) > xl) { P[i * 3] = s * (xl + (abs(P[i * 3]) - xl) * 0.08); verts.ol.set(i, 0); } } /* もとの耳の根元の出っぱり */ }
+  if (process.env.EARDBG) console.log('EAR', id, JSON.stringify(S.map((q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => +x.toFixed(3)) : +v.toFixed(3)])))));
+  // 絵: 肌の色に、縁の内がわの線と、くぼみの影
+  const pic = mats[fm].png || c.pic(mats[fm]), { data, info } = await sharp(pic).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), W = info.width, k = W / 1024, sk = [0, 0, 0]; let n = 0; for (let y = 380; y < 420; y++) for (let x = 480; x < 544; x++) { const q = (Math.round(y * k) * W + Math.round(x * k)) * 4; for (let a = 0; a < 3; a++) sk[a] += data[q + a]; n++; } const cl = (m) => `rgb(${sk.map((x, a) => Math.round((x / n) * m[a])).join()})`;
+  const w = 150, h = 84, art = svg(Math.round(w * k), Math.round(h * k), `<g transform="scale(${k})"><rect width="${w}" height="${h}" fill="${cl([0.985, 0.955, 0.945])}"/><path d="M34,10C52,6 100,8 118,16C112,34 96,44 82,42C72,54 46,52 36,38C30,28 30,16 34,10Z" fill="${cl([0.93, 0.76, 0.70])}"/><path d="M50,10C66,8 88,10 96,16C90,28 74,32 62,28C52,26 48,16 50,10Z" fill="${cl([0.86, 0.62, 0.56])}"/><path d="M22,12C16,34 26,58 52,62C80,65 98,54 106,42" fill="none" stroke="${cl([0.76, 0.50, 0.44])}" stroke-width="3.4" stroke-linecap="round"/><path d="M44,40C58,46 72,42 80,30" fill="none" stroke="${cl([0.80, 0.55, 0.49])}" stroke-width="2.6" stroke-linecap="round"/></g>`);
+  mats[fm].png = await sharp(pic).composite([{ input: art, left: 0, top: 0 }]).png().toBuffer();
+  for (const m of mats) if (/Brow/.test(m.name || '') && BROW[id]) { const { data: d, info: q } = await sharp(c.pic(m)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), t = hex(BROW[id]); for (let i = 0; i < d.length; i += 4) for (let a = 0; a < 3; a++) d[i + a] = t[a]; m.png = await sharp(d, { raw: { width: q.width, height: q.height, channels: 4 } }).png().toBuffer(); m.col = [1, 1, 1, m.col[3]]; }
+  const z = new Kit(c), hd = () => [['J_Bip_C_Head', 1]];
+  for (const { s, o, z1 } of S) { const sc = id === 'coco' ? 0.90 : id === 'sora' || id === 'ren' ? 1.08 : 1, hy = 0.0262 * sc, wd = (id === 'sora' || id === 'ren' ? 0.0300 : 0.0280) * sc, ph = 0.44 /* 頭の横から開く角度 */, B = nor([s * sin(ph), 0.10, -cos(ph)]), Up = nor(sub([0, 1, -0.20], mul(B, dot([0, 1, -0.20], B)))), N = nor(mul(cross(B, Up), s)), C = [s * (abs(o[0]) + 0.003), o[1] + 0.002, z1 - 0.010];
+    const em = (f) => Math.sqrt(max(0, 1 - f * f)) * (0.86 + 0.24 * f - 0.10 * f * f); // 上が広く、耳たぶが細い
+    z.grid(16, 14, (u, v) => { const f = cos(v * PI) * 0.998, back = u > 0.56, t = back ? 1 - (u - 0.56) / 0.44 : u / 0.56, e = em(f) * t, rim = ss(0.62, 0.90, t) * (1 - 0.55 * ss(0.94, 1, t)), hol = Math.exp(-(((t - 0.42) / 0.24) ** 2)) * ss(0.95, 0.5, abs(f)); return add(C, add(add(mul(B, e * wd - 0.004 * (1 - t)), mul(Up, f * hy)), mul(N, back ? -0.0052 * Math.sqrt(max(0, 1 - t ** 4)) * ss(1, 0.8, abs(f)) : 0.0030 * rim - 0.0034 * hol))); }, { m: fm, uv: (u, v) => { const t = u > 0.56 ? 0.96 : u / 0.56, f = cos(v * PI); return [(8 + 138 * (1 - f) / 2) / 1024, (9 + 68 * t * em(f)) / 1024]; }, w: hd, out: (p, u) => mul(N, u > 0.56 ? -1 : 1) }); }
+  return z.n;
 }
 /** 顔の絵を平らにする: ひたいとほおの外側の茶色いぼかし、鼻の横の影、唇の下の白いつや、耳の中のにじんだ色をならし、線だけを残す */
 function calm(D, w, h, sk) {
-  const s = w / 1024, L = (r, g, b) => r * 0.3 + g * 0.55 + b * 0.15, ls = L(...sk), at = (x, y) => (Math.round(y * s) * w + Math.round(x * s)) * 4, low = [0, 1, 2].map((a) => (D[at(480, 832) + a] + D[at(544, 832) + a]) / 2);
+  const s = w / 1024, L = (r, g, b) => r * 0.3 + g * 0.55 + b * 0.15, ls = L(...sk), at = (x, y) => (Math.round(y * s) * w + Math.round(x * s)) * 4;
+  // 口: もとの太い橙色の線と、下くちびるのつやを消し、上下の肌の色でうめてから、両端の細い 1 本の線を引く
+  let hw = 0, yc = 0, yw = 0; for (let x = 512; x < 612; x++) { let lo = 9; for (let y = 764; y < 786; y++) { const q = at(x, y), r = D[q + 2] / D[q] / (sk[2] / sk[0]); lo = min(lo, r); if (r < 0.86) { yc += y * (1 - r); yw += 1 - r; } } if (lo < 0.86) hw = x - 512; } yc = yw ? yc / yw : 775; const MR = [];
+  for (let i = 0; i < w; i++) { const x = i / s, a = at(x, 746), b = at(x, 834); MR.push([0, 1, 2].map((q) => [D[a + q], D[b + q]])); }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = i / s, y = j / s, m = min(x, 1024 - x), dx = abs(x - 512), q = (j * w + i) * 4, c = [D[q], D[q + 1], D[q + 2]], l = L(...c) / ls; const to = (t, k) => { if (k > 0) for (let a = 0; a < 3; a++) c[a] = mix(c[a], t[a], k); };
     if ((y < 160 && m < 246 && m * 0.62 + y < 182) || (y > 896 && m < 216)) { const v = 1 - ss(1.0, 0.68, l) * 0.8; to([sk[0] * mix(0.93, 1, v), sk[1] * mix(0.76, 1, v), sk[2] * mix(0.70, 1, v)], 0.9); } // 耳: 肌の色と、その影の色だけ
     else {
       const ck = ss(110, 60, Math.hypot(dx - 200, (y - 690) * 1.1)) * ss(0.01, 0.05, c[0] / c[1] - sk[0] / sk[1] + 0.02); to(sk, 0.62 * (1 - 0.8 * ck) * ss(860, 800, y) * ss(0.80, 0.88, l) * ss(1.02, 0.94, c[2] / c[0]) /* シエルのほおの青い模様は残す */); // ほおの赤みは残す
       if (y > 600 && y < 735) to(sk, 0.9 * ss(0.74, 0.84, l) * ss(95, 40, dx) * ss(600, 650, y) * ss(735, 700, y));
-      if (y > 779 && y < 826) to(low, ss(60, 40, dx) * ss(779, 783, y) * ss(826, 806, y));
+      if (hw && y > 746 && y < 834 && dx < hw + 42) { const v = (y - 746) / 88; to(MR[i].map(([p, r]) => mix(p, r, v)), ss(hw + 40, hw + 18, dx) * ss(746, 754, y) * ss(834, 822, y)); const t = dx / (hw * 0.96); if (t < 1.05) { const th = (0.9 + 1.7 * (1 - t ** 3)) * (hw < 62 ? 1.65 : 1.05); to([sk[0] * 0.52, sk[1] * 0.28, sk[2] * 0.30], 0.92 * ss(th + 1.1, max(0, th - 0.7), abs(y - yc)) * ss(1.05, 0.90, t)); } }
     }
     for (let a = 0; a < 3; a++) D[q + a] = Math.round(c[a]);
   }
@@ -59,7 +76,7 @@ export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
   for (const [m, K] of [['blink', k], ['joy', kj]]) { const M = new Map((morphs[m] || []).map((x) => [x[0], x])); if (!M.size) continue; const Y = (i) => P[i * 3 + 1] + (M.get(i)?.[2] || 0), X = (i) => abs(P[i * 3] + (M.get(i)?.[1] || 0)); let s = 0, w = 0;
     for (const sd of [1, -1]) { const A = [...G.values()].filter((I) => max(...I.map((i) => P[i * 3 + 1])) > ym + 0.004).flat().filter((i) => P[i * 3] * sd > 0); if (!A.length) continue; const lo = (x, r = 0.0035) => { let b = 9; for (const i of A) if (abs(X(i) - x) < r) b = min(b, Y(i)); return b > 8 ? lo(x, r * 2) : b; }; const B = A.map((i) => { let b = 0; for (const d of [-0.004, 0, 0.004]) b += lo(X(i) + d) / 3; return b; }); A.forEach((i, j) => { const d = (Y(i) - B[j]) * (K - 1); const o = M.get(i); if (o) o[2] += d; else morphs[m].push([i, 0, d, 0]); if (abs(X(i) - ex) < 0.007) { s += B[j]; w++; } }); }
     if (!w) continue; s /= w; const is = (i) => kd(i) === 'iris' || kd(i) === 'eyehl'; morphs[m] = morphs[m].filter(([i]) => !is(i)); for (let i = 0; i < n; i++) if (is(i)) morphs[m].push([i, 0, (s + 0.002 - P[i * 3 + 1]) * 0.96, -0.004]); }
-  brows(c); ears(c);
+  brows(c);
   // まぶたの赤い塗り
   const fm = mats.findIndex((m) => m.kind === 'face'), src = c.pic(mats[fm]), { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), w = info.width, h = info.height, mk = new Float32Array(w * h);
   const f = (i) => { const x = abs(P[i * 3]) - ex, y = P[i * 3 + 1] - y1; return ss(-0.036, -0.028, x) * ss(0.044, 0.034, x) * ss(-0.012, -0.004, y) * ss(0.034, 0.026, y); };

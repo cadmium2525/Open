@@ -12,7 +12,7 @@ import { packTable } from './pack.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { jaw, lips } from './people/face.mjs';
-import { NINE, lids } from './people/nine.mjs';
+import { NINE, ears, lids } from './people/nine.mjs';
 import { whiteSvg, hlSvg } from './people/eyes.mjs';
 const HL = [[-0.42, -0.40, 0.21, 0.16, -26], [0.04, -0.62, 0.08, 0.08, 0], [0.40, 0.42, 0.10, 0.075, -30, 0.85]]; // 素体の目の光は、だいだい色や黄色のふちが付いている。小さいものは描き直す
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
@@ -113,6 +113,7 @@ async function build(id, dir) {
   for (const l of verts.tri) for (const o of l) { const k = []; for (let t = 0; t < o.tris.length; t += 3) { const q = o.tris.slice(t, t + 3); if (mats[verts.mat[q[0]]].kind === 'mouth' && q.every((i) => verts.uv[i * 2] < 0.51 && verts.uv[i * 2 + 1] > 0.25 && verts.uv[i * 2 + 1] < 0.51)) continue; k.push(...q); } o.tris = k; } // 下の歯は描かない (アニメの顔では、口の中の白は上の歯だけ)
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
   if (!CHARS[id].make) await lids({ verts, mats, morphs, sharp, pic }); // 閉じた目を細い線に
+  if (!CHARS[id].make) vbase = await ears({ g, V, verts, mats, uvr, vbase, sharp, img, morphs, pic }, id); // 耳と眉
   if (NINE[id]) vbase = await NINE[id]({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 髪の束・飾り・服の絵の手直し
   if (process.env.STR) (await import(process.env.STR)).default(id, { g, V, verts, mats, uvr, vbase, sharp, img, morphs });
   const own = /HairSample|Fumiriya/.test(CHARS[id].vrm);

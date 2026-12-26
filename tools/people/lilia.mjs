@@ -188,7 +188,10 @@ export default async function (c) {
   // 顔: 動画の正面のコマに重ねて測った高さ (m) へ、目・眉・鼻・口を下げる
   fit(c, { y: [[1.350, 1.350], [1.3886, 1.3846], [1.4291, 1.4153, 'm'], [1.4511, 1.4450, 'n'], [1.4811, 1.4722], [1.5128, 1.5060], [1.560, 1.560]], eye: { x: 0.0436, y: 1.4722, h: 1.07, iris: [1.22, 1.14], idx: 0.0012 }, brow: { dy: 0 }, mouth: { w: 0.95 }, prof: [[1.3850, 0.0735], [1.3930, 0.0765], [1.4040, 0.0800], [1.4115, 0.0835], [1.4170, 0.0850], [1.4275, 0.0915], [1.4370, 0.0975]] });
   // 横の髪が胸へめりこまないように、胸に当たりを足す
-  { const uc = c.g.nodes.findIndex((x) => x.name === 'J_Bip_C_UpperChest'), par = new Map(); c.g.nodes.forEach((x, i) => (x.children || []).forEach((q) => par.set(q, i))); const o = [0, 0, 0]; for (let i = uc; i != null; i = par.get(i)) (c.g.nodes[i].translation || [0, 0, 0]).forEach((t, a) => (o[a] += t)); const G = c.V.secondaryAnimation; G.colliderGroups.push({ node: uc, colliders: [1, -1].map((s) => ({ offset: { x: s * 0.062 - o[0], y: 1.205 - o[1], z: 0.060 - o[2] }, radius: 0.058 })) }); for (const b of G.boneGroups) if (/^Hair (side|back)/.test(b.comment)) b.colliderGroups = [...new Set([...b.colliderGroups, G.colliderGroups.length - 1])]; }
+  { const uc = c.g.nodes.findIndex((x) => x.name === 'J_Bip_C_UpperChest'), par = new Map(); c.g.nodes.forEach((x, i) => (x.children || []).forEach((q) => par.set(q, i))); const o = [0, 0, 0]; for (let i = uc; i != null; i = par.get(i)) (c.g.nodes[i].translation || [0, 0, 0]).forEach((t, a) => (o[a] += t)); const G = c.V.secondaryAnimation; G.colliderGroups.push({ node: uc, colliders: [1, -1].map((s) => ({ offset: { x: s * 0.062 - o[0], y: 1.205 - o[1], z: 0.064 - o[2] }, radius: 0.063 })) }); for (const b of G.boneGroups) if (/^Hair (side|back)/.test(b.comment)) b.colliderGroups = [...new Set([...b.colliderGroups, G.colliderGroups.length - 1])];
+    /* 走ると横髪が後ろへ流れて胸の横にもぐるので、横髪だけは、わきと腰の上でも体の外へ押し出す */
+    G.colliderGroups.push({ node: uc, colliders: [1, -1].flatMap((s) => [[0.052, 1.205, 0.006, 0.076], [0.046, 1.130, 0.030, 0.066], [0.060, 1.275, 0.012, 0.062]].map(([x, y, z, r]) => ({ offset: { x: s * x - o[0], y: y - o[1], z: z - o[2] }, radius: r }))) });
+    for (const b of G.boneGroups) if (/^Hair side/.test(b.comment)) b.colliderGroups = [...b.colliderGroups, G.colliderGroups.length - 1]; }
   shut(c, 0.0436);
   return z.n;
 }
