@@ -138,6 +138,7 @@
 - プログラムを変えたら `npx eslint@9 -c tools/eslint.config.mjs js` で、読みこみ忘れや名前のまちがいがないか確かめてください。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
 - 地形の高さ・人・モンスターの `.bin` は、となりとの差に直してから gzip で縮めたものです（読む側は `js/core/pack.js`、書く側は `tools/pack.mjs`）。書きこむ時に、元に戻して誤差を確かめます。
+- 設定画のある人を作るときは、設定画と同じ向きから撮った 3D を `python3 tools/overlay.py 設定画.png 3D.png 出力.jpg` で重ね、ちがう所を直してまた重ねます。測ったずれは `tools/people/warp.mjs` の寸法の表に書くと、体・服・骨がいっしょに動きます。
 - 人の顔やモンスターの見た目を変えたら、画面用の絵も `node tools/shoot-chars.cjs`・`shoot-zoo.cjs`・`shoot-monsters.cjs` で撮り直してください。
 - 見えなくなったモンスターや人の絵・形は、GPU のメモリから消えます（`js/zoo/body.js` の `keep()`、`js/char/character.js` の `drop()`）。
 
