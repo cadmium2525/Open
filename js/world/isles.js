@@ -48,7 +48,7 @@ void main(){ vec3 v=vP-uCam; float d=length(v); vec3 V=-v/d; bool und=vK.x>.5; v
   vec3 H=normalize(V+uSunDir); c+=uSunCol*pow(sat(dot(n,H)),mix(90.,12.,rough))*(1.-rough)*.9*sh*nl;
   if(und){ // 島の芯: 深いところほど、島の音の色に光る筋が走る
     float vn=abs(texture(uNoise,vec2(atan(vP.x-uYB.x,vP.z-uYB.y)*1.1,vP.y*.017)).b-.5+(texture(uNoise,vP.xz*.09+vP.y*.05).r-.5)*.14); float dp=smoothstep(6.,34.,vK.z); float pu=.72+.28*sin(uTime*1.1-vP.y*.16); c+=uTone*(smoothstep(.022,.0,vn)*1.5+smoothstep(.10,.0,vn)*.16)*dp*pu*(.55+uNight*1.6)*(uSunCol.g*.16+.35); }
-  oC=vec4(fog(c,vP),d); }`;
+  oC=vec4(fog(c*footS(vP),vP),d); }`;
 const VS = `in vec3 position,normal; in vec4 aK; out vec3 vP,vN; out vec4 vK; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; vN=normal; vK=aK; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 
 /** ふちから垂れる草 */

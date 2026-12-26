@@ -121,7 +121,7 @@ const FS = LIT + ROSE + `in vec3 vP,vN,vL; in vec2 vU; in vec4 vM; uniform sampl
    if(K==26){ float r=length(vU),an=atan(vU.y,vU.x); float W=vM.z; float jag=W*(.80+.14*texture(uNoise,vec2(an*.16+rn*3.,rn)).r*1.6+.05*sin(an*7.+rn*40.)); if(r>jag) discard; vec2 D2=D.xz/max(-D.y,.05); float b2=dot(vU,D2),a2=dot(D2,D2),t=(-b2+sqrt(max(b2*b2+a2*(jag*jag-r*r),0.)))/max(a2,1e-4); vec2 hp=vU+D2*t; float hh=atan(hp.y,hp.x)*W; vec4 wt=texture(uTA,vec3(hh*.4,t*.4,1.)); float ly=smoothstep(1.7,.0,t+texture(uNoise,vec2(hh*.3,.2)).r*.8-.3); c=mix(c,(uBase*wt.r*2.2+.01)*(li*exp(-t*2.2)+uEmi*.16*smoothstep(.2,1.4,t)),ly); c+=uEmi*.55*smoothstep(.07,.0,abs(t-.03))*.6; } }
   // 上のほうは暗がりに溶けこませる
   if(K!=4&&K!=12&&K!=18&&K!=19) c*=mix(1.,.30,smoothstep(4.2,10.5,vP.y)*step(float(uTh),7.5));
-  oC=vec4(max(K==18||K==19?c:fog(c,vP),0.),K==18||K==19?max(d,60.):d); }`;
+  oC=vec4(max(K==18||K==19?c:fog(c*footS(vP),vP),0.),K==18||K==19?max(d,60.):d); }`;
 
 /** 落ちる水・溶岩 */
 const FALL = `in vec3 vP,vN; in vec2 vU; in vec4 vM; uniform vec3 uEmi; void main(){ float oa=1.-occA(vP); if(oa<.02) discard; vec3 V=normalize(uCam-vP); vec3 n=normalize(vN); if(dot(n,V)<0.) n=-n; vec3 sp; vec3 li=lamp(vP,n,V,.6,sp); float r=vM.y*7.; float x=vU.x*vM.x;

@@ -19,6 +19,9 @@ vec2 hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // カメラと操作キャラのあいだに入った物を網目状に透かす
 float occA(vec3 p){ vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c); if(L>13.) return 0.; c/=L; vec3 f=p-uCam; float a=dot(f,c); if(a<0.||a>L-.45) return 0.; return smoothstep(.86,.50,length(f-c*a)); }
+// 足もとの影: 靴や体が地面に触れている所を、日なたでも日かげでも暗くする (xyz 触れている所, w 大きさ。0 で終わり)
+uniform vec4 uSole[8];
+float footS(vec3 p){ vec3 e=p-uCam; if(dot(e,e)>900.) return 1.; float s=1.; for(int i=0;i<8;i++){ float r=uSole[i].w; if(r<=0.) break; vec3 d=p-uSole[i].xyz; float h=sat(1.-abs(d.y)/(r*1.2+.22)); s*=1.-(r<.2?.74:.40)*h*h*exp(-dot(d.xz,d.xz)/(r*r)); } return s; }
 // 独奏の見せ場では、カメラと本人のあいだにいる敵をすべて消す (床や壁には使わない)
 float occC(vec3 p){ if(uCine<.01) return 0.; vec3 c=uPlayer+vec3(0.,.95,0.)-uCam; float L=length(c),a=dot(p-uCam,c/L); return a<0.?0.:uCine*smoothstep(L-.9,L-1.5,a); }
 bool occl(vec3 p,vec2 fc){ float a=occA(p); return a>0.&&ign(fc)<a*1.02; }
