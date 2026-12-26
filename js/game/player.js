@@ -17,7 +17,7 @@ export class Actor {
   tick(dt, st, ground, wst, open, look) { const f = this.an.update(dt, st, ground, look), k = this.an.busy && this.an.clip; /* 技の間は、技に合う顔になる */ this.c.mood = k ? k.face || (/^(a\d|ch|sk|bu)/.test(k.name) ? 'angry' : '') : ''; this.c.update(dt); this.w.update(dt, wst); this.an.grip = this.w.grip || 0; this.robe.update(dt, open); return f; }
   dispose() { this.c.dispose(); this.w.dispose(); this.robe.dispose(); }
 }
-class Member { constructor(g, id, a) { this.g = g; this.id = id; this.a = a; this.c = a.c; this.d = a.d; this.tok = {}; this.sk_cd = 0; this.refresh(); this.hp = this.stats.hp; this.trail = g.fx.trail(COL[this.d.el]); this.trail.life = this.d.wp === 'great' ? 0.26 : 0.19; if (a.w.off) { this.tr2 = g.fx.trail(COL[this.d.el]); this.tr2.life = this.trail.life; } }
+class Member { constructor(g, id, a) { this.g = g; this.id = id; this.a = a; this.c = a.c; this.d = a.d; this.tok = {}; this.sk_cd = 0; this.refresh(); this.hp = this.stats.hp; this.trail = g.fx.trail(COL[this.d.el]); this.trail.life = this.d.wp === 'great' ? 0.26 : a.w.off ? 0.13 : 0.19; if (a.w.off) { this.tr2 = g.fx.trail(COL[this.d.el]); this.tr2.life = this.trail.life; } }
   /** 能力を計算しなおす (レベル・奏法・装備・迷宮の加護)。体力は割合を保つ */
   refresh() { const g = this.g, s = g.save.char(this.id), o = this.stats?.hp; const S = (this.stats = g.save.stats(this.id, g.dun?.mods?.x)); this.pk = S.pk; const A = (this.ar = S.ar); this.con = s.con; this.sk = (1 + (A.sk || 0)) * (1 + S.skd); this.bk = (1 + (A.bu || 0)) * (1 + S.skd); this.nk = (1 + (A.nk || 0)) * (1 + S.nad); if (o) this.hp = this.hp <= 0 ? 0 : Math.max(1, Math.min(S.hp, (this.hp / o) * S.hp)); } }
 export class Player {

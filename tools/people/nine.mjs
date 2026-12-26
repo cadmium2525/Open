@@ -32,9 +32,23 @@ const blur = async (sharp, a, w, h, s) => { const o = await sharp(Buffer.from(a.
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), tone = (C, x) => { const n = C.length - 1, q = clamp(x) * n, i = min(n - 1, Math.floor(q)), f = q - i; return [0, 1, 2].map((k) => mix(C[i][k], C[i + 1][k], f)); };
 
 /** 耳: 大きな平たい板に見えないよう、付け根は動かさず、小さくして頭へ寄せる */
-export function ears(c, k = 0.74) {
+export function ears(c, k = 0.64) {
   const { verts, mats } = c, P = verts.pos, U = verts.uv, E = [], F = []; for (let i = 0; i < P.length / 3; i++) { if (mats[verts.mat[i]].kind !== 'face') continue; const m = min(U[i * 2], 1 - U[i * 2]) * 1024, y = U[i * 2 + 1] * 1024; ((y < 160 && m < 246 && m * 0.62 + y < 178) || (y > 896 && m < 216) ? E : F).push(i); }
   for (const s of [1, -1]) { const e = E.filter((i) => P[i * 3] * s > 0), f = F.filter((i) => P[i * 3] * s > 0), D = e.map((i) => min(...f.map((j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2])))), A = e.filter((_, j) => D[j] < 0.004); if (!A.length) continue; const o = [0, 1, 2].map((a) => A.reduce((q, i) => q + P[i * 3 + a], 0) / A.length); e.forEach((i, j) => { const w = ss(0, 0.012, D[j]); for (let a = 0; a < 3; a++) P[i * 3 + a] = o[a] + (P[i * 3 + a] - o[a]) * mix(1, a ? k : k * 0.8, w); }); }
+}
+/** 顔の絵を平らにする: ひたいとほおの外側の茶色いぼかし、鼻の横の影、唇の下の白いつや、耳の中のにじんだ色をならし、線だけを残す */
+function calm(D, w, h, sk) {
+  const s = w / 1024, L = (r, g, b) => r * 0.3 + g * 0.55 + b * 0.15, ls = L(...sk), at = (x, y) => (Math.round(y * s) * w + Math.round(x * s)) * 4, low = [0, 1, 2].map((a) => (D[at(480, 832) + a] + D[at(544, 832) + a]) / 2);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = i / s, y = j / s, m = min(x, 1024 - x), dx = abs(x - 512), q = (j * w + i) * 4, c = [D[q], D[q + 1], D[q + 2]], l = L(...c) / ls; const to = (t, k) => { if (k > 0) for (let a = 0; a < 3; a++) c[a] = mix(c[a], t[a], k); };
+    if ((y < 160 && m < 246 && m * 0.62 + y < 182) || (y > 896 && m < 216)) { const v = 1 - ss(1.0, 0.68, l) * 0.8; to([sk[0] * mix(0.93, 1, v), sk[1] * mix(0.76, 1, v), sk[2] * mix(0.70, 1, v)], 0.9); } // 耳: 肌の色と、その影の色だけ
+    else {
+      const ck = ss(110, 60, Math.hypot(dx - 200, (y - 690) * 1.1)) * ss(0.01, 0.05, c[0] / c[1] - sk[0] / sk[1] + 0.02); to(sk, 0.62 * (1 - 0.8 * ck) * ss(860, 800, y) * ss(0.80, 0.88, l)); // ほおの赤みは残す
+      if (y > 600 && y < 735) to(sk, 0.9 * ss(0.74, 0.84, l) * ss(95, 40, dx) * ss(600, 650, y) * ss(735, 700, y));
+      if (y > 779 && y < 826) to(low, ss(60, 40, dx) * ss(779, 783, y) * ss(826, 806, y));
+    }
+    for (let a = 0; a < 3; a++) D[q + a] = Math.round(c[a]);
+  }
 }
 /** 閉じた目を、細い 1 本の線にする: 上まつ毛の帯を閉じた線へ寄せて薄くし、瞳は線の高さへたたむ。まぶたの上に残る赤い塗りは、まわりの肌の色へ戻す */
 export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
@@ -51,7 +65,7 @@ export async function lids(c, { k = 0.36, kj = 0.55 } = {}) {
   const f = (i) => { const x = abs(P[i * 3]) - ex, y = P[i * 3 + 1] - y1; return ss(-0.036, -0.028, x) * ss(0.044, 0.034, x) * ss(-0.012, -0.004, y) * ss(0.034, 0.026, y); };
   for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) { const V = [tris[t], tris[t + 1], tris[t + 2]]; if (verts.mat[V[0]] !== fm || P[V[0] * 3 + 2] < 0) continue; const F = V.map(f); if (max(...F) < 0.01) continue; const [A, B, C] = V.map((i) => [U[i * 2] * w, U[i * 2 + 1] * h]), D = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (abs(D) < 1e-6) continue; for (let y = max(0, Math.floor(min(A[1], B[1], C[1]))); y <= min(h - 1, Math.ceil(max(A[1], B[1], C[1]))); y++) for (let x = max(0, Math.floor(min(A[0], B[0], C[0]))); x <= min(w - 1, Math.ceil(max(A[0], B[0], C[0]))); x++) { const b = ((x + 0.5 - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (y + 0.5 - A[1])) / D, g = ((B[0] - A[0]) * (y + 0.5 - A[1]) - (x + 0.5 - A[0]) * (B[1] - A[1])) / D; if (b < -0.02 || g < -0.02 || b + g > 1.02) continue; mk[y * w + x] = max(mk[y * w + x], F[0] * (1 - b - g) + F[1] * b + F[2] * g); } }
   const L = []; for (let i = 0; i < w * h; i++) if (mk[i] > 0.5) L.push(i); if (!L.length) return; const lum = (i) => data[i * 4] * 0.3 + data[i * 4 + 1] * 0.55 + data[i * 4 + 2] * 0.15; L.sort((a, b) => lum(b) - lum(a)); const T = L.slice(Math.floor(L.length * 0.15), Math.floor(L.length * 0.45)), sk = [0, 1, 2].map((a) => T.reduce((s, i) => s + data[i * 4 + a], 0) / T.length);
-  for (let i = 0; i < w * h; i++) if (mk[i] > 0) for (let a = 0; a < 3; a++) data[i * 4 + a] = Math.round(mix(data[i * 4 + a], sk[a], mk[i] * 0.92)); mats[fm].png = await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+  for (let i = 0; i < w * h; i++) if (mk[i] > 0) for (let a = 0; a < 3; a++) data[i * 4 + a] = Math.round(mix(data[i * 4 + a], sk[a], mk[i] * 0.92)); calm(data, w, h, sk); mats[fm].png = await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
 }
 
 export const NINE = {
