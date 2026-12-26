@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { jaw } from './people/face.mjs';
 import { whiteSvg, hlSvg } from './people/eyes.mjs';
-const HL = [[-0.42, -0.40, 0.21, 0.16, -26], [0.04, -0.62, 0.08, 0.08, 0], [0.40, 0.42, 0.10, 0.075, -30, 0.85]]; // 素体の目の光は、だいだい色のふちが付いているので描き直す
+const HL = [[-0.42, -0.40, 0.21, 0.16, -26], [0.04, -0.62, 0.08, 0.08, 0], [0.40, 0.42, 0.10, 0.075, -30, 0.85]]; // 素体の目の光は、だいだい色や黄色のふちが付いている。小さいものは描き直す
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
 const sharp = require('sharp');
 const OUT = new URL('../assets/chars/', import.meta.url).pathname;
@@ -105,7 +105,13 @@ async function build(id, dir) {
   }
   const pic = (m) => m.png || img(g.textures[m.tex].source);
   if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
-  if (/HairSample/.test(CHARS[id].vrm)) for (const m of mats) if (m.kind === 'eyewhite') m.png = await sharp(Buffer.from(whiteSvg())).png().toBuffer(); else if (/EyeHighlight/.test(m.name) && !m.png) m.png = await sharp(Buffer.from(hlSvg(/Female/.test(CHARS[id].vrm) ? { C: [[256, 256], [768, 256]], R: [118, 132], hl: HL } : { C: [[251, 256], [772, 256]], R: [119, 133], hl: HL }))).png().toBuffer();
+  const own = /HairSample|Fumiriya/.test(CHARS[id].vrm);
+  for (const m of mats) {
+    if (m.kind === 'eyewhite' && /HairSample/.test(CHARS[id].vrm)) m.png = await sharp(Buffer.from(whiteSvg())).png().toBuffer();
+    if (!/EyeHighlight/.test(m.name) || m.png || id === 'lumiel') continue;
+    if (own) m.png = await sharp(Buffer.from(hlSvg({ ...(/Female/.test(CHARS[id].vrm) ? { C: [[256, 256], [768, 256]], R: [118, 132] } : { C: [[251, 256], [772, 256]], R: [119, 133] }), hl: HL }))).png().toBuffer();
+    else { const { data, info } = await sharp(pic(m)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let k = 0; k < data.length; k += 4) { data[k + 3] *= Math.min(data[k], data[k + 1], data[k + 2]) / 255; data[k] = data[k + 1] = data[k + 2] = 255; } m.png = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer(); } // 白い芯だけ残す
+  }
   if (CHARS[id].jaw) jaw({ verts, mats, g, morphs }, CHARS[id].jaw);
   // --- 服に隠れた肌を捨てる (動いた時の突き抜けを防ぎ、三角形も減らす)
   {
