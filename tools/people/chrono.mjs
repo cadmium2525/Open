@@ -85,9 +85,9 @@ export default async function (c) {
 
   // ==== 肩当て: 腕の上にかぶさる、先のすぼまった丸い鋼板。下にもう 1 枚重なり、首がわに鋲を打った帯板 ====
   for (const s of [1, -1]) { const nm = s > 0 ? 'L' : 'R', PB = z.bone('pad_' + nm, `J_Bip_${nm}_Shoulder`, [s * S0[0], S0[1], S0[2]]), pw = () => [[PB, 1]], k0 = z.n, CY = S0[1] + 0.0085, CZ = S0[2] + 0.004;
-    const TH = (q) => (q < 0.35 ? mix(74, 87, ss(0, 0.35, q)) : 87 * max(0, 1 - ((q - 0.35) / 0.65) ** 2.1) ** 0.60) * D, RR = crv([[-0.25, 0.0560], [0, 0.0605], [0.2, 0.0620], [0.45, 0.0585], [0.7, 0.0510], [0.88, 0.0435], [1, 0.0375], [1.12, 0.0345]]);
+    const TH = (q) => (q < 0.35 ? mix(74, 87, ss(0, 0.35, q)) : 87 * max(0, 1 - ((q - 0.35) / 0.65) ** 2.1) ** 0.60) * D, RR = crv([[-0.25, 0.0545], [0, 0.0580], [0.2, 0.0585], [0.45, 0.0548], [0.7, 0.0480], [0.88, 0.0415], [1, 0.0365], [1.12, 0.0340]]);
     /** q: 首がわ 0 → 腕の先 1、th: 上から前 (+) へまわる角、o: 面からの浮き */
-    const X0 = 0.1070, X1 = 0.1925, S = (q, th, o = 0) => { const R = RR(q) + o; return [s * mix(X0, X1, q), CY - 0.0035 * ss(0.4, 1, q) + cos(th) * R, CZ + sin(th) * R * 0.94]; }, N = (p) => [s * 0.030, p[1] - CY + 0.012, p[2] - CZ], met = (u, v) => clamp(0.66 - 0.46 * Math.exp(-(((abs(u) - 0.42) / 0.20) ** 2)) * ss(0, 0.2, v) * ss(1, 0.55, v) + 0.20 * abs(u) ** 4, 0.08, 0.95);
+    const X0 = 0.1070, X1 = 0.1925, S = (q, th, o = 0) => { const R = RR(q) + o; return [s * mix(X0, X1, q), CY - 0.0035 * ss(0.4, 1, q) + cos(th) * R, CZ + sin(th) * R * 0.88]; }, N = (p) => [s * 0.030, p[1] - CY + 0.012, p[2] - CZ], met = (u, v) => clamp(0.66 - 0.46 * Math.exp(-(((abs(u) - 0.42) / 0.20) ** 2)) * ss(0, 0.2, v) * ss(1, 0.55, v) + 0.20 * abs(u) ** 4, 0.08, 0.95);
     // ドーム (表と裏)
     for (const b of [0, 1]) z.grid(22, 14, (u, v) => { const q = 1 - (1 - v) ** 1.35, t = u * 2 - 1; return S(q, TH(q) * t, b ? -0.0032 : 0); }, { m: M.hard, uv: (u, v) => row(b ? 3 : 0)(u, b ? 0.6 : met(u * 2 - 1, v)), w: pw, out: (p) => mul(N(p), b ? -1 : 1) });
     // ふち: e = -1 (後ろ) … 0 (先) … 1 (前)。k で内がわへ縮める
@@ -97,7 +97,7 @@ export default async function (c) {
     // 首がわの帯板: 肩をまたぎ、前の下はしが切れこむ
     const cx = (u) => mix(-0.215, 0.085, u); for (const f of [1, -1]) plate((u, v) => { const th = f * mix(0, mix(80, 92, 0.5 + 0.5 * cos(u * TAU)), v) * D, q = cx(u); return S(q, th, 0.0032 + 0.0010 * sin(u * PI)); }, 5, 12, 0.0026, pw, { row: 0, brow: 3, out: N, uv: (u, v) => row(0)(v, 0.60 - 0.30 * Math.exp(-(((v - 0.45) / 0.18) ** 2)) + 0.16 * abs(u * 2 - 1)) });
     for (const e of [0, 1]) roll((u) => S(cx(e), mix(-90, 90, u) * D, 0.0036), 24, 0.0019, 0); roll((u) => S(-0.06, mix(-78, 78, u) * D, 0.0046), 22, 0.0011, 1); for (const f of [1, -1]) for (const t of [30, 56, 80]) rivet(S(0.035, f * t * D, 0.0044), N(S(0.035, f * t * D)), 0.0023, pw, { n: 7 }); for (const f of [1, -1]) rivet(S(0.36, f * 68 * D, 0.0026), N(S(0.36, f * 68 * D)), 0.0021, pw, { n: 7, row: 1 });
-    z.grid(18, 4, (u, v) => { const th = mix(-100, 100, u) * D, q = mix(-0.19, -0.52, v), R = mix(0.0545, 0.0360, v ** 0.8); return [s * mix(X0, X1, q), CY - 0.004 * v + cos(th) * R, CZ + sin(th) * R * 0.94]; }, { m: M.slv, uv: (u, v) => [0.1 + 0.8 * u, 0.06 + 0.10 * v], w: pw, out: (p) => [-s * 0.05, p[1] - CY + 0.02, p[2] - CZ] });
+    z.grid(18, 4, (u, v) => { const th = mix(-100, 100, u) * D, q = mix(-0.19, -0.52, v), R = mix(0.0545, 0.0360, v ** 0.8); return [s * mix(X0, X1, q), CY - 0.004 * v + cos(th) * R, CZ + sin(th) * R * 0.88]; }, { m: M.slv, uv: (u, v) => [0.1 + 0.8 * u, 0.06 + 0.10 * v], w: pw, out: (p) => [-s * 0.05, p[1] - CY + 0.02, p[2] - CZ] });
     // 肩当てを留める短い革: 帯板の下から、前と後ろへ少しだけのぞく
     for (const f of [1, -1]) { plate((u, v) => { const p = S(mix(-0.20, 0.0, u), f * mix(74, 104, v) * D, -0.0012 - 0.0020 * v); return p; }, 2, 4, 0.0024, pw, { row: 2, out: (p) => [0, 0, f], back: false }); rivet(S(-0.10, f * 97 * D, -0.0008), [0, 0, f], 0.0024, pw, { n: 7 }); } KEEP.push([k0, z.n, [0, 0, 0]]); }
 
