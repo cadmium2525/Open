@@ -14,7 +14,7 @@ export class Actor {
   static async make(eng, id) { return new Actor(eng, id, await loadCharData(id)); }
   constructor(eng, id, data) { const d = (this.d = CHARS[id]); this.id = id; this.eng = eng; this.c = new Character(eng, data, d.cape ? { cape: d.cape } : {}); this.rig = new Rig(this.c); this.an = new Animator(this.rig, d.wp, d.fem, id); this.w = new Weapon(this.c, d.wp, d.look); this.robe = new Robe(this.c, d.look.g, '#ffffff'); this.h = this.c.scale * 1.52; this.visible = false; }
   set visible(b) { this._v = b; this.c.visible = b; this.w.mesh.visible = b; if (!b) this.robe.mesh.visible = false; } get visible() { return this._v; }
-  tick(dt, st, ground, wst, open, look) { const f = this.an.update(dt, st, ground, look); this.c.update(dt); this.w.update(dt, wst); this.robe.update(dt, open); return f; }
+  tick(dt, st, ground, wst, open, look) { const f = this.an.update(dt, st, ground, look); this.c.update(dt); this.w.update(dt, wst); this.an.grip = this.w.grip || 0; this.robe.update(dt, open); return f; }
   dispose() { this.c.dispose(); this.w.dispose(); this.robe.dispose(); }
 }
 class Member { constructor(g, id, a) { this.g = g; this.id = id; this.a = a; this.c = a.c; this.d = a.d; this.tok = {}; this.sk_cd = 0; this.refresh(); this.hp = this.stats.hp; this.trail = g.fx.trail(COL[this.d.el]); this.trail.life = this.d.wp === 'great' ? 0.26 : 0.19; if (a.w.off) { this.tr2 = g.fx.trail(COL[this.d.el]); this.tr2.life = this.trail.life; } }
