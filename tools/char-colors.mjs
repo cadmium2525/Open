@@ -15,7 +15,7 @@ export default ({ ramp, rampL }) => {
     sora: {
       face: skin({ e: [0.343, 0.54], n: 0.647, m: [0.759, 0.072, 0.004], c: [[0.972, 0.905, 0.842], [0.38, 0.18, 0.15], [0.74, 0.54, 0.46], [1, 1, 1]], er: 0.35, lw: 1.5 }),
       hair: rampL(0.02, 0.42, '#27324f', '#6f8fc4', '#dcebff', '#ffffff'),
-      tops: (r, g, b, u, v) => { const l = lum(r, g, b); const white = rampL(0.33, 0.90, '#5a6684', '#dcdee6', '#ffffff')(r, g, b); const navy = rampL(0.35, 0.97, '#0d1530', '#1e3566', '#3d63a8')(r, g, b); const t = v < 0.46 ? ss(0.2, 0.36, Math.min(v, 1)) * 0.0 + (v > 0.4 ? 1 : 0) : ss(0.72, 0.76, v); return mix(white, navy, Math.max(t, u < 0.0 ? 1 : 0) * (l > 0 ? 1 : 1)); },
+      tops: (r, g, b, u, v) => { const l = lum(r, g, b); const white = rampL(0.36, 0.93, '#56607c', '#c9cddb', '#ffffff')(r, g, b); const navy = rampL(0.35, 0.97, '#0d1530', '#1e3566', '#3d63a8')(r, g, b); const t = v < 0.46 ? ss(0.2, 0.36, Math.min(v, 1)) * 0.0 + (v > 0.4 ? 1 : 0) : ss(0.72, 0.76, v); return mix(white, navy, Math.max(t, u < 0.0 ? 1 : 0) * (l > 0 ? 1 : 1)); },
       bottoms: rampL(0, 0.35, '#0a0f20', '#27365e', '#5673a8'), shoes: rampL(0, 0.6, '#1a120d', '#6b4a30', '#d8b27a'), iris: iris(['#06262e', '#0e7f8c', '#7ff3e4', '#ffffff']),
     },
     akane: {

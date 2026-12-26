@@ -1,7 +1,7 @@
 // 技でつかう道具: 太鼓・鐘・雪玉・笛。武器と同じ作り方と質感で、必要なあいだだけ出す
 import * as T from '../../lib/three.min.js';
 import { mat, BLEND } from '../render/engine.js';
-import { Geo, WVS, WFS, WVD } from '../char/weapons.js';
+import { Geo, WVS, WFS, WVD, SOLID } from '../char/weapons.js';
 import { rose } from '../char/arms.js';
 import { grid } from './sculpt.js';
 import { damp } from '../core/util.js';
@@ -28,7 +28,7 @@ const MAKE = {
   flute(o) { const W = hex('#e9d7a8'), S = hex('#dfe8f4'), I = hex('#2a2030'), B = hex('#3b6fd0'); o.round([[-0.09, 0.001, 0.001], [-0.088, 0.0125, 0.0125], [-0.07, 0.0135, 0.0135], [0.42, 0.012, 0.012], [0.424, 0.001, 0.001]], W, 1, 12); for (const z of [-0.075, 0.06, 0.075, 0.41]) o.round([[z - 0.007, 0.0135, 0.0135], [z, 0.0165, 0.0165], [z + 0.007, 0.0135, 0.0135]], z > 0.05 && z < 0.08 ? B : S, 0, 12); for (const z of [0, 0.13, 0.17, 0.21, 0.27, 0.31, 0.35]) { const r = z ? 0.0045 : 0.0065; for (let i = 0; i < 6; i++) { const q = (k) => [Math.cos((k / 6) * TAU) * r, 0.0145, z + Math.sin((k / 6) * TAU) * r]; o.quad([0, 0.0145, z], q(i), [0, 0.0145, z], q(i + 1), I, I, 1); } } },
 };
 export class Tool {
-  constructor(g, kind, glow = [1, 0.8, 0.4], shadow = 1) { this.g = g; const geo = (cache[kind] ||= (() => { const o = new Geo(); MAKE[kind](o); return soft(o).build(1); })()); this.u = { uGl: { value: new T.Vector4(...glow, 0) }, uDis: { value: 1 } }; this.m = new T.Mesh(geo, mat({ u: this.u, vs: WVS, fs: WFS, side: T.DoubleSide })); this.m.frustumCulled = false; this.to = 0; this.dis = 1; g.eng.scene.add(this.m); if (shadow) { this.sh = 1; g.eng.cast(this.m, mat({ vs: WVD, fs: 'void main(){oC=vec4(1.);}', side: T.DoubleSide, colorWrite: false, common: false }), false); } }
+  constructor(g, kind, glow = [1, 0.8, 0.4], shadow = 1) { this.g = g; const geo = (cache[kind] ||= (() => { const o = new Geo(); MAKE[kind](o); return soft(o).build(1); })()); this.u = { uGl: { value: new T.Vector4(...glow, 0) }, uDis: { value: 1 }, ...SOLID }; this.m = new T.Mesh(geo, mat({ u: this.u, vs: WVS, fs: WFS, side: T.DoubleSide })); this.m.frustumCulled = false; this.to = 0; this.dis = 1; g.eng.scene.add(this.m); if (shadow) { this.sh = 1; g.eng.cast(this.m, mat({ vs: WVD, fs: 'void main(){oC=vec4(1.);}', side: T.DoubleSide, colorWrite: false, common: false }), false); } }
   /** dt だけ進める。しぶき (現れる・消える) と光りかた */
   up(dt, sp = 9) { this.dis = damp(this.dis, this.to, sp, dt); this.u.uDis.value = this.dis < 0.01 ? 0 : this.dis; this.u.uGl.value.w = Math.max(0, this.u.uGl.value.w - dt * 3); this.m.visible = this.dis < 1.04; }
   /** z 軸を d の向きへ */

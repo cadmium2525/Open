@@ -35,7 +35,9 @@ vec3 skyCol(vec3 d){ return texture(uSkyLUT,skyUV(d)).rgb; }
 float cloudShadow(vec2 xz){ vec2 p=xz*.00115+uWind.xy*uWind.w*.0011; float n=texture(uNoise,p).r*.6+texture(uNoise,p*2.7+.3).g*.4; return 1.-smoothstep(.66-uCloudCover*.32,.86-uCloudCover*.28,n)*.62; }
 vec3 ambient(vec3 n){ float u=n.y*.5+.5; vec3 c=mix(uAmbDn,uAmbHor,sat(u*2.)); return mix(c,uAmbUp,sat(u*2.-1.)); }
 /* しじまの所では、影に空の青を乗せない (色のない草に、青だけが残って見えるため) */
-vec3 palAmb(vec3 am,float s){ return mix(am,vec3(.97,.94,1.24)*dot(am,vec3(.30,.52,.18))*1.12,s*.80); }
+vec3 palAmb(vec3 am,float s){ return mix(am,vec3(1.03,.98,1.10)*dot(am,vec3(.30,.52,.18))*1.26,s*.88); }
+/* しじまの所では、日なたの黄みもぬく (枯れ草ではなく、色のない草に見せる) */
+vec3 palLit(vec3 c,float s){ return mix(c,vec3(.995,.98,1.05)*dot(c,vec3(.32,.55,.13)),s*.60); }
 vec3 fog(vec3 col,vec3 wp){ col=max(col,vec3(0.)); vec3 v=wp-uCam; float d=length(v); vec3 dir=v/max(d,.001); float k=uFog.y; float dy=dir.y*d*k; float t=abs(dy)>1e-3?(1.-exp(-dy))/dy:1.; float od=uFog.x*exp(-max(uCam.y-10.,0.)*k)*t*max(d-uFog.z,0.);
   if(uCam.y>70.)od+=smoothstep(70.,170.,uCam.y)*max(d-240.,0.)*.00036; // 空の高みからは、下の大地が霞んで遠く見える
   vec3 T=exp(-od*vec3(.72,.92,1.3))*(1.-smoothstep(2200.,5000.,d)); vec3 s=skyCol(normalize(vec3(dir.x,max(dir.y,.015)+.02,dir.z))); float mu=sat(dot(dir,uSunDir)); s+=uSunCol*.035*pow(mu,6.)*(1.-uNight); return col*T+s*uFogTint*(1.-T); }

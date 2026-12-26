@@ -38,7 +38,7 @@ export class Terrain {
         // 濡れた水際と水中の集光模様
         float wl=ld<262.?16.:0.; float wet=smoothstep(.9,.05,vP.y-wl)*step(vP.y-wl,1.); col*=1.-wet*.42; rough=mix(rough,.25,wet); 
         float nl=sat(dot(n,uSunDir)); float sh=nl>0.||true?sunShadow(vP,N):0.; vec3 li=uSunCol*nl*sh; if(vP.y<wl){ vec2 c=xz*.16; float ca=min(texture(uNoise,c+uTime*.013).b,texture(uNoise,c*1.3-uTime*.011+.5).b); li*=1.+smoothstep(.42,.75,ca)*2.6*exp((vP.y-wl)*.25); }
-        vec3 am=palAmb(ambient(n),hs*(1.-wSn))*ao; float back=pow(sat(dot(-V,uSunDir)),3.)*.35*(1.-wR)*(1.-wSn)*(1.-wP); vec3 c=col*(li+am)+gc*uSunCol*back*sh*A.r;
+        vec3 am=palAmb(ambient(n),hs*(1.-wSn))*ao; { /* 日かげの岩と雪: 太陽の反対がわの空から来る弱い光で、面の向きを見せる */ float fk=max(wR,wSn)*(1.-sat(nl*sh*2.5)); if(fk>.01){ float f=sat(dot(n,normalize(vec3(-uSunDir.x,.62,-uSunDir.z)))*.62+.38); am*=mix(vec3(1.),mix(vec3(.98,.98,1.06),vec3(3.1,2.8,2.45),f*f),fk); } } float back=pow(sat(dot(-V,uSunDir)),3.)*.35*(1.-wR)*(1.-wSn)*(1.-wP); vec3 c=col*(li+am)+gc*uSunCol*back*sh*A.r; c=palLit(c,hs*(1.-wSn)*(1.-wP));
         vec3 Hh=normalize(V+uSunDir); float sp=pow(sat(dot(n,Hh)),mix(90.,12.,rough))*(1.-rough)*.9; c+=uSunCol*sp*sh*nl; if(wSn>.3){ float gl=step(.9965,hash12(floor(xz*42.)))*pow(sat(dot(n,Hh)),8.); c+=uSunCol*gl*1.4*sh*(1.-far); }
         if(cor>0.) c+=vec3(.55,.18,1.)*cor*mix(smoothstep(.62,.7,texture(uNoise,xz*.045+.6).b),.16,smoothstep(130.,480.,d))*.10*(1.-wR*.5)*(1.+uNight*2.); if(cor>.01&&wR>.05){ vec2 cq=abs(N.x)>abs(N.z)?vP.zy:vP.xy; float vn=abs(texture(uNoise,cq*vec2(.021,.0085)).b-.5+(texture(uNoise,cq*.11).r-.5)*.08); c+=vec3(.62,.16,1.)*cor*wR*(smoothstep(.022,.0,vn)*.9+smoothstep(.09,.0,vn)*.10)*(.75+.25*sin(uTime*1.1+vP.y*.12)); }
         oC=vec4(fog(c*footS(vP),vP),d); }` });
