@@ -1,14 +1,14 @@
 // リリア: 剣と雷の魔法を使う人。素体 (CC0) の顔・体・骨だけを使い、髪・服・飾り・靴はすべてここで作る
 import { Kit, crv, TAU, sin, cos, abs, min, max, hypot, atan2, PI, floor, clamp, mix, ss, add, sub, mul, dot, len, nor, cross, lerp, hash, tab, curve } from './kit.mjs';
 import { art } from './lilia-art.mjs';
-import { jaw } from './face.mjs';
+import { fit, jaw } from './face.mjs';
 import { eyes } from './eyes.mjs';
 const D = PI / 180, tri = (x) => { x = x - floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; };
 export default async function (c) {
   // ほほえみ: 口もとだけ、笑顔の形をはじめから少し混ぜる
   for (const [i, x, y, zz] of c.morphs.fun || []) if (c.verts.pos[i * 3 + 1] < 1.452) { c.verts.pos[i * 3] += x * 0.42; c.verts.pos[i * 3 + 1] += y * 0.42; c.verts.pos[i * 3 + 2] += zz * 0.42; }
   jaw(c, { k: 0.045, tip: 0.004, d: [[0, 0], [0.1, 0.002], [0.2, 0.021], [0.3, 0.043], [0.4, 0.060], [0.5, 0.070], [0.58, 0.068], [0.68, 0.043], [0.85, 0]], nose: { up: 0.062, z: -0.012 }, eye: { w: 0.09, dx: 0.13, h: 0.12, iris: [0.95, 0.97], out: 0.75 }, mouth: { w: 0.84, up: 0.070 }, chin: 0.026 });
-  await eyes(c, { C: [[256, 256], [768, 256]], R: [118, 132], ring: 1, skin: [414, 494, 66, 28], c: { top: '#2a1a66', deep: '#34369f', mid: '#3a69dd', low: '#52b8ea', glow: '#b4fbf3', ray: '#86dcf4', lite: '#e6f6ff', pupil: '#15165a', shade: '#23145c', line: '#15123f' }, hl: [[-0.46, -0.34, 0.16, 0.12, -24], [0.03, -0.60, 0.09, 0.08, 0], [0.05, -0.36, 0.05, 0.05, 0]], brow: { th: (u) => 6 + 38 * ss(0, 0.08, u) * (1 - 0.88 * u ** 0.9), col: '#d9925c', dk: '#b06c40' }, doll: { ink: '#1d0f1a', tip: '#4a1f1c', crease: '#a5604c', cr: ['452,80C410,57 340,44 262,42C214,41 172,46 142,56', 6], L: [[146, 50, 84, 34], [206, 50, 150, 6], [262, 40, 226, 20], [404, 26, 410, 40], [436, 26, 460, 50], [468, 22, 496, 70]], T: [[150, 26, -10], [176, 36, -9], [217, 38, -6], [250, 28, -3], [321, 32, 2], [402, 26, 5]] } });
+  await eyes(c, { C: [[256, 256], [768, 256]], R: [118, 132], soft: 1, skin: [414, 494, 66, 28], stops: [[0, '#2a2468'], [0.30, '#33408f'], [0.50, '#3f6cc4'], [0.70, '#4fb2dc'], [0.88, '#84e6e4'], [1, '#a6f4ea']], c: { top: '#2a1a66', deep: '#34369f', mid: '#3a69dd', low: '#52b8ea', glow: '#b9fbf0', ray: '#86dcf4', lite: '#e6f6ff', pupil: '#1d2064', shade: '#23145c', line: '#2b2a6e' }, hl: [[0.28, -0.32, 0.17, 0.14, -22, 0.95], [-0.36, 0.36, 0.08, 0.06, -20, 0.7]], brow: { th: (u) => 5 + 22 * ss(0, 0.10, u) * (1 - 0.80 * u ** 1.1), col: '#cf9a62', dk: '#b07c4a' }, doll: { thin: 1, ink: '#2c1420', tip: '#5f2a2c', crease: '#d6a38c', cr: ['452,80C410,57 340,44 262,42C214,41 172,46 142,56', 4], L: [[132, 34, 84, 70], [184, 34, 146, 58]], T: [] } });
   const z = new Kit(c), A = await art(c.sharp), H = z.at('J_Bip_C_Hips'), V = c.V;
   // 要らないものを外す: 元の髪・服・靴と、その揺れもの
   const old = (i) => ['hair', 'hairback', 'tops', 'bottoms', 'acc', 'shoes'].includes(z.kd(i)); z.drop(old); V.secondaryAnimation.boneGroups = V.secondaryAnimation.boneGroups.filter((s) => /Bust/.test(s.comment)); c.mats.forEach((m, i) => { if (['hair', 'hairback', 'tops', 'bottoms', 'acc', 'shoes'].includes(m.kind)) c.uvr[i] = [9, 9, -9, -9]; });
@@ -183,6 +183,8 @@ export default async function (c) {
   await (await import('./lilia-hair.mjs')).default(z, M, { gem, ring, bow, strap, yw });
   // ==== 服の下の肌を捨てる ====
   const P = c.verts.pos; z.drop((a, b, d) => { if (z.kd(a) !== 'body') return false; return [a, b, d].every((i) => { const x = P[i * 3], y = P[i * 3 + 1], X = abs(x), bn = z.dom(i); if (/Hand|Index|Middle|Ring|Little|Thumb/.test(bn)) return false; if (/C_Head/.test(bn)) return y > 1.42 && !(P[i * 3 + 2] > 0.02 && y < 1.44) && !(X > 0.045 && y < 1.54 && P[i * 3 + 2] > -0.055); if (/Arm/.test(bn)) return X > 0.190 && X < 0.308; if (/Leg|Foot|Toe/.test(bn) && y < ST - 0.012) return true; if (y > 0.93 && y < 1.335 && (y < BT - 0.014 || (X < xa(y) - 0.012 && P[i * 3 + 2] > zc(y) + 0.004))) return true; return false; }); });
+  // 顔: 動画の正面のコマに重ねて測った高さ (m) へ、目・眉・鼻・口を下げる
+  fit(c, { y: [[1.350, 1.350], [1.3886, 1.3846], [1.4291, 1.4153, 'm'], [1.4511, 1.4450, 'n'], [1.4811, 1.4722], [1.5128, 1.5060], [1.560, 1.560]], eye: { x: 0.0436, y: 1.4722, h: 1.07, iris: [1.22, 1.14], idx: 0.0012 }, brow: { dy: 0 }, mouth: { w: 0.95 }, prof: [[1.3850, 0.0735], [1.3930, 0.0765], [1.4040, 0.0800], [1.4115, 0.0835], [1.4170, 0.0850], [1.4275, 0.0915], [1.4370, 0.0975]] });
   return z.n;
 }
 const sign2 = (x) => Math.sign(x) * Math.min(1, Math.abs(x) ** 0.45);
