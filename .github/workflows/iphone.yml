@@ -1,0 +1,30 @@
+# iPhone と同じ描画のしくみ (WebKit + Metal) で、自動で遊んで、描画が切れないかとメモリの量を見る試験 (公開リポジトリなので費用はかからない)
+name: iphone
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/iphone.yml', 'tools/iphone/**']
+permissions:
+  contents: read
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
+        continue-on-error: true
+      - name: 機械
+        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone | head -30; system_profiler SPDisplaysDataType | head -20
+      - name: Mac の WebKit
+        run: bash tools/iphone/mac.sh
+      - name: iPhone シミュレーター
+        if: always()
+        run: bash tools/iphone/sim.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: /tmp/iphone, retention-days: 5 }

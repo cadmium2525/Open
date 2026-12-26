@@ -1,0 +1,7 @@
+# Mac の WebKit (Playwright 版) で、古い版・いまの版を順に自動で遊ばせる
+O=/tmp/iphone; mkdir -p $O; cd "$(dirname "$0")/../.."; L=$O/mac.txt; node tools/iphone/serve.cjs 8123 $L "$PWD/_old" > /dev/null & S=$!; bash tools/iphone/mem.sh $L & M=$!; trap "kill $S $M" EXIT
+mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install webkit 2>&1 | tail -1)
+cat > /tmp/pw/r.cjs <<'J'
+const { webkit } = require('playwright'), fs = require('fs'); const [, , url, name, max] = process.argv; (async () => { const b = await webkit.launch({ headless: false }); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); const n0 = fs.existsSync('/tmp/iphone/mac.txt') ? fs.statSync('/tmp/iphone/mac.txt').size : 0; p.on('crash', () => fs.appendFileSync('/tmp/iphone/mac.txt', 'ページが落ちた ' + name + '\n')); await p.goto(url); for (let i = 0; i < max; i++) { await new Promise((r) => setTimeout(r, 1000)); if (i === 45) await p.screenshot({ path: `/tmp/iphone/${name}.png` }).catch(() => {}); if (/おわり/.test(fs.readFileSync('/tmp/iphone/mac.txt', 'utf8').slice(n0))) break; } await b.close(); })().catch((e) => { fs.appendFileSync('/tmp/iphone/mac.txt', 'FAIL ' + e.message + '\n'); process.exit(0); });
+J
+for v in "old/index.html?tag=mac-old" "game/index.html?tag=mac-new"; do n=${v##*=}; node /tmp/pw/r.cjs "http://127.0.0.1:8123/$v&debug&q=mid&sec=16" $n 240; sleep 3; done; cat $L | cut -c1-400

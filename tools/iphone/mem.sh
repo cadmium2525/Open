@@ -1,0 +1,2 @@
+# mem.sh 記録ファイル : 描画を受けもつ別プロセス (WebKit.GPU) とページ (WebContent) のメモリを、3 秒ごとに書く
+while sleep 3; do for p in $(pgrep -f 'WebKit.(GPU|WebContent)'); do c=$(ps -o command= -p $p | grep -oE 'WebKit\.(GPU|WebContent)' | head -1); m=$(sudo footprint -p $p 2>/dev/null | grep -oE 'Footprint: [0-9.]+ [KMG]B|phys_footprint: [0-9.]+ [KMG]B|phys_footprint_peak: [0-9.]+ [KMG]B' | tr '\n' ' '); r=$(ps -o rss= -p $p); case "$m" in *KB*) [ "${r:-0}" -lt 200000 ] && continue;; esac; echo "$(date -u +%H:%M:%S) [mem] $c $p rss $((r/1024))MB $m" >> "$1"; done; done
