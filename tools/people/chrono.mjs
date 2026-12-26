@@ -208,6 +208,5 @@ export default async function (c) {
     N[hi].translation = add(N[hi].translation, [0, HU, -HZ]); N.forEach((n, i) => { if (HD[i] && i !== hi && n.translation) n.translation = n.translation.map((t) => t * KS); }); for (const g of V.secondaryAnimation.colliderGroups) if (HD[g.node]) for (const k of g.colliders) { k.radius *= KS; for (const a of ['x', 'y', 'z']) k.offset[a] *= KS; } }
   // 顔: 動画の正面のコマに重ねて測った高さ (m) へ、目・眉・鼻・口を上げる
   fit(c, { y: [[1.340, 1.340], [1.3676, 1.3722], [1.3952, 1.3983, 'm'], [1.4115, 1.4170, 'n'], [1.4470, 1.4509], [1.4660, 1.4712], [1.520, 1.520]], eye: { x: 0.0349, y: 1.4509, w: 0.95, iris: [1.17, 1.08] }, brow: { rot: 0 }, mouth: { w: 0.84 }, slim: [0.048, 0.60], prof: [[1.3735, 0.0728], [1.3830, 0.0752], [1.3920, 0.0780], [1.3985, 0.0810], [1.4076, 0.0890], [1.4130, 0.0945]], kx: tab([[1.366, 0.86], [1.385, 0.865], [1.402, 0.90], [1.418, 0.94], [1.445, 0.98], [1.460, 1]]) });
-  { const y0 = 1.415, P = c.verts.pos; c.morphs.angry = (c.morphs.angry || []).map(([i, x, y, zz]) => (P[i * 3 + 1] < y0 ? [i, x * 0.35, y * 0.22, zz * 0.35] : [i, x, y, zz])); } // 怒りの顔: 歯を見せず、口を結ぶ
   void lerp; void sqrt; void hash; return z.n;
 }

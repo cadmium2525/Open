@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { packTable } from './pack.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { jaw } from './people/face.mjs';
+import { jaw, lips } from './people/face.mjs';
 import { whiteSvg, hlSvg } from './people/eyes.mjs';
 const HL = [[-0.42, -0.40, 0.21, 0.16, -26], [0.04, -0.62, 0.08, 0.08, 0], [0.40, 0.42, 0.10, 0.075, -30, 0.85]]; // 素体の目の光は、だいだい色や黄色のふちが付いている。小さいものは描き直す
 const require = createRequire(process.env.NODE_LIBS ? process.env.NODE_LIBS + '/x.js' : import.meta.url);
@@ -31,7 +31,7 @@ export const CHARS = {
   sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.005, d: [[0, 0], [0.06, -0.001], [0.11, 0.002], [0.16, 0.015], [0.2, 0.030], [0.3, 0.056], [0.4, 0.069], [0.5, 0.070], [0.58, 0.062], [0.68, 0.034], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu', jaw: { k: 0.012, tip: 0.006, d: [[0, 0], [0.06, 0.004], [0.11, 0.015], [0.16, 0.027], [0.2, 0.034], [0.3, 0.045], [0.4, 0.055], [0.5, 0.062], [0.6, 0.058], [0.7, 0.038], [0.85, 0]], nose: { up: 0.020, z: -0.006 }, chin: 0.006 } }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
   ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.012, tip: 0.002, d: [[0, 0], [0.06, -0.002], [0.11, 0.000], [0.16, 0.012], [0.2, 0.025], [0.3, 0.047], [0.4, 0.059], [0.5, 0.059], [0.58, 0.051], [0.68, 0.028], [0.85, 0]], nose: { up: 0.040, z: -0.010 }, mouth: { w: 0.74, up: 0.020 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
-  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs' }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs' },
+  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs', lips: { angry: 0.0044, sorrow: 0.0058, low: [0.024, 0.030], lid: 0.65 } }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs', lips: { lid: 0.6, neck: 1 } },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
 /** 肌の絵にかかれた濃い桃色の影 (わき・ひざ・指・耳・首) をやわらげ、平らな塗りに近づける。k 効きめ */
@@ -119,6 +119,7 @@ async function build(id, dir) {
     else { const { data, info } = await sharp(pic(m)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let k = 0; k < data.length; k += 4) { data[k + 3] *= Math.min(data[k], data[k + 1], data[k + 2]) / 255; data[k] = data[k + 1] = data[k + 2] = 255; } m.png = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer(); } // 白い芯だけ残す
   }
   if (CHARS[id].jaw) jaw({ verts, mats, g, morphs }, CHARS[id].jaw);
+  { const r = lips({ verts, mats, morphs }, CHARS[id].lips); if (!r || process.env.V) console.log('  口もと', id, r && Object.values(r).map((v) => +v.toFixed(4)).join(' ')); }
   // --- 服に隠れた肌を捨てる (動いた時の突き抜けを防ぎ、三角形も減らす)
   {
     const kd = (i) => mats[verts.mat[i]].kind, P = verts.pos, Nn = verts.nor, pants = id === 'sora' || id === 'ren'; const boneName = (i) => g.nodes[verts.jnt[i * 4 + [0, 1, 2, 3].reduce((m, q) => (verts.wgt[i * 4 + q] > verts.wgt[i * 4 + m] ? q : m), 0)]].name;
@@ -133,7 +134,7 @@ async function build(id, dir) {
     for (let i = 0; i < vbase; i++) if (kd(i) === 'body' && !hid[i]) hid[wid[i]] = 0; for (let r = 0; r < (pants ? 0 : 1); r++) { const show = new Set(); for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) { const a = wid[tris[t]], b = wid[tris[t + 1]], c = wid[tris[t + 2]]; if (kd(a) !== 'body') continue; if (!hid[a] || !hid[b] || !hid[c]) { show.add(a); show.add(b); show.add(c); } } for (const i of show) hid[i] = 0; }
     let cut = 0; for (const l of verts.tri) for (const o of l) { const keep = []; for (let t = 0; t < o.tris.length; t += 3) { const a = wid[o.tris[t]], b = wid[o.tris[t + 1]], c = wid[o.tris[t + 2]]; if (kd(a) === 'body' && hid[a] && hid[b] && hid[c]) { cut++; continue; } keep.push(o.tris[t], o.tris[t + 1], o.tris[t + 2]); } o.tris = keep; }
     // 使われなくなった頂点を詰める
-    const used = new Int32Array(vbase).fill(-1); let m = 0; for (const l of verts.tri) for (const o of l) for (const i of o.tris) used[i] = 0; for (let i = 0; i < vbase; i++) if (used[i] === 0) used[i] = m++; for (const [k, w] of [['pos', 3], ['nor', 3], ['uv', 2], ['jnt', 4], ['wgt', 4], ['mat', 1]]) { const a = verts[k], o = new Array(m * w); for (let i = 0; i < vbase; i++) if (used[i] >= 0) for (let c = 0; c < w; c++) o[used[i] * w + c] = a[i * w + c]; verts[k] = o; } for (const l of verts.tri) for (const o of l) o.tris = o.tris.map((i) => used[i]); for (const k in morphs) morphs[k] = morphs[k].filter((x) => used[x[0]] >= 0).map((x) => [used[x[0]], ...x.slice(1)]); vbase = m; build.cut = (build.cut || {}); build.cut[id] = cut;
+    const used = new Int32Array(vbase).fill(-1); let m = 0; for (const l of verts.tri) for (const o of l) for (const i of o.tris) used[i] = 0; for (let i = 0; i < vbase; i++) if (used[i] === 0) used[i] = m++; for (const [k, w] of [['pos', 3], ['nor', 3], ['uv', 2], ['jnt', 4], ['wgt', 4], ['mat', 1]]) { const a = verts[k], o = new Array(m * w); for (let i = 0; i < vbase; i++) if (used[i] >= 0) for (let c = 0; c < w; c++) o[used[i] * w + c] = a[i * w + c]; verts[k] = o; } for (const l of verts.tri) for (const o of l) o.tris = o.tris.map((i) => used[i]); for (const k in morphs) morphs[k] = morphs[k].filter((x) => used[x[0]] >= 0).map((x) => [used[x[0]], ...x.slice(1)]); if (verts.ol) verts.ol = new Map([...verts.ol].filter(([i]) => used[i] >= 0).map(([i, o]) => [used[i], o])); vbase = m; build.cut = (build.cut || {}); build.cut[id] = cut;
   }
   // --- アトラス
   const byTex = new Map();
@@ -178,8 +179,8 @@ async function build(id, dir) {
   let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < n * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], verts.pos[i]); hi[i % 3] = Math.max(hi[i % 3], verts.pos[i]); }
   const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), jnt = new Uint8Array(n * 4), wgt = new Uint8Array(n * 4); const PS = 32767 / 2.2;
   for (let i = 0; i < n; i++) {
-    const kd = mats[verts.mat[i]].kind; for (let c = 0; c < 3; c++) { pos[i * 4 + c] = Math.round((verts.pos[i * 3 + c] - (c === 1 ? 1 : 0)) * PS); nor[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, verts.nor[i * 3 + c])) * 127); }
-    pos[i * 4 + 3] = TYPE[kd]; { const o = verts.ol?.get(i); nor[i * 4 + 3] = o == null ? Math.round(OUTL[kd] * 127) : Math.max(2, Math.round(OUTL[kd] * o * 127)); } /* ol: 頂点ごとの輪郭線の太さの倍率 */
+    const kd = mats[verts.mat[i]].kind; for (let c = 0; c < 3; c++) { pos[i * 4 + c] = Math.round((verts.pos[i * 3 + c] - (c === 1 ? 1 : 0)) * PS); nor[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, kd === 'mouth' ? [0, 0.25, 0.968][c] /* 口の中は、左右で明るさが割れないよう、一枚の塗りにする */ : verts.nor[i * 3 + c])) * 127); }
+    pos[i * 4 + 3] = TYPE[kd]; { const o = verts.ol?.get(i); nor[i * 4 + 3] = o == null ? Math.round(OUTL[kd] * 127) : o < 0.02 ? -50 /* 輪郭線を肌の内がわへ沈めて、見えなくする */ : Math.max(2, Math.round(OUTL[kd] * o * 127)); } /* ol: 頂点ごとの輪郭線の太さの倍率 */
     let w = [0, 1, 2, 3].map((q) => verts.wgt[i * 4 + q]); const s = w.reduce((a, b) => a + b, 0) || 1; w = w.map((x) => Math.round(x / s * 255)); const mx = w.indexOf(Math.max(...w)); w[mx] += 255 - w.reduce((a, b) => a + b, 0); for (let q = 0; q < 4; q++) { wgt[i * 4 + q] = w[q]; jnt[i * 4 + q] = w[q] ? bi.get(verts.jnt[i * 4 + q]) : 0; }
   }
   const flat = verts.tri.map((l) => l.sort((a, b) => a.order - b.order).flatMap((x) => x.tris)); const index = new Uint16Array([...flat[0], ...flat[1]]); if (n > 65535) throw new Error('頂点が多すぎます ' + n);
