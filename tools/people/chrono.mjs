@@ -217,5 +217,7 @@ export default async function (c) {
   { const p = c.verts.pos; for (const m in c.morphs) for (const d of c.morphs[m]) if (z.kd(d[0]) === 'face') { const x = abs(p[d[0] * 3]), y = p[d[0] * 3 + 1], w = 1 - ss(0.020, 0.033, x) * ss(1.432, 1.420, y); for (let a = 1; a < 4; a++) d[a] *= w; } }
   shut(c, 0.0349); tuck(c); void lerp; void sqrt; void hash;
   // 耳: とがって頭に張りついた形を、動画の真横で測った丸い耳 (前後 -1.9〜0.5cm・高さ 142.2〜146.6cm) に変える
+  // ほおの外がわ (耳のすぐ前): 顔と耳の間に、目からあごへまっすぐ下りる線が出ていた。動画では肌がそのまま耳へつづくので、ここの線は引かない
+  { const v = c.verts, Q = v.pos; v.ol ||= new Map(); for (let i = 0; i < Q.length / 3; i++) { if (z.kd(i) !== 'face') continue; const x = abs(Q[i * 3]), y = Q[i * 3 + 1], w = ss(0.052, 0.044, Q[i * 3 + 2]) * ss(0.038, 0.046, x) * ss(1.404, 1.414, y) * ss(1.482, 1.470, y); if (w > 0.01) v.ol.set(i, (v.ol.get(i) ?? 1) * (1 - w)); } }
   return ears({ ...c, vbase: z.n }, 'chrono', { C: [0.0645, 1.4415, 0.0055], hy: 0.0262, wd: 0.0300, tone: [[0.97, 0.915, 0.925], [0.80, 0.69, 0.71], [0.60, 0.51, 0.55], [0.84, 0.74, 0.76], [0.70, 0.60, 0.63]] /* 動画の耳: 桃色がかった灰色 */ });
 }

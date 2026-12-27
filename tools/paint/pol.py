@@ -10,6 +10,35 @@ def shine(ID,new,VID,ap,aty,good,ys,xs,AT,say=print):
     """つや: 動画で白く光っている所を、流れにそってならした後も、くっきり残す"""
     m=(aty==2)&good; l=VID@LUM; ch=VID[:,0]-VID[:,2]; a=sm(222,238,l)*(1-sm(95,125,ch))*m; im=np.zeros((AT,AT),np.float32); mk=np.zeros((AT,AT),np.float32); im[ys,xs]=a; mk[ys,xs]=1
     im=cv2.morphologyEx(im,cv2.MORPH_OPEN,np.ones((3,3))); im=cv2.GaussianBlur(im*mk,(0,0),1.1)/np.maximum(cv2.GaussianBlur(mk,(0,0),1.1),1e-3); a=sm(.25,.75,im[ys,xs])*(aty==2)*sm(1.535,1.56,ap[:,1]); say('つやの画素',int((a>.5).sum())); return new*(1-a[:,None]*.85)+np.array([253,246,218],np.float32)*a[:,None]*.85
+def locks(new,VID,ap,an,aty,good,Wt,say=print):
+    """リリア: 顔の横から胸へ下がる束と、首の後ろに見える髪の内がわ。動画の同じ高さの色へそろえる (束は明るい黄色、内がわは濃い茶で筋に分かれる)"""
+    from clean import sm3
+    o=new.copy(); x,y,z=ap.T; ax=np.abs(x); m=(aty==2)&(y>1.10)&(y<1.45)&(z>.026)&(ax>.055)&(ax<.155); s=np.flatnonzero(m); v=m&good&(Wt>1e-4)&(an[:,2]>.2)
+    f,_=sm3(ap[s],new[s],np.ones(len(s),np.float32),.010,.004); B=np.arange(1.10,1.46,.02); T=[]; N=[]
+    for b in B: q=v&(np.abs(y-b)<.014); g=m&(np.abs(y-b)<.014)&(an[:,2]>.2); T.append(np.median(VID[q],0) if q.sum()>300 else [np.nan]*3); N.append(np.median(new[g],0) if g.sum()>100 else [np.nan]*3)
+    T=np.array(T); N=np.array(N); k=~np.isnan(T[:,0]); say('横の束 高さ・動画・いま'); [say('  ',round(float(b),2),t.round(),n.round()) for b,t,n in zip(B,T,N)]
+    T=np.stack([np.interp(B,B[k],cv2.GaussianBlur(T[k][:,c:c+1].astype(np.float32),(1,3),0)[:,0]) for c in range(3)],1); T=np.maximum(T,[236,190,138]); t=np.stack([np.interp(y[s],B,T[:,c]) for c in range(3)],1); w=(sm(1.10,1.17,y[s])*(1-sm(1.42,1.45,y[s]))*sm(.026,.034,z[s]))[:,None]
+    o[s]=new[s]*(1-w)+np.clip(t+(f-t)*np.where(f<t,.22,.6)+(new[s]-f)*.85,0,255)*w
+    m=(aty==2)&(y>.95)&(y<1.47)&(z<.0)&(an[:,2]>.25)&(ax<.24); s=np.flatnonzero(m); r=np.random.default_rng(5); e=np.sort(r.uniform(-.25,.25,30)); e=e[np.r_[True,np.diff(e)>.0110]]; q=x[s]*(1+.35*(1.44-y[s]))**-1+.0030*np.sin(y[s]*13+x[s]*12); j=np.clip(np.searchsorted(e,q),1,len(e)-1); d=np.minimum(np.abs(q-e[j]),np.abs(q-e[j-1])); sp=e[j]-e[j-1]; u0=np.clip((q-e[j-1])/sp,0,1); ln=1.03-.17*np.exp(-(d/.0030)**2)-.06*u0; tn=1.
+    say('髪の内がわ',len(s),np.median(new[s],0).round()); w=(sm(.95,1.02,y[s])*(1-sm(1.44,1.47,y[s])))[:,None]; b=np.array([172,108,87],np.float32); u=b*(tn*ln)[:,None]; o[s]=new[s]*(1-w)+np.clip(u+(new[s]-np.median(new[s],0))*.35,0,255)*w; return o
+def ribbon(new,VID,ap,an,aty,ac,ou,hr,inn,good,Wt,say=print):
+    """リリア: 横から見える長い髪。動画の陰影をそのまま写すと、束の形と合わず紙のしわに見える。大きな明暗だけを動画から取り、すじとふちの影は、束の流れにそって引く"""
+    from clean import sm3
+    o=new.copy(); x,y,z=ap.T; YB=np.array([.88,1.0,1.10,1.20,1.27,1.34,1.42,1.53]); cy=np.interp(y,YB,[-.160,-.140,-.118,-.115,-.105,-.072,-.030,0]); rx=np.interp(y,[.88,.97,1.04,1.12,1.20,1.26,1.32,1.38,1.45,1.53],[.19,.226,.246,.25,.24,.222,.194,.164,.134,.121]); rz=np.interp(y,[.88,.95,1.0,1.08,1.18,1.25,1.30,1.36,1.44,1.53],[.06,.092,.112,.146,.146,.138,.12,.124,.14,.15])
+    b=np.degrees(np.arctan2(np.abs(x)/rx,-(z-cy)/rz)); W=sm(44,62,b)*(1-sm(1.47,1.53,y))*(1-sm(-.012,.022,z))*(aty==2)*(~inn); s=np.flatnonzero(W>.01); w=W[s][:,None]
+    # 高さごとの動画の色 (横向きの面で、よく見えた所): 明るい色・中間・影
+    v=s[(good[s])&(Wt[s]>1e-4)&(np.abs(an[s,0])>.55)]; B=np.arange(.90,1.52,.04); T=[]
+    for q in B: j=v[np.abs(y[v]-q)<.03]; T.append(np.stack([np.median(VID[j][(lambda l:(l>=np.quantile(l,a))&(l<=np.quantile(l,c_)))(VID[j]@LUM)],0) for a,c_ in ((.70,.95),(.35,.65),(.05,.18))]) if len(j)>400 else np.full((3,3),np.nan))
+    T=np.array(T); k=~np.isnan(T[:,0,0]); [say('  横髪',round(float(q),2),t.round().tolist()) for q,t in zip(B[k][::4],T[k][::4])]; C_=np.stack([[np.interp(y[s],B[k],T[k][:,i,c]) for c in range(3)] for i in range(3)]).transpose(0,2,1)
+    f=np.modf(np.clip((ou[s,0]-hr[0])/(hr[1]-hr[0]),0,.9999)*4)[0]; t=(ou[s,1]-hr[2])/(hr[3]-hr[2]); ph=((ac[s]*0.618034)%1)*6.28
+    lo,_=sm3(ap[s],new[s],np.ones(len(s),np.float32),.022,.007); g=np.clip(((lo@LUM)-(C_[1]@LUM))/18,-1,1) # 大きな明暗
+    pr=np.exp(-((f-.44)/.24)**2); ed=np.clip(1-np.minimum(f,1-f)/.13,0,1)**1.4; big=np.bincount(ac[s],minlength=ac.max()+1)[ac[s]]>60000; kk=np.clip(.26+.74*pr+.24*g-.60*ed-.30*sm(.60,.92,f)+.12*np.sin(t*9+ph),0,1.25)[:,None]; kk=np.where(big[:,None],np.clip(.34+.34*pr+.20*g-.30*ed,0,1)[:,None],kk)
+    for c0,wd,dp in ((.27,.016,.20),(.61,.014,.17),(.78,.012,.14)): kk=kk-dp*np.exp(-((f-c0-.030*np.sin(t*7+ph+c0*9))/wd)**2)[:,None]*sm(.05,.2,t)[:,None]*np.where(big,.35,1.)[:,None]
+    hi=np.clip(kk-1,0,.25)*4; kk=np.clip(kk,0,1); col=np.where(kk>.5,C_[1]+(C_[0]-C_[1])*(kk-.5)*2,C_[2]+(C_[1]-C_[2])*kk*2); col=col+(np.array([255,238,200],np.float32)-col)*hi*.55; o[s]=new[s]*(1-w)+col*w; say('横から見える長い髪の画素',int((W>.5).sum())); return o
+def hip(new,ap,aty,ag,say=print):
+    """リリア: 腰のベルトの下。動画の鎖と歯車の影が、黒い布にしみのように写るので、まわりの布の色へならす (鎖と歯車は立体で置いてある)"""
+    from clean import sm3
+    o=new.copy(); l=new@LUM; s=np.flatnonzero((aty==1)&(ap[:,1]>.80)&(ap[:,1]<1.0)&(np.abs(ap[:,0])>.06)&(l<105)); L=l[s]; m=np.median(L); ok=(np.abs(L-m)<9)&(np.ptp(new[s],axis=1)<34); t,_=sm3(ap[s],new[s],ok.astype(np.float32)+1e-4,.020,.006); w=(sm(.80,.85,ap[s,1])*sm(.06,.10,np.abs(ap[s,0]))*(1-sm(95,105,L)))[:,None]; o[s]=new[s]*(1-w)+(t+np.clip(new[s]-t,-5,5)*.6)*w; say('腰の下の布',len(s),round(float(m),1),int((~ok).sum())); return o
 def steel(new,ap,aty,say=print):
     """クロノ: 鞘の先の金具を、動画と同じ、まん中に稜の立つ銀色に"""
     o=new.copy(); th=np.radians(26); n_=0

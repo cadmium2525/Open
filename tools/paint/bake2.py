@@ -17,6 +17,14 @@ for q_ in np.unique(c.ci) if ID=='lilia' else (): # えりのフリル: 1 枚ず
 DR=(c.cty==4)&(tr_[:,3]>30)&(((tr_[:,0]<.75)&(tr_[:,2]<.35)&(tr_[:,1]>.03)&~((tr_[:,1]>.2)&(tr_[:,0]>.55)))|((tr_[:,0]<.2)&(tr_[:,1]<.15))); yc=np.array([np.bincount(c.ci,P[:,k],c.nc)/np.maximum(np.bincount(c.ci,minlength=c.nc),1) for k in range(3)]).T
 if False: DR|=(c.cty==4)&(tr_[:,2]<.2)&(tr_[:,1]>.05)&(tr_[:,1]<.2)&(yc[:,1]>1.135)&(yc[:,1]<1.275)&(np.abs(yc[:,0])<.13) # 胸元の金の線は、動画の絵にまかせる
 if ID=='lilia': DR&=~((c.cty==4)&(tr_[:,3]>200)&(yc[:,1]>1.15)&(yc[:,1]<1.245)&(np.abs(yc[:,0])<.13)) # 胸の黒い布の金の縁は、資料にもある
+from scipy.sparse import coo_matrix as cm_; from scipy.sparse.csgraph import connected_components as cc_
+m4_=np.flatnonzero(m.ty==4); _,w_=np.unique(np.round(m.P[m4_]*2e4).astype(int),axis=0,return_inverse=True); w_=w_.ravel(); od_=np.argsort(w_,kind='stable'); e_=w_[od_][1:]==w_[od_][:-1]; a_,b_=c.ci[m4_[od_[:-1][e_]]],c.ci[m4_[od_[1:][e_]]]; nq_,lb_=cc_(cm_((np.ones(len(a_)),(a_,b_)),(c.nc,c.nc)),directed=False) # 面ごとに分かれた飾りは、まとめて 1 つ
+nv_=np.bincount(c.ci,minlength=c.nc); gc_=np.stack([np.bincount(lb_,yc[:,k]*nv_,nq_)/np.maximum(np.bincount(lb_,nv_,nq_),1) for k in range(3)],1); gn_=np.bincount(lb_,nv_,nq_); g4_=np.bincount(lb_,(c.cty==4)*nv_,nq_)>0; gd_=np.bincount(lb_,DR*nv_,nq_)>gn_*.6
+if ID=='lilia': gd_&=~((np.abs(gc_[:,0])>.10)&(gc_[:,1]>.86)&(gc_[:,1]<1.02)&(gc_[:,2]<.09)) # 腰の両わきの鎖・歯車・袋は、動画にもある
+for q_ in np.flatnonzero(gd_): # 左右の片方だけが外れるときは、両方残す
+    k_=np.flatnonzero(g4_&(np.abs(gc_-gc_[q_]*[-1,1,1]).max(1)<.012)&(np.abs(gn_-gn_[q_])<=.3*gn_[q_])); 
+    if abs(gc_[q_,0])>.03 and len(k_) and not gd_[k_].any(): gd_[q_]=False
+DR=gd_[lb_]
 kt=~DR[c.tc]; m.I=m.I[kt]; c.tc=c.tc[kt]; print('動画にない飾りを外す',int(DR.sum()),'三角',int((~kt).sum()))
 def wmed(x,w): o=np.argsort(x); k=np.cumsum(w[o]); return x[o][np.searchsorted(k,k[-1]/2)] if len(x) else 0
 uv=m.uv.copy(); I=m.I.copy(); src=np.arange(len(P)); newci=ci.copy(); nuv=uv.copy(); add_src=[];add_uv=[];add_ci=[]; I_=I.copy(); drop=np.zeros(len(P),bool); size=np.zeros((nc,2)); mn=np.full((nc,2),9.); mx=np.full((nc,2),-9.); CA=np.zeros(nc); bad=[]; base=len(P)
@@ -339,7 +347,7 @@ for it in range(IT):
     if it==IT-1 and os.environ.get('KEEPST'): np.savez(S+f'cvt/st_{ID}.npz',new=new,old=old[:,:3],ap=ap,an=an,aty=aty,ac=acomp,ag=ag,good=good,Wt=Wt,ys=ys_,xs=xs_,CLN=CLN,VID=VID,atlas0=atlas0,newuv=newuv,cn=np.array(GT))
     if it==IT-1: from clean import clean; new=clean(ID,new,old[:,:3],VID,ap,aty,good,Wt,say) # 服と小物: 自分で描いた線 + 動画の色と影
     if ID in FLOW: new=along(new)
-    if it==IT-1 and ID=='lilia': from pol import crown,shine; new=shine(ID,crown(ID,new,ap,aty,ys_,xs_,AT,say),VID,ap,aty,good,ys_,xs_,AT,say) # つむじとつや
+    if it==IT-1 and ID=='lilia': from pol import crown,shine,locks,ribbon,hip; new=hip(new,ap,aty,ag,say); hu=ouv[m.ty[src]==2]; new=shine(ID,ribbon(locks(crown(ID,new,ap,aty,ys_,xs_,AT,say),VID,ap,an,aty,good,Wt,say),VID,ap,an,aty,acomp,ou,(hu[:,0].min(),hu[:,0].max(),hu[:,1].min(),hu[:,1].max()),inn,good,Wt,say),VID,ap,aty,good,ys_,xs_,AT,say) # つむじとつや
     if it==IT-1 and ID=='chrono': from pol import steel,neck,back; new=steel(back(neck(new,VID,ap,aty,acomp,good,Wt,say),ap,an,aty,say),ap,aty,say)
     atlas=atlas0.copy(); atlas[ys_,xs_]=np.concatenate([np.clip(new,0,255),np.full((len(new),1),255)],1).astype('uint8'); atlas=fill(atlas,np.ones(len(new),bool)); say('回',it,'写せた割合',round(good.mean(),3))
 np.savez(S+f'cvt/bk_{ID}_{OUT}.npz',P=P,N=N,uv=newuv,src=src,I=I,I2=I2,keep=keep,ci=ci); cv2.imwrite(S+f'cvt/atlas_{ID}.png',cv2.cvtColor(atlas,cv2.COLOR_RGBA2BGRA)); out=[]

@@ -59,12 +59,13 @@ export function fit(c, { y: Y, eye = {}, brow = {}, mouth = {}, nose = {}, side 
   for (const x of c.g.nodes) if (/FaceEye$/.test(x.name) && x.translation) x.translation = [x.translation[0], x.translation[1] + eye.y - ey0, x.translation[2]]; // 目の骨も一緒に
 }
 
-/** 目を閉じる表情では、瞳と光を、閉じたまつ毛の線の高さまでたたむ (大きくした瞳が、まぶたの下からのぞかないように)。ex 目の中心の x */
-export function shut(c, ex, names = ['blink', 'joy']) {
+/** 目を閉じる表情では、瞳と光を、閉じたまつ毛の線の高さまでたたむ (大きくした瞳が、まぶたの下からのぞかないように)。ex 目の中心の x、tip 目じりのまつ毛の先がはじまる x (先だけが上に取り残されて、とげにならないように下ろす) */
+export function shut(c, ex, names = ['blink', 'joy'], tip = 0) {
   const v = c.verts, P = v.pos, n = P.length / 3, nm = (i) => c.mats[v.mat[i]].name || '', kd = (i) => c.mats[v.mat[i]].kind;
   for (const m of names) {
     const M = c.morphs[m]; if (!M) continue; let s = 0, k = 0; for (const [i, x, y] of M) if (kd(i) === 'lash' && !/Brow/.test(nm(i)) && abs(abs(P[i * 3] + x) - ex) < 0.006) { s += P[i * 3 + 1] + y; k++; }
     if (!k) continue; s /= k; const is = (i) => kd(i) === 'iris' || kd(i) === 'eyehl'; c.morphs[m] = M.filter(([i]) => !is(i)); for (let i = 0; i < n; i++) if (is(i)) c.morphs[m].push([i, 0, (s - P[i * 3 + 1]) * 0.94, -0.003]);
+    if (tip) { const D = new Map(c.morphs[m].map((d) => [d[0], d])), L = []; for (let i = 0; i < n; i++) if (kd(i) === 'lash' && !/Brow/.test(nm(i))) L.push(i); const Y = (i) => P[i * 3 + 1] + (D.get(i)?.[2] || 0), X = (i) => abs(P[i * 3] + (D.get(i)?.[1] || 0)), R = L.filter((i) => X(i) > tip - 0.004 && X(i) < tip).map(Y).sort((a, b) => a - b), y0 = R[Math.floor(R.length * 0.8)]; if (y0 != null) for (const i of L) { const x = X(i), lim = y0 + 0.0008 + 0.10 * (x - tip); if (x >= tip && Y(i) > lim) { const d = D.get(i), k = lim - Y(i); if (d) d[2] += k; else c.morphs[m].push([i, 0, k, 0]); } } }
   }
 }
 /** 笑った顔のまゆ: 内側が下がる怒りまゆをやめて、全体を少し上げる */

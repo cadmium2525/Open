@@ -15,12 +15,25 @@ for sd,g in (('left',2),('right',3)):
 dom=m.A['jnt'][np.arange(len(P)),m.A['wgt'].argmax(1)].astype(int); grp=np.array([arm.get(j,0) for j in dom]); hair=(m.ty==2); grp[hair]=1; face=c.keep[c.ci]; grp[face]=4
 bows=np.zeros(len(P),bool); bows|=(~hair)&(~face)&(P0[:,1]>c.hy[1]-.10)&(np.linalg.norm(P0[:,[0,2]]-c.hy[[0,2]],axis=1)<.3); grp[bows&(grp==0)]=1 # 頭の飾りは髪といっしょに
 # 小さな部品は、形をゆがめず、まとまりごと動かす
-ext=np.zeros((c.nc,3)); 
-for k in range(3): a_=np.full(c.nc,9.); b_=np.full(c.nc,-9.); np.minimum.at(a_,c.ci,P0[:,k]); np.maximum.at(b_,c.ci,P0[:,k]); ext[:,k]=b_-a_
-small=(c.cty==4)&(ext.max(1)<.11); ID5=(grp==1)&(~hair); grp[ID5]=5 # 頭の飾り: 1 つのまとまり
-def stiff(D_):
-    for k in range(3): mu=np.bincount(c.ci,D_[:,k],c.nc)/np.maximum(np.bincount(c.ci,minlength=c.nc),1); s=small[c.ci]; D_[s,k]=mu[c.ci[s]]
+# 角のとがった飾りは、面ごとに点が分かれている。同じ場所の点は 1 つの部品にまとめる (まとめないと、面が 1 枚ずつずれて、すき間から下の布が見える)
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+m4=np.flatnonzero(m.ty==4); _,wp=np.unique(np.round(P0[m4]*2e4).astype(int),axis=0,return_inverse=True); wp=wp.ravel(); od=np.argsort(wp,kind='stable'); e_=wp[od][1:]==wp[od][:-1]; ea,eb=c.ci[m4[od[:-1][e_]]],c.ci[m4[od[1:][e_]]]; nq,lab=connected_components(coo_matrix((np.ones(len(ea)),(ea,eb)),(c.nc,c.nc)),directed=False); fci=lab[c.ci]; fty=np.zeros(nq,int); fty[lab]=c.cty; print('飾りの部品',int((c.cty==4).sum()),'→',int((fty==4).sum()))
+def same(D_): # 同じ場所の点は、いつも同じだけ動かす
+    k_=np.maximum(np.bincount(wp),1)
+    for k in range(3): D_[m4,k]=(np.bincount(wp,D_[m4,k])/k_)[wp]
     return D_
+ext=np.zeros((nq,3)); 
+for k in range(3): a_=np.full(nq,9.); b_=np.full(nq,-9.); np.minimum.at(a_,fci,P0[:,k]); np.maximum.at(b_,fci,P0[:,k]); ext[:,k]=b_-a_
+small=(fty==4)&(ext.max(1)<.11); ID5=(grp==1)&(~hair); grp[ID5]=5 # 頭の飾り: 1 つのまとまり
+# 鎖の輪や玉: 1 個ずつ動かすとばらばらになる。近くの飾りの動きと混ぜて、つながったまま動かす
+ctr=np.stack([np.bincount(fci,P0[:,k],nq)/np.maximum(np.bincount(fci,minlength=nq),1) for k in range(3)],1); fg=np.zeros(nq,int); fg[fci]=grp; sm_=np.flatnonzero(small&(fg==0)); tiny=np.flatnonzero(small&(fg==0)&(ext.max(1)<.022)); from scipy.spatial import cKDTree as KT_; nb_=KT_(ctr[sm_]).query_ball_point(ctr[tiny],.045); print('鎖の輪・玉',len(tiny))
+def stiff(D_):
+    s=small[fci]
+    for k in range(3):
+        mu=np.bincount(fci,D_[:,k],nq)/np.maximum(np.bincount(fci,minlength=nq),1); m1=mu.copy()
+        for t_,b_ in zip(tiny,nb_): j_=sm_[b_]; w_=np.exp(-((ctr[j_]-ctr[t_])**2).sum(1)/(2*.018**2)); m1[t_]=(mu[j_]*w_).sum()/w_.sum()
+        D_[s,k]=m1[fci[s]]
+    return same(D_)
 def one(q):
     i,P,sig=q; a,k=views[i]; R_,rm=FR[i]; im,ok,g,z,t,b,X=draw(c,P,a,CM,m.uv,T); R2=np.where(g[...,None],im,R_); r2=np.where(g,ok,rm); F,e=flow(im,ok,R2,r2,1,3.,16.); Gb,_=flow(R2,r2,im,ok,1,3.,16.)
     yy,xx=np.mgrid[0:720,0:1280].astype(np.float32); fb=np.linalg.norm(F+cv2.remap(Gb,xx+F[...,0],yy+F[...,1],cv2.INTER_LINEAR),axis=2); px,py=X[:,0]/Z-.5,X[:,1]/Z-.5; s=lambda q_: samp(q_,px,py)
@@ -63,7 +76,7 @@ if __name__=='__main__':
     sst=lambda a,b,x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); y_=P0[:,1]; wd=1-sst(1.29,1.37,y_)*(1-sst(.09,.14,np.abs(P0[:,0]))); wd=np.where(grp==1,1-sst(1.22,1.40,y_),wd); wd=np.where(grp>=4,0.,wd)
     if ID=='chrono': wd=np.where(grp==1,0.,wd)
     D=P-P0; s=np.flatnonzero((grp==0)&(y_>1.02)&(np.abs(P0[:,0])<.17)); cl=.01; G=((P0[s]-P0[s].min(0))/cl).astype(int)+6; dm=G.max(0)+7; id_=np.ravel_multi_index(G.T,dm); n_=int(np.prod(dm)); bl=lambda q: gaussian_filter(np.bincount(id_,q,n_).reshape(dm),3.2,truncate=3).ravel()[id_]; w0=bl(np.ones(len(s))); k_=(sst(1.02,1.08,y_[s])*(1-sst(.13,.17,np.abs(P0[s,0]))))[:,None]; D[s]+=(np.stack([bl(D[s,k])/w0 for k in range(3)],1)-D[s])*k_ # 胸: 細かいゆがみを残さない
-    P=P0+D*wd[:,None]; print('頭は動かさない')
+    D=D*wd[:,None]; D[m4]=same(D)[m4]; P=P0+D; print('頭は動かさない')
     np.savez(S+f'cvt/fit_{ID}_{OUT}.npz',P=P,P0=P0,grp=grp); out=[]
     for i in (0,NV//8,NV//4,NV//2,NV*3//4): a,k=views[i]; im,ok,g,_,_,_,_=draw(c,P,a,CM,m.uv,T); R_,rm=FR[i]; print('後',i,round(iou(ok|g,rm|g),4)); ct,_=cv2.findContours((rm|g).astype('uint8'),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); q=im.copy(); cv2.drawContours(q,ct,-1,(230,30,30),2); out.append(np.hstack([R_[:,440:2120],im[:,440:2120],q[:,440:2120]]))
     cv2.imwrite(S+f'cvt/ft_{ID}.jpg',cv2.cvtColor(np.vstack(out),cv2.COLOR_RGB2BGR),[1,88]); say('できた')

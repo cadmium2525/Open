@@ -28,6 +28,6 @@ def clean(ID,new,old,VID,ap,aty,good,Wt,say=print):
             if t==1 and k in ((0,) if L_ else (0,2)): h=np.clip(d-f,[-44,0,0],[0,0,0]); R[j]+=h*w[:,None]*((.8*np.clip((1.0-p[j,1])/.03,0,1))[:,None] if L_ else 1.) # 布のしわの線: 動画の暗い線だけを重ねる
     if L_: m=(co==4)&(ty==1)&(O[:,1]>141)&(O[:,0]<75); say('  裏地',int(m.sum())); R[m]=np.array([62,150,136],np.float32)+(O[m]-np.median(O[m],0))*[.8,.5,.5] if m.any() else 0
     if L_: # 金と白は、明るさだけを残し、色は動画の段 (金 5 段・白 4 段) から決める
-        GL=np.array([70,112,158,200,232],np.float32); GC=lab(np.array([[84,46,30],[150,95,55],[204,139,84],[237,179,120],[253,227,180]],np.float32)); m=co==2; l=R[m,0]; lo_,hi_=np.quantile(O[m,0],[.05,.95]); u=np.clip((O[m,0]-lo_)/(hi_-lo_),-.1,1.1); l=.35*l+.65*(np.interp(u,[-.1,.15,.5,.85,1.1],[66,106,150,192,224])); R[m]=np.stack([np.interp(l,GC[:,0],GC[:,k]) for k in range(3)],1)
+        GL=np.array([70,112,158,200,232],np.float32); GC=lab(np.array([[106,62,38],[152,97,56],[204,139,84],[237,179,120],[253,227,180]],np.float32)); m=co==2; l=R[m,0]; lo_,hi_=np.quantile(O[m,0],[.05,.95]); u=np.clip((O[m,0]-lo_)/(hi_-lo_),-.1,1.1); l=.35*l+.65*(np.interp(u,[-.1,.15,.5,.85,1.1],[66,106,150,192,224])); R[m]=np.stack([np.interp(l,GC[:,0],GC[:,k]) for k in range(3)],1)
         WC=lab(np.array([[186,164,190],[214,190,210],[238,226,234],[254,250,247]],np.float32)); m=co==1; l=R[m,0]; R[m]=np.stack([l,np.interp(l,WC[:,0],WC[:,1]),np.interp(l,WC[:,0],WC[:,2])+np.clip(O[m,2]-129,0,20)*1.1],1)
     out=new.copy(); out[s]=rgb(R); return out
