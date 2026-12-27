@@ -67,12 +67,24 @@ export class Sky {
   _tile() { if (this.trial) this.work = (this.work || '') + 'C'; const m = this.mCloud, n = this.nt; if (this.tile === 0) { m.uniforms.uT.value = G.uTime.value; m.uniforms.uCov.value = this.cover + this.weather * 0.45; m.uniforms.uOrg.value.set(G.uCam.value.x, G.uCam.value.z); this._cy = this._cy || 0; m.uniforms.uJ.value = (this._cy * 0.61803) % 1; m.uniforms.uKeep.value = this._cy ? Math.min(0.9, 1 - 1 / (this._cy + 1)) : 0; m.uniforms.uPv.value = this.cl[1].texture; this._cy++; } const rt = this.cl[2]; const N = n * n * this.hv, th = 128 / this.hv; const i = (this.tile * 37) % N; rt.scissorTest = true; rt.scissor.set((i % n) * 128, ((i / n) | 0) * th, 128, th); this.e.pass(m, rt); this.tile++; if (this.tile >= N) { this.tile = 0; const c = this.cl; this.cl = [c[1], c[2], c[0]]; } }
   draw(r, cam, dt) {
     this._tick++;
+    if (this.schedule) {
+      // 非表示中の時間や中断を計測時間に入れない。LUTと太陽、カメラは継続して更新する。
+      const now = performance.now();
+      if (this.lastDraw) this.elapsedVisible += Math.min(250, now - this.lastDraw);
+      this.lastDraw = now;
+      const step = this.schedule === 'live' ? '両方' :
+        this.schedule === 'static' || this.elapsedVisible < 30000 ? '保持' :
+        this.elapsedVisible < 60000 ? '雲のみ' : '両方';
+      if (step !== this.step) { this.step = step; this.report?.(step); }
+    }
     const spread = this.trial === 'spread' || this.trial === 'safe';
     const still = this.trial === 'still' && this.e.lean && !this.fresh;
     if (this.trial) this.work = this._lut ? 'LUT' : '-';
     if (this._lut) { this.e.pass(this.mLut, this.lut); this._lut = false; } const n2 = this.nt * this.nt * this.hv;
     if (this.need && this.e.lean && !this.fresh) { /* スマホ: 時刻が変わったときは、まとめて作らず、いまの雲を見せたまま 1 コマに少しずつ入れかえる。まとめると GPU が長く止まり、iOS に描画を打ち切られることがある */ this.need = false; this.tile = 0; this._cy = 0; this.rush = n2 * 2; this.rs = 8; }
-    if (this.pauseUpdates > 0 && !this.need && !this.rush) {
+    if (this.step === '保持' && !this.need && !this.rush) {
+      this.pauseUpdates = 0;
+    } else if (this.pauseUpdates > 0 && !this.need && !this.rush) {
       // 最初の30コマは作成済みテクスチャを表示。カメラの向きは毎回反映する。
       this.pauseUpdates--;
     } else if (still) {
@@ -82,7 +94,7 @@ export class Sky {
       // 8 本の地形影と雲 2 周を 1 単位ずつ。雲の解像度とサンプル数は維持する。
       if (this.rs > 0 && (this._tick & 1)) this._strip(--this.rs);
       else { this._tile(); this.rush--; }
-    } else if (this.rush > 0) { for (let k = 0; k < 4 && this.rush > 0; k++, this.rush--) this._tile(); if (this.rs > 0) this._strip(--this.rs); } else if (this.need) { this.need = this.fresh = false; this.tile = 0; this._cy = 0; const lim = window.__FASTSKY ? 1 : 2; const gl = this.e.r.getContext(); for (let k = 0; k < n2 * lim; k++) { this._tile(); if (this.e.lean && k % 4 === 3) gl.flush(); /* 1 回に送る命令を短く */ } if (lim === 1) this.cl[0] = this.cl[1]; for (let k = 0; k < 8; k++) this._strip(k); } else if (!this.e.watch?.off1('空の下ごしらえ')) { this._tile(); if (this._tick % 6 === 0) this._strip(this._ts++ % 8); }
+    } else if (this.rush > 0) { for (let k = 0; k < 4 && this.rush > 0; k++, this.rush--) this._tile(); if (this.rs > 0) this._strip(--this.rs); } else if (this.need) { this.need = this.fresh = false; this.tile = 0; this._cy = 0; const lim = window.__FASTSKY ? 1 : 2; const gl = this.e.r.getContext(); for (let k = 0; k < n2 * lim; k++) { this._tile(); if (this.e.lean && k % 4 === 3) gl.flush(); /* 1 回に送る命令を短く */ } if (lim === 1) this.cl[0] = this.cl[1]; for (let k = 0; k < 8; k++) this._strip(k); } else if (!this.e.watch?.off1('空の下ごしらえ')) { this._tile(); if (this.step !== '雲のみ' && this._tick % 6 === 0) this._strip(this._ts++ % 8); }
     const u = this.mSky.uniforms; u.uA.value = this.cl[0].texture; u.uB.value = this.cl[1].texture; u.uMix.value = this.tile / n2; u.uBl.value = 1 + 1.6 / Math.max(1, (this._cy || 1) + this.tile / n2 - 1); const th = Math.tan((cam.fov * Math.PI) / 360), e = cam.matrixWorld.elements; u.uX.value.set(e[0], e[1], e[2]).multiplyScalar(th * cam.aspect); u.uY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.uZ.value.set(-e[8], -e[9], -e[10]);
   }
   _strip(k) { if (this.trial) this.work = (this.work || '') + 'T' + k; this.ts.scissorTest = true; this.ts.scissor.set(0, k * 64, 512, 64); this.e.pass(this.mTS, this.ts); }

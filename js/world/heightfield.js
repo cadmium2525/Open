@@ -1,13 +1,14 @@
+import { gameAssets, fetchAsset } from '../core/util.js';
 // 地形データの読み込みと問い合わせ (高さ・法線・水面)
 import * as T from '../../lib/three.min.js';
 import { G } from '../render/engine.js';
 import { N, HMIN, HMAX, LAKE, COLO, NIWA } from '../data/world.js';
 import { loadImage, imagePixels, clamp } from '../core/util.js';
 import { gunzip, ungrid } from '../core/pack.js';
-const BASE = new URL('../../assets/world/', import.meta.url).href;
+const BASE = gameAssets('world');
 export class HeightField {
   async load(tick) {
-    const [hi, ma, mb, ob, rv] = await Promise.all([fetch(BASE + 'height.bin').then((r) => r.arrayBuffer()).then((b) => gunzip(new Uint8Array(b))), loadImage(BASE + 'mask_a.webp'), loadImage(BASE + 'mask_b.webp'), fetch(BASE + 'objects.bin').then((r) => r.arrayBuffer()), fetch(BASE + 'rivers.json').then((r) => r.json())].map((p) => p.then((x) => (tick?.(), x))));
+    const [hi, ma, mb, ob, rv] = await Promise.all([fetchAsset(BASE + 'height.bin').then((r) => r.arrayBuffer()).then((b) => gunzip(new Uint8Array(b)).catch(e => { throw new Error('height.bin 展開 ' + e.message); })), loadImage(BASE + 'mask_a.webp'), loadImage(BASE + 'mask_b.webp'), fetchAsset(BASE + 'objects.bin').then((r) => r.arrayBuffer()), fetchAsset(BASE + 'rivers.json').then((r) => r.json())].map((p) => p.then((x) => (tick?.(), x))));
     const p = ungrid(hi, N, N), H = (this.H = new Float32Array(N * N)), k = (HMAX - HMIN) / 65535; for (let o = 0; o < N * N; o++) H[o] = HMIN + p[o] * k;
     this.maskA = imagePixels(ma).data; this.maskB = imagePixels(mb).data; this._level(COLO); this._yard(NIWA); const nt = new Uint8Array(N * N * 2) /* 使うのは横と縦の傾きだけ */, en = (x) => Math.round((Math.sign(x) * Math.sqrt(Math.abs(x)) * 0.5 + 0.5) * 255);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, a = H[j * N + Math.max(0, i - 1)], b = H[j * N + Math.min(N - 1, i + 1)], c = H[Math.max(0, j - 1) * N + i], d = H[Math.min(N - 1, j + 1) * N + i]; const x = (a - b) / 4, z = (c - d) / 4, l = 1 / Math.hypot(x, 1, z); nt[o * 2] = en(x * l); nt[o * 2 + 1] = en(z * l); }

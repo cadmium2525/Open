@@ -1,3 +1,4 @@
+import { gameAssets, fetchAsset } from '../core/util.js';
 // 空島: 湖の上に浮かぶ 6 つの島。島ごとに地面の図 (高さ・法線・草と道) を持ち、上に立つと、草や足もとの計算がその島のものに切りかわる
 import * as T from '../../lib/three.min.js';
 import { G, mat, slim } from '../render/engine.js';
@@ -6,7 +7,7 @@ import { Staff } from './staff.js';
 import { Skyland } from './skyland.js';
 import { loadImage, imagePixels, clamp } from '../core/util.js';
 import { gunzip, ungrid } from '../core/pack.js';
-const V3 = T.Vector3, V4 = T.Vector4, BASE = new URL('../../assets/world/', import.meta.url).href, TAU = Math.PI * 2, C = SZ / SN, AN = 720;
+const V3 = T.Vector3, V4 = T.Vector4, BASE = gameAssets('world'), TAU = Math.PI * 2, C = SZ / SN, AN = 720;
 export const TONES = { water: [0.12, 0.5, 1.0], wind: [0.16, 0.86, 0.42], ice: [0.4, 0.86, 1.0], thunder: [1.0, 0.72, 0.12], fire: [1.0, 0.3, 0.1], light: [1.0, 0.5, 0.78] };
 
 /** 1 つの島の地面。hf (地上の地面) と同じ問い合わせができる */
@@ -61,7 +62,7 @@ const EFS = `in vec3 vP,vN; in vec4 vK; void main(){ float x=vK.x,y=vK.y,tp=vK.w
 export class Isles {
   constructor(world) { this.w = world; this.e = world.e; this.root = new T.Object3D(); (world.out || this.e.scene).add(this.root); this.list = []; this.plats = []; }
   async load(tick) {
-    const y = () => new Promise((r) => setTimeout(r, 0)); const [hi, mi] = await Promise.all([fetch(BASE + 'sky_h.bin').then((r) => r.arrayBuffer()).then((b) => gunzip(new Uint8Array(b))), loadImage(BASE + 'sky_m.webp')]); const N = SN, p = ungrid(hi, N, N * ISLES.length), m = imagePixels(mi).data;
+    const y = () => new Promise((r) => setTimeout(r, 0)); const [hi, mi] = await Promise.all([fetchAsset(BASE + 'sky_h.bin').then((r) => r.arrayBuffer()).then((b) => gunzip(new Uint8Array(b))), loadImage(BASE + 'sky_m.webp')]); const N = SN, p = ungrid(hi, N, N * ISLES.length), m = imagePixels(mi).data;
     const tx = (v) => { const t = new T.DataTexture(new Uint8Array(16).fill(v), 4, 4, T.RedFormat); t.needsUpdate = true; return { value: t }; }; Field.k = tx(0); Field.w = tx(255); const gnd = this.w.gnd || this.w.hf;
     for (let q = 0; q < ISLES.length; q++) {
       const I = ISLES[q], H = new Float32Array(N * N), M = new Uint8Array(N * N * 4); for (let o = 0, s = q * N * N; o < N * N; o++) H[o] = I.y - 8 + p[s + o] / 256;

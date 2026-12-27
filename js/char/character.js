@@ -1,3 +1,4 @@
+import { gameAssets } from '../core/util.js';
 // キャラクター: 独自形式の読み込み、トゥーン調シェーダー、揺れもの、表情
 import * as T from '../../lib/three.min.js';
 import { G, mat, BLEND } from '../render/engine.js';
@@ -6,7 +7,7 @@ import { loadBytes, loadImage, clamp, damp, rand } from '../core/util.js';
 import { gunzip, openTable } from '../core/pack.js';
 import { Cape } from './cape.js';
 import { face } from './face.js';
-const BASE = new URL('../../assets/chars/', import.meta.url).href; const cache = new Map();
+const BASE = gameAssets('chars'); const cache = new Map();
 export function loadCharData(id, onBytes) { if (!cache.has(id)) cache.set(id, (async () => { const [buf, tex] = await Promise.all([loadBytes(BASE + id + '.bin', onBytes), ASTC ? packed(id).catch(() => plain(id)) : plain(id)]); const { h, A } = openTable(await gunzip(new Uint8Array(buf, 4)));
   tex.anisotropy = 2; tex.needsUpdate = true; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(A.pos, 4)); g.setAttribute('normal', new T.BufferAttribute(A.nor, 4, true)); g.setAttribute('uv', new T.BufferAttribute(A.uv, 2, true)); const ji = new T.BufferAttribute(A.jnt, 4); ji.gpuType = T.IntType; g.setAttribute('skinIndex', ji); g.setAttribute('skinWeight', new T.BufferAttribute(A.wgt, 4, true)); g.setIndex(new T.BufferAttribute(A.idx, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e9); const morph = {}; for (const m of h.morphs) morph[m] = [A['mi_' + m], A['md_' + m]]; face(h, g.attributes.position.array, morph); return { h, tex, g, morph }; })().catch((e) => { cache.delete(id); throw e; })); return cache.get(id); }
 

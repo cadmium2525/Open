@@ -1,10 +1,11 @@
+import { gameAssets, fetchAsset } from '../core/util.js';
 // 新しいモンスターの体: 焼いておいた形と質感 (assets/zoo) の読みこみと、描き方。作るのは tools/build-zoo.mjs
 // 1 種類 = 体の面 + 3 枚の絵 (細かい面の向き・明るさ・つや / 色とくぼみの陰 / 3 色の割合)。毛のある所は、短い毛の層を重ねて描く
 import * as T from '../../lib/three.min.js';
 import { mat, G } from '../render/engine.js';
 import { FSQ } from '../render/glsl.js';
 import { gunzip, openBody } from '../core/pack.js';
-const BASE = new URL('../../assets/zoo/', import.meta.url).href, V3 = T.Vector3;
+const BASE = gameAssets('zoo'), V3 = T.Vector3;
 export const NBONE = 28;
 const REG = new Map(); let ZDIS = ''; /** 溶ける・光る表現 (enemies.js と共通) */ export const setDis = (s) => { ZDIS = s; };
 // ---- 絵: 画像の中に並べた値を、GPU で 3 枚の絵に分ける ----
@@ -33,7 +34,7 @@ function split(B) {
   add.forEach(([, z], i) => { for (const j of [0, 1, 3]) o.K[(n + i) * 4 + j] = K[z * 4 + j]; }); return o;
 }
 async function read(e) {
-  const r = await fetch(BASE + e.id + '.bin'); if (!r.ok) throw new Error('zoo ' + e.id + ' ' + r.status); const f = await r.arrayBuffer(), h = new DataView(f), S = [4, 8, 12, 16].map((o) => h.getUint32(o, true)); let p = 20 + S[0]; e.img = S.slice(1).map((n) => new Uint8Array(f.slice((p += n) - n, p)));
+  const r = await fetchAsset(BASE + e.id + '.bin'); if (!r.ok) throw new Error('zoo ' + e.id + ' ' + r.status); const f = await r.arrayBuffer(), h = new DataView(f), S = [4, 8, 12, 16].map((o) => h.getUint32(o, true)); let p = 20 + S[0]; e.img = S.slice(1).map((n) => new Uint8Array(f.slice((p += n) - n, p)));
   const b = await gunzip(new Uint8Array(f, 20, S[0])), n = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); await turn(); const B = split(openBody(b, 4 + n, H.ls, H.ni / 3, H.nv)), I = B.I; await turn();
   const g = new T.BufferGeometry(), at = (k, a, m, nr = true) => g.setAttribute(k, new T.BufferAttribute(a, m, nr)); at('position', B.P, 4); at('normal', B.N, 4); at('aF', B.F, 4); at('aP', B.K, 4, false); at('aU', B.U, 2); at('aB', B.B, 4, false); g.setIndex(new T.BufferAttribute(I, 1));
   const c = H.lo.map((x, i) => (x + H.hi[i]) / 2), q = Math.hypot(...H.hi.map((x, i) => x - c[i])); g.boundingSphere = new T.Sphere(new V3(...c), q * 1.35 + 0.3); H.ix = Object.fromEntries(H.bones.map((x, i) => [x.n, i]));

@@ -17,9 +17,26 @@ export function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6d2b79f5
 export const easeOut = (t) => 1 - (1 - t) ** 3;
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export const easeBack = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
-export async function loadBytes(url, onBytes) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!r.body?.getReader || !onBytes) { const b = await r.arrayBuffer(); onBytes?.(b.byteLength); return b; } const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); } const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer; }
-export const loadImage = (url) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('画像を読み込めません: ' + url)); i.src = url; });
+export async function loadBytes(url, onBytes) { const r = await fetchAsset(url); if (!r.body?.getReader || !onBytes) { const b = await r.arrayBuffer(); onBytes?.(b.byteLength); return b; } const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); } const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer; }
+export const loadImage = (url) => new Promise((ok, ng) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ng(new Error('画像を読み込めません: ' + url)); i.src = url; });
 /** 画像 → RGBA 画素 */
 export function imagePixels(img) { const c = document.createElement('canvas'); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, c.height); c.width = c.height = 0; return d; }
 /** 並べた物の一覧 (はじめの n 個の数) が前と同じなら、GPU に送り直さない */
 export const send = (a, n) => { const A = a.array, P = (a.was ||= new Float32Array(A.length).fill(NaN)); let i = 0; while (i < n && P[i] === A[i]) i++; if (i >= n) return; P.set(n < A.length ? A.subarray(0, n) : A); const R = a.updateRanges; if (R.length) R[0].count = Math.max(R[0].count, n); /* まだ送られていない分は、まとめて送る */ else a.addUpdateRange(0, n); a.needsUpdate = true; };
+
+// 検証用配信ではバイナリを元の公開先から取得する。ローカルでは従来どおり相対パス。
+export function gameAssets(folder) {
+  const host = location.hostname;
+  if (host === 'raw.githack.com' || host === 'rawcdn.githack.com' || host.endsWith('.chatgpt.site')) {
+    return 'https://cadmium2525.github.io/Open/assets/' + folder + '/';
+  }
+  return new URL('../../assets/' + folder + '/', import.meta.url).href;
+}
+export async function fetchAsset(url) {
+  let r;
+  try { r = await fetch(url); }
+  catch (e) { throw new Error(url + ' ' + e.message); }
+  if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+  if (/text\/html/i.test(r.headers.get('content-type') || '')) throw new Error(url + ' HTML応答');
+  return r;
+}
