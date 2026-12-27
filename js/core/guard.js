@@ -5,7 +5,7 @@ const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', LOG = 'ech_log', FA
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  ver: 34, sub: '', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 35, sub: '', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
   boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0); if (m && this.level && (m.v !== this.ver || Date.now() - m.t > 2.6e8)) { /* 直した版に変わった・3 日ふつうに遊べた: 1 段戻してためす */ this.level--; this.keep(); } if (l && !l.dev && l.v === this.ver) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
   /** 見えているあいだだけ印を立てる。ふつうに閉じる・裏に回すと消えるので、残っていたら途中で落ちたとわかる */

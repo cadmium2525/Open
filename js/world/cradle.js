@@ -2,15 +2,15 @@
 // 2 体の声が五線のリボンになって流れこみ、まゆを編み、花のように開くと、新しい子がいる
 import * as T from '../../lib/three.min.js';
 import { mat, BLEND } from '../render/engine.js';
-import { Kit, crv, note, KC, IV, WD, CO, BR } from './kit.js';
+import { kit, crv, note, KC, IV, WD, CO, BR } from './kit.js';
 import { TAU, clamp } from '../core/util.js';
 const V3 = T.Vector3;
 /** 庭の中の場所と向き (f: 正面。庭の座標で、z から x へ測る) */
 export const CR = { x: -5.5, z: -0.3, f: 1.12, r: 1.85 };
 const PV = [0, 2.86, -0.25], NY = -1.52; // 弦をつる横木の高さ、そこから巣のふちまで
 const SX = (i) => -0.44 + 0.22 * i, SA = [-1.75, -0.88, 0, 0.88, 1.75];
-function frame() {
-  const K = new Kit(31); K.paint('#b9b1a0', 2).at(0, -0.3, 0).lathe([[0, 1.98], [0.36, 1.92], [0.42, 1.84], [0.42, 0.01]], 44); K.paint('#9a6238', 1).at(0, 0.12, 0).lathe([[0, 1.56], [0.05, 1.58], [0.09, 1.52], [0.09, 0.01]], 44); K.paint(BR, 4).at(0, 0.2, 0).lathe([[0, 1.44], [0.02, 1.43], [0.02, 1.36], [0, 1.35]], 44);
+function frame(lo) {
+  const K = kit(31, lo); K.paint('#b9b1a0', 2).at(0, -0.3, 0).lathe([[0, 1.98], [0.36, 1.92], [0.42, 1.84], [0.42, 0.01]], 44); K.paint('#9a6238', 1).at(0, 0.12, 0).lathe([[0, 1.56], [0.05, 1.58], [0.09, 1.52], [0.09, 0.01]], 44); K.paint(BR, 4).at(0, 0.2, 0).lathe([[0, 1.44], [0.02, 1.43], [0.02, 1.36], [0, 1.35]], 44);
   // 胴: 亀の甲のような、ふくらんだ響き箱
   K.paint(BR, 4).at(0, 0.2, -0.3).lathe([[0, 0.5], [0.05, 0.47], [0.12, 0.3], [0.2, 0.26], [0.26, 0.34]], 28); K.paint('#83481f', 1).ball(0, 0.68, -0.32, 0.6, 1.32, 0.66, 0.66, 0, 0, 0, 28, 16); K.paint(IV, 2).ball(0, 0.7, -0.17, 0.5, 1.28, 0.62, 0.64, 0, 0, 0, 28, 14); K.paint(BR, 4).at(0, 0, 0).tube(Array.from({ length: 41 }, (_, k) => { const a = (k / 40) * TAU, x = Math.sin(a) * 0.615, y = Math.cos(a) * 0.3; return [x, 0.7 + y, -0.17 + 0.32 * Math.sqrt(Math.max(0, 1 - (x / 0.64) ** 2 - (y / 0.31) ** 2)) + 0.012]; }), 0.017, 6); note(K, -0.045, 0.565, 0.155, 0, BR, 0.6, 1);
   // 腕: 外へふくらみ、すぼまり、先は音の渦になる
@@ -30,8 +30,8 @@ function frame() {
 }
 /** 親が立つ台 (左右) */
 export const PAD = { x: 1.62, z: 1.25, y: 0.245 };
-function nest() {
-  const K = new Kit(37), rr = (y) => 0.64 * Math.sqrt(Math.max(0, 1 - ((0.06 - y) / 0.48) ** 2.2)); K.paint('#d9ad55', 5).at(0, NY, 0).lathe([[-0.40, 0.08], [-0.37, 0.27], [-0.29, 0.44], [-0.17, 0.57], [-0.03, 0.635], [0.03, 0.62], [0.0, 0.55], [-0.13, 0.46], [-0.22, 0.28], [-0.24, 0.01]], 34);
+function nest(lo) {
+  const K = kit(37, lo), rr = (y) => 0.64 * Math.sqrt(Math.max(0, 1 - ((0.06 - y) / 0.48) ** 2.2)); K.paint('#d9ad55', 5).at(0, NY, 0).lathe([[-0.40, 0.08], [-0.37, 0.27], [-0.29, 0.44], [-0.17, 0.57], [-0.03, 0.635], [0.03, 0.62], [0.0, 0.55], [-0.13, 0.46], [-0.22, 0.28], [-0.24, 0.01]], 34);
   // 編んだリボン: 5 色が、たがいちがいに
   for (let j = 0; j < 5; j++) { const y = -0.05 - j * 0.066; K.paint(KC[[3, 1, 0, 5, 4][j]]).at(0, 0, 0).tube(Array.from({ length: 73 }, (_, k) => { const a = (k / 72) * TAU, w = Math.sin(a * 12 + (j % 2) * Math.PI), r = rr(y) + 0.012 + 0.018 * w; return [Math.sin(a) * r, NY + y, Math.cos(a) * r]; }), 0.026, 6); }
   for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * TAU; K.paint('#c08f3c', 5).at(0, 0, 0).tube(crv([0.03, -0.08, -0.18, -0.28, -0.37].map((y, k) => { const r = (rr(y) || 0.1) + 0.022 + 0.014 * (k % 2 ? 1 : -1) * (i % 2 ? 1 : -1); return [Math.sin(a) * r, NY + y, Math.cos(a) * r]; }), 8), 0.016, 5); }
@@ -61,8 +61,8 @@ const RFS = `in vec3 vP; in vec4 vQ; uniform vec4 uH; uniform vec3 uA,uB; void m
 const HVS = `in vec3 position; uniform vec4 uS; out vec2 vU; out vec3 vP; void main(){ vec3 o=(modelMatrix*vec4(0.,.43,0.,1.)).xyz; vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); float c=cos(uS.z),s=sin(uS.z); vec2 p=mat2(c,s,-s,c)*position.xy*uS.w; vU=position.xy+.5; vP=o+r*p.x+u*p.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const HFS = `in vec2 vU; in vec3 vP; uniform sampler2D tS; uniform vec4 uS; uniform vec3 uA,uB; float sm(vec2 p){ vec2 q=clamp(p,.03,.97); return texture(tS,vec2((mod(uS.x,10.)+q.x)/10.,1.-(floor(uS.x/10.)+1.-q.y)/6.)).a; } void main(){ float a=0.,h=0.; for(int i=0;i<8;i++){ float t=float(i)*.7854; vec2 d=vec2(cos(t),sin(t)); a+=sm(vU+d*.012)+sm(vU+d*.028); h+=sm(vU+d*.075); } a/=16.; h/=8.; float e=smoothstep(.5,.30,length((vU-.5)*vec2(1.,.92))); vec3 g=mix(vec3(1.,.93,.72),mix(uA,uB,vU.x),.35)*1.7/max(uExposure,.4),k=mix(uA,uB,vU.x)*vec3(.07,.045,.10)/max(uExposure,.4); float al=max(a*.86,h*(1.-a)*(.62-.42*uNight))*uS.y*e; oC=vec4(fog(mix(g,k,smoothstep(.04,.45,a)),vP),al); }`;
 export class Cradle {
-  constructor(eng, W, m, props) {
-    this.e = eng; const [x, z] = W.wd(CR.x, CR.z), R = (this.root = new T.Object3D()); this.x = x; this.z = z; this.y = W.y; this.a = W.ang + CR.f; R.position.set(x, W.y, z); R.rotation.y = this.a; eng.scene.add(R); const add = (g, p = R) => { const o = new T.Mesh(g, m); o.renderOrder = 12; p.add(o); eng.cast(o, props.shm, false); return o; }; this.f = add(frame()); const P = (this.pv = new T.Object3D()); P.position.set(...PV); R.add(P); this.nest = add(nest(), P);
+  constructor(eng, W, props) {
+    this.e = eng; const [x, z] = W.wd(CR.x, CR.z), R = (this.root = new T.Object3D()); this.x = x; this.z = z; this.y = W.y; this.a = W.ang + CR.f; R.position.set(x, W.y, z); R.rotation.y = this.a; eng.scene.add(R); this.f = W.make(frame, R); const P = (this.pv = new T.Object3D()); P.position.set(...PV); R.add(P); this.nest = W.make(nest, P);
     const A = { value: new V3(1, 0.8, 0.45) }, B = { value: new V3(0.5, 0.8, 1) }; this.cA = A; this.cB = B;
     { const g = new T.BufferGeometry(), p = [], b = [], I = []; for (let i = 0; i < 5; i++) { const e = [Math.sin(SA[i]) * 0.63, NY + 0.07, -Math.cos(SA[i]) * 0.63]; for (let k = 0; k <= 14; k++) for (const s of [-1, 1]) { p.push(i, k / 14, s, 1); b.push(...e); } for (let k = 0; k < 14; k++) { const o = i * 30 + k * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } g.setAttribute('position', new T.Float32BufferAttribute(p, 4)); g.setAttribute('aB', new T.Float32BufferAttribute(b, 3)); g.setIndex(I); g.boundingSphere = new T.Sphere(new V3(0, -0.8, 0), 1.5); this.st = new Float32Array(5); const s = (this.s = new T.Mesh(g, mat({ u: { uSt: { value: this.st }, uA: A, uB: B }, vs: SVSH, fs: SFSH, side: T.DoubleSide }))); s.renderOrder = 13; P.add(s); }
     { const g = new T.BufferGeometry(), p = [], I = [], nu = 10, nv = 26; for (let i = 0; i < 5; i++) for (let j = 0; j <= nv; j++) for (let k = 0; k <= nu; k++) p.push((k / nu) * 2 - 1, j / nv, i); for (let i = 0; i < 5; i++) for (let j = 0; j < nv; j++) for (let k = 0; k < nu; k++) { const o = (i * (nv + 1) + j) * (nu + 1) + k; I.push(o, o + 1, o + nu + 1, o + 1, o + nu + 2, o + nu + 1); } g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(I); g.boundingSphere = new T.Sphere(new V3(0, 0.5, 0), 1.4); this.K = new T.Vector4(); this.fd = { value: 0 }; const u = { uK: { value: this.K }, uA: A, uB: B, uFd: this.fd }, c = (this.c = new T.Mesh(g, mat({ u, vs: CVS, fs: CFS, side: T.DoubleSide }))); c.position.set(0, NY - 0.02, 0); c.renderOrder = 14; c.visible = false; P.add(c); eng.cast(c, mat({ u, vs: CVS, fs: 'in vec3 vQ; uniform vec4 uK; void main(){ if(uK.x*1.75-vQ.z*.10-vQ.y-vQ.x*vQ.x*.22<0.) discard; oC=vec4(1.); }', side: T.DoubleSide, colorWrite: false }), false); }

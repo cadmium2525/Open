@@ -48,7 +48,7 @@ export class UIx {
   /** 傷ついたときの赤いふち。画面いっぱいの板を 1 枚重ねるとメモリを食うので、3D の仕上げの中で描く */
   hurt() { this.rd = 1; }
   edge(dt) { this.rd = Math.max(0, (this.rd || 0) - dt / 0.32); this.rt_ = (this.rt_ || 0) + dt; const H = this.hud, o = !H.hidden && !H.classList.contains('off'); this.g.eng.look.hurt = !o ? 0 : H.classList.contains('colo') ? this.rc || 0 : Math.max(this.rd, this.rl ? 0.44 - 0.16 * Math.cos((this.rt_ / 1.3) * Math.PI) : 0); }
-  white(on, ms = 400) { const w = this.white_; w.hidden = false; /* 消えたあとは、層ごとなくす */ clearTimeout(this.whT_); if (!on) this.whT_ = setTimeout(() => { w.hidden = true; }, ms + 60); w.style.transition = `opacity ${ms}ms`; void w.offsetWidth; w.style.opacity = on ? 1 : 0; return new Promise((r) => setTimeout(r, ms + 20)); }
+  async white(on, ms = 400) { if (!on) await this.g.settle?.(); const w = this.white_; w.hidden = false; /* 消えたあとは、層ごとなくす */ clearTimeout(this.whT_); if (!on) this.whT_ = setTimeout(() => { w.hidden = true; }, ms + 60); w.style.transition = `opacity ${ms}ms`; void w.offsetWidth; w.style.opacity = on ? 1 : 0; return new Promise((r) => setTimeout(r, ms + 20)); }
   show(b) { this.hud.hidden = false; this.hud.classList.toggle('off', !b); }
   /** 1rem の画素数 (画面の大きさが変わったときだけ測りなおす) */
   rem() { const k = innerWidth * 1e4 + VH(); if (this._rk !== k) { this._rk = k; this._rm = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; } return this._rm; }

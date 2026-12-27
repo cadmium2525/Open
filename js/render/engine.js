@@ -61,7 +61,7 @@ export class Engine {
   /** スマホ: ここまでの命令を区切って GPU に送る。1 回に送る仕事が長いと、iOS に打ち切られることがある */
   cut() { if (this.lean) this.r.getContext().flush(); }
   /** 描画の接続が戻った: 焼いておいた絵を、作った順に描き直す */
-  async back(ok = () => true) { this.watch?.back(); this._shReady = false; this.resize(); for (const f of [...this.redo]) { f(); this.cut(); await rest(); if (!ok()) return; } this.r.setRenderTarget(null); }
+  async back(ok = () => true) { this.watch?.back(); this.debut?.fresh(); this._shReady = false; this.resize(); for (const f of [...this.redo]) { f(); this.cut(); await rest(); if (!ok()) return; } this.r.setRenderTarget(null); }
   /** 絵を、少しずつ GPU に送る。最初の 1 コマで一度に送ると、読みほどきと送りの山が重なる */
   async send(ok = () => true) { if (!this.lean) return; const S = new Set(); this.scene.traverse((o) => { for (const m of [o.material].flat()) for (const k in m?.uniforms || {}) { const t = m.uniforms[k]?.value; if (t?.isTexture && !t.isRenderTargetTexture && t.version && (t.image?.data || t.image?.width)) S.add(t); } }); let n = 0; for (const t of S) { const i = t.image, w = (i.width || 1) * (i.height || 1) * (i.depth || 1); this.r.initTexture(t); if ((n += w) > 6e5) { n = 0; this.cut(); await rest(); if (!ok()) return; } } }
   /** 使っていた GPU のメモリを、すぐ手放す (ページを離れる・読み直す前)。放っておくと、次のページがメモリを取れないことがある */

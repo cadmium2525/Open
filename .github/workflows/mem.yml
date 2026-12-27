@@ -15,13 +15,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, v: "spawn-val|game/?q=low&at=spawn&plan=spawn", mem: mem.sh, val: 1 }
-          - { os: macos-15, v: "spawn|game/?q=low&at=spawn&plan=spawn", mem: mem.sh }
-          - { os: macos-15, v: "spawn-mid-val|game/?q=mid&at=spawn&plan=spawn", mem: mem.sh, val: 1 }
+          - { os: macos-15, v: "niwa-val|game/?q=mid&at=new&plan=niwa", mem: mem.sh, val: 1 }
+          - { os: macos-15, v: "niwa|game/?q=low&at=new&plan=niwa", mem: mem.sh }
+          - { os: macos-15, v: "v34-val|old/?q=mid&at=new&plan=niwa", mem: mem.sh, val: 1 }
+          - { os: macos-15, v: "v34|old/?q=low&at=new&plan=niwa", mem: mem.sh }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: c5539ac183220e7b77251d8ab72600ad9b8484fe, path: _old }
+        with: { ref: 25f19abb5c270615c411d7a0e9affdb25a6282ca, path: _old }
       - run: VAL=${{ matrix.val }} MEM=${{ matrix.mem }} bash tools/iphone/mac.sh '${{ matrix.v }}'
