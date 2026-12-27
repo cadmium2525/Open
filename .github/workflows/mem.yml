@@ -16,8 +16,8 @@ jobs:
       matrix:
         include:
           - { os: macos-15, v: "io|game/?q=mid&plan=io", mem: surf.sh }
-          - { os: macos-15, v: "io-old|old/?q=mid&plan=io", mem: surf.sh }
-          - { os: macos-15, v: "new|game/?q=mid&plan=field,fight,solo,free", mem: mem.sh }
+          - { os: macos-15, v: "io-trace|game/?q=mid&plan=io&ios=trace", mem: surf.sh }
+          - { os: macos-15, v: "io-pace|game/?q=mid&plan=io&ios=pace", mem: surf.sh }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
