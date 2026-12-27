@@ -6,7 +6,7 @@ import { COLO } from '../data/world.js';
 import { MOOD } from './stage.js';
 import { RANKS } from '../game/mons.js';
 import { kit, crowd, crowdMeshes, rankTex } from './kit.js';
-import { profile, court, POLES, FR } from './build.js';
+import { profile, court, kinds, POLES, FR } from './build.js';
 const HI = 21.6, WALL = 41.1, GF = 43.1, GW = 6.2, GP = 2.6, SEC = 8; // 壁の高さ・外周・大門の前面 / 半幅 / 通路の半幅
 const lin = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((x) => (x / 255) ** 2.2); };
 export class Site {
@@ -40,6 +40,7 @@ export class Site {
   /** 門の前にいるか / 中に落ちたか */
   at(p) { const [u, d] = this.lc(p.x, p.z), r = Math.hypot(u, d); return r < 36 ? 'in' : d > 38 && d < 48.5 && Math.abs(u) < 4.6 ? 'gate' : null; }
   update(g, dt) {
+    if (window.__bare) { /* 調査ページから: 闘技場を出さずに遊ぶ */ this.root.visible = false; for (const m of [...this.fc, this.ct, this.px]) m.visible = false; return; }
     const c = this.e.camera.position, dx = c.x - COLO.x, dz = c.z - COLO.z, r = Math.hypot(dx, dz); this.root.visible = r < 1400; if (!this.root.visible) return; const [u, d] = this.lc(c.x, c.z), A = Math.atan2(d, u), h = c.y - this.y, near = r < 125, q = this.e.qk; const see = r < 42 || (h - HI) / Math.max(1, r - 40) > 0.035;
     for (const m of this.fc) { let k = Math.abs(Math.atan2(Math.sin(A - m.userData.a), Math.cos(A - m.userData.a))) - Math.PI / SEC; k = Math.max(0, k); m.visible = Math.cos(k) * r > 36.5; m.userData.shFar = false; }
     for (const m of this.inn) m.visible = see; this.cl.visible = see || r < 420; this.fl.visible = r < 260; this.ct.visible = r < 420; this.px.visible = r < 190; if (this.cw) for (const m of this.cw) m.visible = see && r < 100; else if (see && r < 100 && q !== 'low') { this.cw = crowdMeshes(crowd(q === 'mid' ? 0.26 : 0.42), this.M.crowd); for (const m of this.cw) this.root.add(m); } this.u.uIn.value = this.cw && r < 100 ? 0 : 1;
@@ -49,4 +50,4 @@ export class Site {
   hush(g) { g.audio.amb('amb_crowd', 0); this.av = false; }
 }
 /** 三角形を、中心から見た向きで n つに分ける (頂点は共有する) */
-function cut(g, n) { const P = g.attributes.position.array, I = g.index.array, L = Array.from({ length: n }, () => []); for (let i = 0; i < I.length; i += 3) { const x = P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3], z = P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]; L[Math.floor((((Math.atan2(z, x) + TAU) % TAU) / TAU) * n) % n].push(I[i], I[i + 1], I[i + 2]); } return L.map((l) => { const o = new T.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(l); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromArray(P, i * 3)); o.boundingSphere = b.getBoundingSphere(new T.Sphere()); return o; }); }
+function cut(g, n) { const P = g.attributes.position.array, I = g.index.array, L = Array.from({ length: n }, () => []); for (let i = 0; i < I.length; i += 3) { const x = P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3], z = P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]; L[Math.floor((((Math.atan2(z, x) + TAU) % TAU) / TAU) * n) % n].push(I[i], I[i + 1], I[i + 2]); } return L.map((l) => { const o = new T.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); kinds(o, l); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromArray(P, i * 3)); o.boundingSphere = b.getBoundingSphere(new T.Sphere()); return o; }); }

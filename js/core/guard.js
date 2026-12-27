@@ -5,7 +5,7 @@ const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', LOG = 'ech_log', ST
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  ver: 31, phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 31, sub: 'c', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
   boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0); if (m && this.level && (m.v !== this.ver || Date.now() - m.t > 2.6e8)) { /* 直した版に変わった・3 日ふつうに遊べた: 1 段戻してためす */ this.level--; this.keep(); } if (l && !l.dev && l.v === this.ver) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
   /** 見えているあいだだけ印を立てる。ふつうに閉じる・裏に回すと消えるので、残っていたら途中で落ちたとわかる */
@@ -16,9 +16,13 @@ export const guard = {
   cap(q) { return this.level > 1 ? 'low' : this.level && q !== 'low' ? 'mid' : q; }, step: (q) => STEP[q] || 'mid',
   /** 読み直したあと、題名をとばして続きへ戻るための印。続けて失敗した回数も数える */
   /** できごとの控え (新しい 30 個)。描けなくなったときの画面に出して、原因をたどれるようにする。この端末の中だけに残る */
-  note(t) { const L = this.log, m = String(t).slice(0, 170), z = L[L.length - 1]; if (z && z[1] === m) { z[0] = Date.now(); z[2] = (z[2] || 1) + 1; } else L.push([Date.now(), m]); put(S(), LOG, L.slice(-30)); }, get log() { const L = get(S(), LOG); return Array.isArray(L) ? L : []; },
+  note(t) { const L = this.log, m = String(t).slice(0, 300), z = L[L.length - 1]; if (z && z[1] === m) { z[0] = Date.now(); z[2] = (z[2] || 1) + 1; } else L.push([Date.now(), m]); put(S(), LOG, L.slice(-30)); }, get log() { const L = get(S(), LOG); return Array.isArray(L) ? L : []; },
   /** 描く細かさの段 (main.js の DYN)。落ち着いた段を覚えて、次はそこから始める。3 日たったら忘れる */
   dyn(q, k) { if (k === undefined) { const d = get(S(), 'ech_dyn'); return d && d.q === q && Date.now() - d.t < 2.6e8 ? Math.min(3, Math.max(0, d.k | 0)) : 0; } put(S(), 'ech_dyn', { q, k, t: Date.now() }); return k; },
+  /** 3 日以内に、描いている途中で切れたことがあるか */
+  get torn() { return this.log.some(([t, m]) => m.startsWith('切れた') && Date.now() - t < 2.6e8); },
+  /** 同じ描き方の途中で 2 回止まっていたら、この端末では、それを休ませて遊べるようにする (直した版が出たら忘れる) */
+  get sore() { const c = {}; let v = ''; for (const [t, m, k] of this.log) { const b = /^起動 (v\S+)/.exec(m), x = /^止まった所 ([^(]+)\((\d+)\) (\d+)ms/.exec(m); if (b) v = b[1]; if (x && v === 'v' + this.ver + this.sub && Date.now() - t < 2.6e8) c[x[1]] = (c[x[1]] || 0) + (k || 1); } return ['闘技場', '草花', '水', '建物', '光や粒'].filter((n) => c[n] > 1); },
   /** 見張りの絵: 描画の係 (ブラウザの GPU プロセス) ごと落ちると、この 2D の絵は消える・読めなくなる。係は生きていて描く命令だけが失敗したのなら、残る */
   canary() { try { const c = document.createElement('canvas'); c.width = c.height = 300; const x = (this.cn = c.getContext('2d')); x.fillStyle = '#f00'; x.fillRect(0, 0, 300, 300); } catch { this.cn = null; } },
   alive() { if (!this.cn) return ''; let k = false; try { k = this.cn.getImageData(5, 5, 1, 1).data[0] > 200; } catch { /* 読めない = 落ちた */ } this.cn.canvas.width = 1; this.cn = null; return k ? '係は生きている' : '係ごと落ちた'; },

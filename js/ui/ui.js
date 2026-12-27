@@ -26,7 +26,7 @@ const STAVE = `<svg class="stv" viewBox="0 0 1000 460" preserveAspectRatio="none
 export const WN = Object.fromEntries([...WAYPOINTS, ...TOWERS, ARENA].map((w) => [w.id, w]));
 const day = (t) => { if (!t) return '前からの控え'; const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}月${d.getDate()}日 ${z(d.getHours())}:${z(d.getMinutes())}`; };
 export class UIx {
-  constructor(g) { this.g = g; this.hud = $('#hud'); this.ov = $('#ov'); this.c = {}; this.stack = []; this.white_ = el('<div class="white"></div>'); document.body.append(this.white_); this.buildHud(); }
+  constructor(g) { this.g = g; this.hud = $('#hud'); this.ov = $('#ov'); this.c = {}; this.stack = []; this.white_ = el('<div class="white" hidden></div>'); document.body.append(this.white_); this.buildHud(); }
   tap(e, fn, se = 'ui_tap') { e.addEventListener('click', (ev) => { ev.stopPropagation(); this.g.audio.unlock(); if (se) this.g.audio.se(se); fn(ev); }); return e; }
   // --- 数字・通知 ---
   /** 同じ相手への数字は 3 つまで、左右に分けて出す。ch: 和音の一撃 */
@@ -45,8 +45,10 @@ export class UIx {
   banner(a, b = '') { this.turn(3000, () => this.banner_(a, b)); }
   banner_(a, b) { $('.ban', this.hud)?.remove(); $('.toast')?.remove(); const e = el(`<div class="ban"><span>${b}</span><b>${a}</b></div>`); this.hud.append(e); setTimeout(() => e.remove(), 3600); }
   got(o) { let G = this._got; const now = performance.now(); if (!G || !G.e.isConnected || now - G.t > 2300) G = this._got = { o: {}, e: null }; for (const k in o) if (o[k]) G.o[k] = (G.o[k] || 0) + o[k]; if (!Object.keys(G.o).length) { this._got = null; return; } /* 続けて拾った物は、1 行にまとめて数を足す */ const e = el(`<div class="gt${G.e ? ' re' : ''}">${Object.entries(G.o).map(([k, n]) => `<span>${ic(ITEMS[k].ic, 'i-' + k)}${ITEMS[k].n} ×${n}</span>`).join('')}</div>`); if (G.e) G.e.replaceWith(e); else this.e.feed.append(e); G.e = e; G.t = now; setTimeout(() => e.remove(), 3100); while (this.e.feed.children.length > 5) this.e.feed.firstChild.remove(); }
-  hurt() { const h = this.e.hurt; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
-  white(on, ms = 400) { const w = this.white_; w.style.transition = `opacity ${ms}ms`; void w.offsetWidth; w.style.opacity = on ? 1 : 0; return new Promise((r) => setTimeout(r, ms + 20)); }
+  /** 傷ついたときの赤いふち。画面いっぱいの板を 1 枚重ねるとメモリを食うので、3D の仕上げの中で描く */
+  hurt() { this.rd = 1; }
+  edge(dt) { this.rd = Math.max(0, (this.rd || 0) - dt / 0.32); this.rt_ = (this.rt_ || 0) + dt; const H = this.hud, o = !H.hidden && !H.classList.contains('off'); this.g.eng.look.hurt = !o ? 0 : H.classList.contains('colo') ? this.rc || 0 : Math.max(this.rd, this.rl ? 0.44 - 0.16 * Math.cos((this.rt_ / 1.3) * Math.PI) : 0); }
+  white(on, ms = 400) { const w = this.white_; w.hidden = false; /* 消えたあとは、層ごとなくす */ clearTimeout(this.whT_); if (!on) this.whT_ = setTimeout(() => { w.hidden = true; }, ms + 60); w.style.transition = `opacity ${ms}ms`; void w.offsetWidth; w.style.opacity = on ? 1 : 0; return new Promise((r) => setTimeout(r, ms + 20)); }
   show(b) { this.hud.hidden = false; this.hud.classList.toggle('off', !b); }
   /** 1rem の画素数 (画面の大きさが変わったときだけ測りなおす) */
   rem() { const k = innerWidth * 1e4 + VH(); if (this._rk !== k) { this._rk = k; this._rm = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; } return this._rm; }
@@ -54,7 +56,7 @@ export class UIx {
   acts(l) { const k = l.map((a) => a.id).join(); if (k === this.c.acts) return; this.c.acts = k; this.e.acts.innerHTML = ''; l.forEach((a, i) => { const b = el(`<button>${ic(a.ic || 'act')}${a.t}${i === 0 && !this.g.input.touch ? ' <kbd>F</kbd>' : ''}</button>`); this.tap(b, () => { if (this.g.control) a.fn(); }, 'ui_ok'); this.e.acts.append(b); }); }
   set(k, v, f) { if (this.c[k] !== v) { this.c[k] = v; f(v); } }
   // --- 毎回の更新 ---
-  update(dt) {
+  update(dt) { this.edge(dt);
     const g = this.g, P = g.player, m = P.cur; if (!m || this.hud.hidden) return; const o = {};
     for (const d of this.dm) if (d.t < 1) { d.t += dt * 1.25; if (d.t >= 1) { d.d.hidden = true; continue; } if (!this.proj(d.p, o)) { d.d.style.opacity = 0; continue; } const k = d.t, s = k < 0.1 ? 1.5 - k * 5 : 1; const X = o.x + d.ox + d.vx * k; let Y = o.y + d.oy + (d.tk ? 46 * k * k - 10 * Math.sin(Math.min(1, k * 3) * Math.PI) : -30 * (1 - (1 - k) ** 3)); if (!d.tk && this.pl1) { /* 敵の名札の上には重ねない (名札のすぐ下で止める) */ const M = this.rem(), pl = this.pl1; for (let i = 0; i < pl.length; i += 2) if (Math.abs(pl[i] - X) < 5 * M && Y > pl[i + 1] - 2.4 * M && Y < pl[i + 1] + 0.95 * M) Y = pl[i + 1] + 0.95 * M; } d.d.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%) scale(${s})`; d.d.style.opacity = k > 0.72 ? (1 - k) / 0.28 : 1; }
     if (g.colo.on) { this.coloHud(dt); return; } if (this.hud.classList.contains('off')) return; const r = (x) => Math.round(x * 1000) / 1000;
