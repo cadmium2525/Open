@@ -19,7 +19,7 @@ export class Watch {
   end() { if (this.off) return; this.js.push(performance.now() - this.last); if (this.js.length > 240) this.js.shift(); }
   back() { this.q.length = 0; this.last = 0; }
   /** 控えに残す文 */
-  text() {
+  text(diagnostic = false) {
     const st = (A) => { if (!A.length) return '-'; const s = [...A].sort((a, b) => a - b); return `${(A.reduce((a, b) => a + b, 0) / A.length).toFixed(0)}/${s[Math.floor(s.length * 0.95)].toFixed(0)}/${s[s.length - 1].toFixed(0)}`; }; const now = performance.now(), x = this.q[0];
-    return `止まった所 ${x ? `${x.n}(${x.f}) ${(now - x.t).toFixed(0)}ms前` : 'なし'} 済んだ所 ${this.done || 'なし'} 待ち ${this.q.slice(1, 9).map((y) => y.n).join(',')} コマ${st(this.dt)}ms 計算${st(this.js)}ms GPU${(this.g || 0).toFixed(0)}/${(this.gx || 0).toFixed(0)}ms${this.deep ? ' 細' : ''}`; }
+    return `${diagnostic ? '未確認先頭' : '止まった所'} ${x ? `${x.n}(${x.f}) ${(now - x.t).toFixed(0)}ms前` : 'なし'} 済んだ所 ${this.done || 'なし'} 待ち ${this.q.slice(1, 9).map((y) => y.n).join(',')} コマ${st(this.dt)}ms 計算${st(this.js)}ms GPU${(this.g || 0).toFixed(0)}/${(this.gx || 0).toFixed(0)}ms${this.deep ? ' 細' : ''}`; }
 }

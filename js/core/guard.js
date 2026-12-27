@@ -1,13 +1,22 @@
+// 比較試験用。通常の描画履歴と混ぜない。セーブの形式には触らない。
+const mode = new URLSearchParams(location.search).get('ios') ?? 'safe';
+export const trial = ['trace','quiet','pace','fixed','spread','still','safe'].includes(mode) ? mode : 'safe';
+const prefix = trial ? 'echoria_12a_' : '';
 // 途中で止まったことを覚えておく見張りと、メモリの使い方の段階
 //  level 0: ふつう / 1: 前に止まったことがある (画質は「標準」まで) / 2: また止まった (画質は「軽い」)
 //  lean  0: パソコン / 1: スマホ (細かすぎて見えない分の絵を小さく持つ) / 2: いちばん軽く
-const LIVE = 'ech_live', MEM = 'ech_mem', BACK = 'ech_back', LOG = 'ech_log', STEP = { ultra: 'high', high: 'mid', mid: 'low', low: 'low' };
+const LIVE = prefix + 'ech_live', MEM = prefix + 'ech_mem', BACK = prefix + 'ech_back', LOG = prefix + 'ech_log', STEP = { ultra: 'high', high: 'mid', mid: 'low', low: 'low' };
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  ver: 33, sub: '', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 33, sub: '-12a', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
-  boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0); if (m && this.level && (m.v !== this.ver || Date.now() - m.t > 2.6e8)) { /* 直した版に変わった・3 日ふつうに遊べた: 1 段戻してためす */ this.level--; this.keep(); } if (l && !l.dev && l.v === this.ver) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
+  boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0);
+    if (trial) {
+      this.level = 0; // テストごとに同じ画質で起動
+      this.back = null;
+      return;
+    } if (m && this.level && (m.v !== this.ver || Date.now() - m.t > 2.6e8)) { /* 直した版に変わった・3 日ふつうに遊べた: 1 段戻してためす */ this.level--; this.keep(); } if (l && !l.dev && l.v === this.ver) { this.died = true; this.down(); } this.back = get(W(), BACK); put(W(), BACK, null); if (this.back && Date.now() - this.back.t > 90000) this.back = null; this.live(!document.hidden); },
   /** 見えているあいだだけ印を立てる。ふつうに閉じる・裏に回すと消えるので、残っていたら途中で落ちたとわかる */
   live(on) { this.on = on; put(S(), LIVE, on ? { t: Date.now(), v: this.ver } : null); },
   keep() { put(S(), MEM, this.level ? { l: this.level, t: Date.now(), v: this.ver } : null); }, down() { this.level = Math.min(2, this.level + 1); this.keep(); }, reset() { this.level = 0; put(S(), MEM, null); },
@@ -18,7 +27,7 @@ export const guard = {
   /** できごとの控え (新しい 30 個)。描けなくなったときの画面に出して、原因をたどれるようにする。この端末の中だけに残る */
   note(t) { const L = this.log, m = String(t).slice(0, 300), z = L[L.length - 1]; if (z && z[1] === m) { z[0] = Date.now(); z[2] = (z[2] || 1) + 1; } else L.push([Date.now(), m]); put(S(), LOG, L.slice(-30)); }, get log() { const L = get(S(), LOG); return Array.isArray(L) ? L : []; },
   /** 描く細かさの段 (main.js の DYN)。落ち着いた段を覚えて、次はそこから始める。3 日たったら忘れる */
-  dyn(q, k) { if (k === undefined) { const d = get(S(), 'ech_dyn'); return d && d.q === q && Date.now() - d.t < 2.6e8 ? Math.min(3, Math.max(0, d.k | 0)) : 0; } put(S(), 'ech_dyn', { q, k, t: Date.now() }); return k; },
+  dyn(q, k) { if (trial && k !== undefined) return k; if (k === undefined) { const d = get(S(), prefix + 'ech_dyn'); return d && d.q === q && Date.now() - d.t < 2.6e8 ? Math.min(3, Math.max(0, d.k | 0)) : 0; } put(S(), prefix + 'ech_dyn', { q, k, t: Date.now() }); return k; },
   /** 3 日以内に、描いている途中で切れたことがあるか */
   get torn() { return this.log.some(([t, m]) => m.startsWith('切れた') && Date.now() - t < 2.6e8); },
   /** 同じ描き方の途中で 2 回止まっていたら、この端末では、それを休ませて遊べるようにする (直した版が出たら忘れる) */

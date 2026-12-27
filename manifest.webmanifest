@@ -1,19 +1,38 @@
 {
-  "name": "星奏のエコリア",
-  "short_name": "エコリア",
+  "name": "星奏のエコリア 検証A",
+  "short_name": "エコリア検証A",
   "description": "音を失った世界を旅する、スマホで遊べる3Dオープンワールドアクション。",
   "lang": "ja",
-  "start_url": "./",
+  "start_url": "./index.html?ios=safe",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#fbf7ee",
   "theme_color": "#fbf7ee",
-  "categories": ["games"],
+  "categories": [
+    "games"
+  ],
   "icons": [
-    { "src": "assets/ui/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "assets/ui/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/ui/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/ui/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./index.html?ios=safe"
 }
