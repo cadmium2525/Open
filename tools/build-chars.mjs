@@ -32,7 +32,7 @@ export const CHARS = {
   sora: { vrm: 'HairSample_Male', jaw: { k: 0.052, tip: 0.005, d: [[0, 0], [0.06, -0.001], [0.11, 0.002], [0.16, 0.015], [0.2, 0.030], [0.3, 0.056], [0.4, 0.069], [0.5, 0.070], [0.58, 0.062], [0.68, 0.034], [0.85, 0]], nose: { up: 0.042, z: -0.012 }, mouth: { w: 0.74 }, chin: 0.008 } }, akane: { vrm: 'Sendagaya_Shibu', jaw: { k: 0.012, tip: 0.006, d: [[0, 0], [0.06, 0.004], [0.11, 0.015], [0.16, 0.027], [0.2, 0.034], [0.3, 0.045], [0.4, 0.055], [0.5, 0.062], [0.6, 0.058], [0.7, 0.038], [0.85, 0]], nose: { up: 0.020, z: -0.006 }, chin: 0.006 } }, mio: { vrm: 'Sendagaya_Shino' },
   ciel: { vrm: 'Vita' }, nox: { vrm: 'Darkness_Shibu' }, lumiel: { vrm: 'Victoria_Rubin' },
   ren: { vrm: 'Sakurada_Fumiriya', jaw: { k: 0.012, tip: 0.002, d: [[0, 0], [0.06, -0.002], [0.11, 0.000], [0.16, 0.012], [0.2, 0.025], [0.3, 0.047], [0.4, 0.059], [0.5, 0.059], [0.58, 0.051], [0.68, 0.028], [0.85, 0]], nose: { up: 0.040, z: -0.010 }, mouth: { w: 0.74, up: 0.020 }, chin: 0.008 } }, coco: { vrm: 'Vivi' }, nel: { vrm: 'HairSample_Female' },
-  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs', lips: { angry: 0.0044, sorrow: 0.0058, low: [0.024, 0.030], lid: 0.65 } }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs', lips: { lid: 0.6, neck: 1 } },
+  lilia: { vrm: 'HairSample_Female', make: './people/lilia.mjs', lips: { angry: 0.0044, sorrow: 0.0058, low: [0.024, 0.030], lid: 0.65 } }, chrono: { vrm: 'HairSample_Male', make: './people/chrono.mjs', lips: { fun: 0.0034, lid: 0.6, neck: 1 } },
 };
 const recolorFile = new URL('./char-colors.mjs', import.meta.url);
 /** 肌の絵にかかれた濃い桃色の影 (わき・ひざ・指・耳・首) をやわらげ、平らな塗りに近づける。k 効きめ */
@@ -111,14 +111,14 @@ async function build(id, dir) {
   }
   const pic = (m) => m.png || img(g.textures[m.tex].source);
   for (const l of verts.tri) for (const o of l) { const k = []; for (let t = 0; t < o.tris.length; t += 3) { const q = o.tris.slice(t, t + 3); if (mats[verts.mat[q[0]]].kind === 'mouth' && q.every((i) => verts.uv[i * 2] < 0.51 && verts.uv[i * 2 + 1] > 0.25 && verts.uv[i * 2 + 1] < 0.51)) continue; k.push(...q); } o.tris = k; } // 下の歯は描かない (アニメの顔では、口の中の白は上の歯だけ)
-  if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 服と髪を新しく作る人
+  if (CHARS[id].make) vbase = await (await import(CHARS[id].make)).default({ g, V, verts, mats, uvr, vbase, sharp, img, morphs, pic }); // 服と髪を新しく作る人
   if (!CHARS[id].make) await lids({ verts, mats, morphs, sharp, pic }); // 閉じた目を細い線に
   if (!CHARS[id].make) vbase = await ears({ g, V, verts, mats, uvr, vbase, sharp, img, morphs, pic }, id); // 耳と眉
   if (NINE[id]) vbase = await NINE[id]({ g, V, verts, mats, uvr, vbase, sharp, img, morphs }); // 髪の束・飾り・服の絵の手直し
   if (process.env.STR) (await import(process.env.STR)).default(id, { g, V, verts, mats, uvr, vbase, sharp, img, morphs });
   const own = /HairSample|Fumiriya/.test(CHARS[id].vrm);
   for (const m of mats) {
-    if (m.kind === 'eyewhite' && /HairSample/.test(CHARS[id].vrm)) m.png = await sharp(Buffer.from(whiteSvg(id === 'lilia' ? '#f3ecf1' : undefined))).png().toBuffer();
+    if (m.kind === 'eyewhite' && /HairSample/.test(CHARS[id].vrm)) m.png = await sharp(Buffer.from(whiteSvg(...(id === 'lilia' ? ['#f8f2f6', '#cdc4da'] : [])))).png().toBuffer();
     if (!/EyeHighlight/.test(m.name) || m.png || id === 'lumiel') continue;
     if (own) m.png = await sharp(Buffer.from(hlSvg({ ...(/Female/.test(CHARS[id].vrm) ? { C: [[256, 256], [768, 256]], R: [118, 132] } : { C: [[251, 256], [772, 256]], R: [119, 133] }), hl: HL }))).png().toBuffer();
     else { const { data, info } = await sharp(pic(m)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let k = 0; k < data.length; k += 4) { data[k + 3] *= Math.min(data[k], data[k + 1], data[k + 2]) / 255; data[k] = data[k + 1] = data[k + 2] = 255; } m.png = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer(); } // 白い芯だけ残す
