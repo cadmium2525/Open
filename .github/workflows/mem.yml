@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, v: "io|game/?q=mid&plan=io", mem: surf.sh }
-          - { os: macos-15, v: "io-trace|game/?q=mid&plan=io&ios=trace", mem: surf.sh }
-          - { os: macos-15, v: "io-pace|game/?q=mid&plan=io&ios=pace", mem: surf.sh }
+          - { os: macos-15, v: "spawn-val|game/?q=low&at=spawn&plan=spawn", mem: mem.sh, val: 1 }
+          - { os: macos-15, v: "spawn|game/?q=low&at=spawn&plan=spawn", mem: mem.sh }
+          - { os: macos-15, v: "spawn-mid-val|game/?q=mid&at=spawn&plan=spawn", mem: mem.sh, val: 1 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
