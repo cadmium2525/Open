@@ -18,10 +18,11 @@ jobs:
           - { os: macos-15, v: "new|game/?q=mid&plan=field,fight,solo,free", mem: mem.sh }
           - { os: macos-15, v: "gpu-low|game/?q=low&plan=gpu", mem: surf.sh }
           - { os: macos-15, v: "gpu-mid|game/?q=mid&plan=gpu", mem: surf.sh }
+          - { os: macos-15, v: "val|game/?q=low&plan=field,fight,solo,colo", mem: mem.sh, val: 1 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: 152c41c4aed8dc2ebf6144f0119611c09918dd39, path: _old }
-      - run: MEM=${{ matrix.mem }} bash tools/iphone/mac.sh '${{ matrix.v }}'
+      - run: VAL=${{ matrix.val }} MEM=${{ matrix.mem }} bash tools/iphone/mac.sh '${{ matrix.v }}'
