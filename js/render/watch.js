@@ -5,6 +5,8 @@ export class Watch {
   constructor(r, deep, rest = []) { /* rest: 前に 2 回止まったので、この端末では休ませる描き方 */ this.rest = new Set(rest); this.r = r; this.gl = r.getContext(); this.deep = deep; this.q = []; this.f = 0; this.last = 0; this.dt = []; this.js = []; this.lag = {}; this.done = ''; this.site = null; if (deep) this._split(); }
   /** 描く物の種類が変わる所で区切る (本描きのあいだだけ) */
   _split() { const r = this.r, o = r.renderBufferDirect; r.renderBufferDirect = (cam, sc, geo, mat, obj, grp) => { if (this.main) { const n = NAME(obj, mat, this.site); if (this.rest.size && this.rest.has(n) && !this.keep?.()) return; if (n !== this.cur) { if (this.cur) this.mark(this.cur, 1); this.cur = n; } } return o.call(r, cam, sc, geo, mat, obj, grp); }; }
+  /** いま、この描き方を休ませるか (遊んでいる外の景色だけ) */
+  off1(n) { return this.rest.size > 0 && this.rest.has(n) && !this.keep?.(); }
   scene(on) { if (on) { this.main = this.deep; this.cur = ''; } else { this.main = false; this.mark(this.cur || '本描き', this.deep); } }
   /** ここまでの命令に、しるしをつける */
   mark(n, flush) { if (this.off || this.q.length > 90) return; const gl = this.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; this.q.push({ s, n, t: performance.now(), f: this.f }); if (flush) gl.flush(); }

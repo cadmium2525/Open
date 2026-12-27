@@ -22,7 +22,7 @@ export const guard = {
   /** 3 日以内に、描いている途中で切れたことがあるか */
   get torn() { return this.log.some(([t, m]) => m.startsWith('切れた') && Date.now() - t < 2.6e8); },
   /** 同じ描き方の途中で 2 回止まっていたら、この端末では、それを休ませて遊べるようにする (直した版が出たら忘れる) */
-  get sore() { const c = {}; let v = ''; for (const [t, m, k] of this.log) { const b = /^起動 (v\S+)/.exec(m), x = /^止まった所 ([^(]+)\((\d+)\) (\d+)ms/.exec(m); if (b) v = b[1]; if (x && v === 'v' + this.ver + this.sub && Date.now() - t < 2.6e8) c[x[1]] = (c[x[1]] || 0) + (k || 1); } return ['闘技場', '草花', '水', '建物', '光や粒'].filter((n) => c[n] > 1); },
+  get sore() { const c = {}; let v = ''; for (const [t, m, k] of this.log) { const b = /^起動 (v\S+)/.exec(m), x = /^止まった所 ([^(]+)\((\d+)\) (\d+)ms/.exec(m); if (b) v = b[1]; if (x && v === 'v' + this.ver + this.sub && Date.now() - t < 2.6e8) c[x[1]] = (c[x[1]] || 0) + (k || 1); } return ['闘技場', '草花', '水', '建物', '光や粒', '影', '空の下ごしらえ'].filter((n) => c[n] > 1); },
   /** 見張りの絵: 描画の係 (ブラウザの GPU プロセス) ごと落ちると、この 2D の絵は消える・読めなくなる。係は生きていて描く命令だけが失敗したのなら、残る */
   canary() { try { const c = document.createElement('canvas'); c.width = c.height = 300; const x = (this.cn = c.getContext('2d')); x.fillStyle = '#f00'; x.fillRect(0, 0, 300, 300); } catch { this.cn = null; } },
   alive() { if (!this.cn) return ''; let k = false; try { k = this.cn.getImageData(5, 5, 1, 1).data[0] > 200; } catch { /* 読めない = 落ちた */ } this.cn.canvas.width = 1; this.cn = null; return k ? '係は生きている' : '係ごと落ちた'; },

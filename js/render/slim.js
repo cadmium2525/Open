@@ -9,9 +9,9 @@ export function thin(g, cell, ps = 1) {
   const out = [], seen = new Set(), N = best.length; for (let i = a; i + 2 < b; i += 3) { const x = id[I[i]], y = id[I[i + 1]], z = id[I[i + 2]]; if (x === y || y === z || z === x) continue; const lo = Math.min(x, y, z), hi = Math.max(x, y, z), key = (lo * N + (x + y + z - lo - hi)) * N + hi; if (seen.has(key)) continue; seen.add(key); out.push(best[x], best[y], best[z]); }
   return new T.BufferAttribute(P.count > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1);
 }
-/** 影の段 (c: 0 近く / 1 遠く) に合う形を返す。小さな形・並べて描く形・動く布は、そのまま */
+/** 影の段 (c: 0 近く / 1 遠く) に合う形を返す。まとめるのは、細かい形をもつ人と武器だけ (userData.slim をつけた物)。建物は 1 割も減らないので、そのまま */
 export function slim(m, c, size, res) {
-  const g = m.geometry, o = m.userData.slim, P = g.attributes.position; if (!g.index || g.isInstancedBufferGeometry || o === false || Math.min(g.drawRange.count, g.index.count) < 1500 || !P?.array || P.isInterleavedBufferAttribute || (!o && (P.usage !== T.StaticDrawUsage || !(P.array instanceof Float32Array)))) return g;
+  const g = m.geometry, o = m.userData.slim, P = g.attributes.position; if (!o || !g.index || Math.min(g.drawRange.count, g.index.count) < 1500 || !P?.array || P.isInterleavedBufferAttribute) return g;
   const key = c + ':' + res; let S = g.userData.slim; if (!S) { S = g.userData.slim = {}; g.addEventListener('dispose', () => { for (const k in S) S[k].dispose(); g.userData.slim = null; }); } let q = S[key]; if (q) return q;
-  const D = o ? (o.on.slim ||= {}) : S, ix = (o && D[key]) || thin(g, ((size / res) * 0.6) / (o ? 1 : m.matrixWorld.getMaxScaleOnAxis() || 1), o?.ps); if (o) D[key] = ix; q = S[key] = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(ix); q.boundingSphere = g.boundingSphere; return q;
+  const D = o.on ? (o.on.slim ||= {}) : S, ix = (o.on && D[key]) || thin(g, ((size / res) * 0.6) / (o.on ? 1 : m.matrixWorld.getMaxScaleOnAxis() || 1), o.ps); if (o.on) D[key] = ix; q = S[key] = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(ix); q.boundingSphere = g.boundingSphere; return q;
 }
