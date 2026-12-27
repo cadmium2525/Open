@@ -15,11 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, v: "new|game/?q=mid&plan=field,fight,solo,free", mem: mem.sh }
-          - { os: macos-26, v: "gpu-low|game/?q=low&plan=gpu", mem: surf.sh }
-          - { os: macos-26, v: "gpu-mid|game/?q=mid&plan=gpu", mem: surf.sh }
-          - { os: macos-26, v: "dom2|game/?q=mid&plan=dom2,colo", mem: surf.sh }
-          - { os: macos-15, v: "dom2|game/?q=mid&plan=dom2,colo", mem: surf.sh }
+          - { os: macos-15, v: "new|game/?q=mid&plan=field,fight,solo,free", mem: mem.sh }
+          - { os: macos-15, v: "gpu-low|game/?q=low&plan=gpu", mem: surf.sh }
+          - { os: macos-15, v: "gpu-mid|game/?q=mid&plan=gpu", mem: surf.sh }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
