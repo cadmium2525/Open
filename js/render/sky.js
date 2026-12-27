@@ -52,7 +52,7 @@ export class Sky {
   }
   setCloudRes() { const n = Math.min(this.e.q.cloud, [2048, 512, 384][this.e.lean]); if (this.cr === n) return; this.cr = n; this.cl?.forEach((c) => c.dispose()); this.cl = [0, 1, 2].map(() => new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter })); this.tile = 0; this.nt = n / 128; /* スマホは、1 コマに作る広さを半分にする */ this.hv = this.e.lean ? 2 : 1; this.need = true; this.fresh = true; }
   /** 描画の接続が戻った: 空の色・雲・遠い影を、はじめから描き直す */
-  back() { this._lut = this.need = this.fresh = true; this.rush = 0; this._cy = 0; }
+  back() { this._lut = this.need = this.fresh = true; this.pauseUpdates = 0; this.rush = 0; this._cy = 0; }
   /** スマホの起動: 雲と遠い影を、何コマかに分けて作る (読みこみ画面のあいだに) */
   async fill(o, ok = () => true) { if (!this.e.lean) return; const spread = this.trial === 'spread' || this.trial === 'safe'; const e = this.e, gl = e.r.getContext(), n = this.nt * this.nt * this.hv * 2, next = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); G.uCam.value.set(o.x, o.y + 2, o.z); this.need = this.fresh = false; this.tile = this._cy = 0; if (this.trial) this.work = 'fill'; e.pass(this.mLut, this.lut); this._lut = false; if (spread) { await next(); if (!ok()) return; } for (let k = 0; k < 8; k++) { if (!ok() || gl.isContextLost()) return; this._strip(k); if (!spread) gl.flush(); if (spread || (k & 1)) { await next(); if (!ok()) return; } } for (let k = 0; k < n; k++) { if (gl.isContextLost()) { this.need = this.fresh = true; return; } this._tile(); if (spread || k % 4 === 3) { if (!spread) gl.flush(); await next(); if (!ok()) return; } } }
   /** 時刻 (0〜24) から光を決める */
@@ -72,7 +72,10 @@ export class Sky {
     if (this.trial) this.work = this._lut ? 'LUT' : '-';
     if (this._lut) { this.e.pass(this.mLut, this.lut); this._lut = false; } const n2 = this.nt * this.nt * this.hv;
     if (this.need && this.e.lean && !this.fresh) { /* スマホ: 時刻が変わったときは、まとめて作らず、いまの雲を見せたまま 1 コマに少しずつ入れかえる。まとめると GPU が長く止まり、iOS に描画を打ち切られることがある */ this.need = false; this.tile = 0; this._cy = 0; this.rush = n2 * 2; this.rs = 8; }
-    if (still) {
+    if (this.pauseUpdates > 0 && !this.need && !this.rush) {
+      // 最初の30コマは作成済みテクスチャを表示。カメラの向きは毎回反映する。
+      this.pauseUpdates--;
+    } else if (still) {
       // 初期生成と復帰時の fill は維持。既存の雲を表示し続ける診断専用。
       this.rush = this.rs = 0;
     } else if (spread && this.rush > 0) {
@@ -82,5 +85,5 @@ export class Sky {
     } else if (this.rush > 0) { for (let k = 0; k < 4 && this.rush > 0; k++, this.rush--) this._tile(); if (this.rs > 0) this._strip(--this.rs); } else if (this.need) { this.need = this.fresh = false; this.tile = 0; this._cy = 0; const lim = window.__FASTSKY ? 1 : 2; const gl = this.e.r.getContext(); for (let k = 0; k < n2 * lim; k++) { this._tile(); if (this.e.lean && k % 4 === 3) gl.flush(); /* 1 回に送る命令を短く */ } if (lim === 1) this.cl[0] = this.cl[1]; for (let k = 0; k < 8; k++) this._strip(k); } else if (!this.e.watch?.off1('空の下ごしらえ')) { this._tile(); if (this._tick % 6 === 0) this._strip(this._ts++ % 8); }
     const u = this.mSky.uniforms; u.uA.value = this.cl[0].texture; u.uB.value = this.cl[1].texture; u.uMix.value = this.tile / n2; u.uBl.value = 1 + 1.6 / Math.max(1, (this._cy || 1) + this.tile / n2 - 1); const th = Math.tan((cam.fov * Math.PI) / 360), e = cam.matrixWorld.elements; u.uX.value.set(e[0], e[1], e[2]).multiplyScalar(th * cam.aspect); u.uY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.uZ.value.set(-e[8], -e[9], -e[10]);
   }
-  _strip(k) { if (this.trial) this.work = (this.work || '') + 'T'; this.ts.scissorTest = true; this.ts.scissor.set(0, k * 64, 512, 64); this.e.pass(this.mTS, this.ts); }
+  _strip(k) { if (this.trial) this.work = (this.work || '') + 'T' + k; this.ts.scissorTest = true; this.ts.scissor.set(0, k * 64, 512, 64); this.e.pass(this.mTS, this.ts); }
 }

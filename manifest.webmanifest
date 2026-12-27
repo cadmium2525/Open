@@ -1,9 +1,9 @@
 {
-  "name": "星奏のエコリア 検証A",
-  "short_name": "エコリア検証A",
+  "name": "星奏のエコリア 検証B",
+  "short_name": "エコリア検証B",
   "description": "音を失った世界を旅する、スマホで遊べる3Dオープンワールドアクション。",
   "lang": "ja",
-  "start_url": "./index.html?ios=safe",
+  "start_url": "./index.html?ios=entry",
   "scope": "./",
   "display": "fullscreen",
   "display_override": [
@@ -34,5 +34,5 @@
       "purpose": "maskable"
     }
   ],
-  "id": "./index.html?ios=safe"
+  "id": "./index.html?ios=entry"
 }

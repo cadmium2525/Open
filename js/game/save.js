@@ -3,7 +3,7 @@ import { CHARS, STARTERS, lvCost, MAXLV, artsOf, RATE } from './data.js';
 import { makeMon, makeMg, addXp, MMAX, cleanName, DEX, isKind, breed, pairKey, tidy, tidySeed, colOf, setOf, elOfSk, SK, HATS, NAT } from './mons.js';
 import { LANDS, homeLand } from '../data/world.js';
 import { total, power, canWear, makeEq, eqCost, eqOre, MAXE, capOf, USE, okEq } from './items.js';
-export const KEY = 'echoria.iphone12a.v1';
+export const KEY = 'echoria.iphone12b.v1';
 const fresh = () => ({ v: 1, r: 2, chars: Object.fromEntries(STARTERS.map((k) => [k, { lv: 1, con: 0, art: [0, 0, 0] }])), party: [...STARTERS], items: { dew: 0, note: 0, coin: 0 }, g: { n: 0, bud: 0, hist: [] }, chests: {}, wps: {}, towers: {}, camps: {}, quest: 0, talked: -1, pos: null, hour: 8.2, boss: 0, stat: { kill: 0, time: 0 }, sky: { on: 0, a: {}, nt: {} }, opt: { bgm: 0.8, se: 0.9, q: 'auto', sens: 1, fps: 60 }, seen: {}, gear: [], uid: 1, qk: 'heal1', auto: 1, dg: { best: 0, cps: [1], cur: null, first: {}, lords: {}, win: 0, runs: 0 }, mon: { list: {}, act: {}, box: [], dex: {}, gear: [], uid: 1, miss: 0, lure: 0, got: 0, auto: 0, seen: {}, col: { best: 0, win: 0, run: 0, top: 1000, up: {} } } });
 export const MAXMG = 120; // 持てるモンスター装備の数
 export const BOX = 120; // 庭に預けられるモンスターの数

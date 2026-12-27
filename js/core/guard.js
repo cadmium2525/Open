@@ -1,7 +1,7 @@
 // 比較試験用。通常の描画履歴と混ぜない。セーブの形式には触らない。
-const mode = new URLSearchParams(location.search).get('ios') ?? 'safe';
-export const trial = ['trace','quiet','pace','fixed','spread','still','safe'].includes(mode) ? mode : 'safe';
-const prefix = trial ? 'echoria_12a_' : '';
+const mode = new URLSearchParams(location.search).get('ios') ?? 'entry';
+export const trial = ['trace','quiet','pace','fixed','spread','still','safe','entry','fly','ground'].includes(mode) ? mode : 'entry';
+const prefix = trial ? 'echoria_12b_' : '';
 // 途中で止まったことを覚えておく見張りと、メモリの使い方の段階
 //  level 0: ふつう / 1: 前に止まったことがある (画質は「標準」まで) / 2: また止まった (画質は「軽い」)
 //  lean  0: パソコン / 1: スマホ (細かすぎて見えない分の絵を小さく持つ) / 2: いちばん軽く
@@ -9,7 +9,7 @@ const LIVE = prefix + 'ech_live', MEM = prefix + 'ech_mem', BACK = prefix + 'ech
 const S = () => { try { return localStorage; } catch { return null; } }, W = () => { try { return sessionStorage; } catch { return null; } };
 const get = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch { return null; } }, put = (s, k, v) => { try { if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも遊べる */ } };
 export const guard = {
-  ver: 33, sub: '-12a', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
+  ver: 33, sub: '-12b', phone: matchMedia('(pointer: coarse)').matches, level: 0, died: false, on: false,
   /** 起動のとき: 前回が「遊んでいる最中に、終わりの合図なしで」終わっていたら、1 段軽くする */
   boot() { const l = get(S(), LIVE), m = get(S(), MEM); this.level = Math.min(2, m?.l || 0);
     if (trial) {
