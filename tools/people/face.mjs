@@ -88,3 +88,27 @@ export function lips(c, { angry = 0.0022, sorrow = 0.0034, keep = [], low = [0.0
   verts.ol ||= new Map(); for (let i = 0; i < n; i++) if (kd(i) === 'face') { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1] - my; if (P[i * 3 + 2] < zf - 0.03) continue; const f = (1 - ss(1.1, 1.7, x / hw)) * (1 - ss(0.008, 0.013, y)) * (1 - ss(low[0], low[1], -y)); if (f > 0) verts.ol.set(i, (verts.ol.get(i) ?? 1) * (1 - f)); }
   return { my, hw, tongue: tg.length };
 }
+/** 白目を、まぶたの穴と同じ形にする。VRoid の白目は、穴のふち → 皮の裏の大きな輪 → 奥の面、という器の形をしている。
+ *  顔を細くすると裏の輪が目じりの皮からはみ出し、閉じた目の横に白目が見えるので、輪をふちのすぐ裏へ寄せて、表情もふちに合わせる */
+export function tuck(c, { inn = 0.04, back = 0.002 } = {}) {
+  const { verts, mats, morphs } = c, P = verts.pos, F = [], key = (i) => [0, 1, 2].map((a) => Math.round(P[i * 3 + a] * 2e4)).join(); let k = 0, w = 0;
+  for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) if (mats[verts.mat[tris[t]]].kind === 'eyewhite') F.push([tris[t], tris[t + 1], tris[t + 2]]);
+  const G = new Map(); for (const f of F) for (const i of f) { const K = key(i); if (!G.has(K)) G.set(K, { ids: new Set(), nb: new Set(), p: [0, 1, 2].map((a) => P[i * 3 + a]) }); const g = G.get(K); g.ids.add(i); for (const j of f) if (key(j) !== K) g.nb.add(key(j)); }
+  for (const s of [1, -1]) {
+    const L = [...G].filter(([, g]) => g.p[0] * s > 0), mid = L.reduce((a, b) => (b[1].nb.size > a[1].nb.size ? b : a)), ring = L.filter(([K]) => mid[1].nb.has(K)), rim = L.filter(([K]) => K !== mid[0] && !mid[1].nb.has(K)), o = mid[1].p, an = (p) => Math.atan2(p[1] - o[1], p[0] - o[0]);
+    for (const [, g] of ring) {
+      let b = null, bd = 9; for (const [, r] of rim) { const d = Math.abs(Math.atan2(Math.sin(an(r.p) - an(g.p)), Math.cos(an(r.p) - an(g.p)))); if (d < bd) { bd = d; b = r; } }
+      const q = [b.p[0] + (o[0] - b.p[0]) * inn, b.p[1] + (o[1] - b.p[1]) * inn, b.p[2] - back], bi = [...b.ids][0]; k++; w = Math.max(w, Math.hypot(q[0] - g.p[0], q[1] - g.p[1]));
+      for (const i of g.ids) { for (let a = 0; a < 3; a++) P[i * 3 + a] = q[a]; for (const m in morphs) { const d = morphs[m].find((e) => e[0] === bi); morphs[m] = morphs[m].filter((e) => e[0] !== i); if (d) morphs[m].push([i, d[1], d[2], d[3]]); } }
+    }
+  }
+  // どの表情でも、まぶたの皮と重なる瞳・光・白目は、皮の後ろへ下げる (その表情のときだけ)
+  const n = P.length / 3, kd = (i) => mats[verts.mat[i]].kind, E = [], T = []; let x0 = 9, x1 = 0, y0 = 9, y1 = -9, h = 0; for (let i = 0; i < n; i++) if (/iris|eyehl|eyewhite/.test(kd(i))) { E.push(i); const x = Math.abs(P[i * 3]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, P[i * 3 + 1]); y1 = Math.max(y1, P[i * 3 + 1]); }
+  for (const l of verts.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) { const I = [tris[t], tris[t + 1], tris[t + 2]]; if (kd(I[0]) === 'face' && !/Mouth/.test(mats[verts.mat[I[0]]].name) && I.some((i) => { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1]; return x > x0 - 0.012 && x < x1 + 0.012 && y > y0 - 0.016 && y < y1 + 0.016; })) T.push(I); }
+  for (const m in morphs) {
+    const M = new Map(morphs[m].map((d) => [d[0], d])), at = (i) => { const d = M.get(i); return [0, 1, 2].map((a) => P[i * 3 + a] + (d ? d[a + 1] : 0)); }, Q = T.map((I) => I.map(at));
+    const sh = m === 'blink' || m === 'joy', ym = (y0 + y1) / 2 + 0.003; for (const i of E) { if (!sh && (kd(i) === 'eyewhite' || P[i * 3 + 1] < ym)) continue; /* 目を開けた表情では、上まぶたにかかる瞳だけ */ const p = at(i); let z = 9; for (const [a, b, d] of Q) { const q = (b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]); if (Math.abs(q) < 1e-12) continue; const u = ((p[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (p[1] - a[1])) / q, v = ((b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1])) / q; if (u < 0 || v < 0 || u + v > 1) continue; const g = a[2] + (b[2] - a[2]) * u + (d[2] - a[2]) * v; if (g > p[2] - (sh ? 0.006 : 0.014) && g < p[2] + 0.0015) z = Math.min(z, g); }
+      if (z < 9) { const e = M.get(i), dz = z - (sh ? 0.0012 : 0.0025) - p[2]; h++; if (e) e[3] += dz; else morphs[m].push([i, 0, 0, dz]); } }
+  }
+  console.log('  表情でまぶたの後ろへ下げた', h, '白目の裏の輪', k, 'か所をふちへ寄せた 最大', (w * 1000).toFixed(1), 'mm');
+}

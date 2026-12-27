@@ -8,7 +8,7 @@
  * - 髪や服の色替えもここで焼き込む
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { packTable } from './pack.mjs';
+import { packTable, readTable } from './pack.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { jaw, lips } from './people/face.mjs';
@@ -198,4 +198,6 @@ async function build(id, dir) {
   console.log(id.padEnd(7), CHARS[id].vrm.padEnd(18), `頂点 ${n} 三角形 ${index.length / 3} 骨 ${bones.length} 高さ ${hi[1].toFixed(2)}m  ${(file.length / 1024).toFixed(0)}KB  アトラス倍率 ${k.toFixed(2)} 隠れた肌 ${build.cut[id]}`, [...new Set(mats.map((m) => m.kind + (m.blend ? '*' : '')))].join(' '));
 }
 const [dir, ...ids] = process.argv.slice(2);
-await Promise.all((ids.length ? ids : Object.keys(CHARS)).map((i) => build(i, dir)));
+// 動画から色を写した人 (リリア・クロノ) は、ここで組み立てただけでは絵が元に戻ってしまう。tools/paint の手順から呼ばれたとき (PAINT=1) だけ作り直す
+const painted = (i) => { try { return !process.env.PAINT && readTable(readFileSync(OUT + i + '.bin')).h.pt; } catch { return false; } };
+await Promise.all((ids.length ? ids : Object.keys(CHARS)).filter((i) => !painted(i) || void console.log(i + ' は動画から色を写してあるので、そのままにします (作り直すときは tools/paint/README.md)')).map((i) => build(i, dir)));

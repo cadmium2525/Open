@@ -1,0 +1,4 @@
+#!/bin/bash
+# op.sh page w h q touch(0/1) hour : ゲームの頁を開き、最低限の道具を読む
+cd "$(dirname "$0")"; node -e 'const [p,w,h,q,t]=process.argv.slice(1);fetch("http://127.0.0.1:8174",{method:"POST",body:JSON.stringify({open:"http://127.0.0.1:8173/"+(process.env.BASE||"game")+"/index.html?manual&debug&q="+q,w:+w,h:+h,dpr:+(process.env.DPR||1),touch:+t,timeout:110000,page:p,eval:"new Promise(async r=>{for(let i=0;i<160&&!window.ready;i++)await new Promise(q=>setTimeout(q,50));r(await window.ready)})"})}).then(r=>r.json()).then(t=>t.err&&console.log(t.err.slice(0,400)))' $1 $2 $3 $4 ${5:-0}; for f in drv co ow; do node ev.cjs $1 $f.js >/dev/null; done
+node ev.cjs $1 "window.__e=[];addEventListener('error',e=>__e.push(e.message));addEventListener('unhandledrejection',e=>__e.push('REJ '+(e.reason?.stack||e.reason).slice(0,400)));window.slow=()=>{const st=setTimeout;window.setTimeout=(f,t,...a)=>st(f,t>300&&t<4000?t*12:t,...a)};1" >/dev/null

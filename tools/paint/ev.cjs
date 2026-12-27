@@ -1,0 +1,2 @@
+// node ev.cjs page file-or-js [snap] [shot]
+const fs=require('fs');const [,,pg,j,snap,shot]=process.argv;const js=fs.existsSync(j)?fs.readFileSync(j,'utf8'):j;const q={page:pg,timeout:90000};if(shot){q.eval=js;q.shot=shot}else{q.eval=js;if(snap&&snap!='-')q.snap=snap}fetch('http://127.0.0.1:8174',{method:'POST',body:JSON.stringify(q)}).then(r=>r.json()).then(t=>{if(t.err)console.log(pg,'ERR',t.err.slice(0,600));if(t.out!==undefined)console.log(pg,typeof t.out=='string'?t.out:JSON.stringify(t.out));for(const l of t.log||[])console.log(pg,'·',l)})
