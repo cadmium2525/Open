@@ -18,7 +18,7 @@
     /* 戦いと独奏で、画面の部品の板 (IOSurface) がどれだけ増えるか。部品を 1 種類ずつ隠してくらべる */
     PL.io = async () => {
       const st = document.createElement('style'); document.head.append(st); const wait = async (s, f) => { const t = performance.now(); while (performance.now() - t < s * 1000) { p.party.forEach((m) => (m.hp = m.max?.hp || m.hp)); await f?.(); await sleep(0.3); } }; const hit = () => g.input.press('attack'); g.foes.clear(); await sleep(3); log('板 立っている'); await sleep(7);
-      for (const [n, c] of [['いま', ''], ['数字なし', '.dm{display:none!important}'], ['数字と名札なし', '.dm,.fb,.oa,.otg{display:none!important}'], ['独奏の文字なし', '.solo{display:none!important}'], ['部品なし', '#hud,#stick,#ov,.solo{display:none!important}']]) { st.textContent = c; put(['drammoth', 'clarabbit', 'metrowl']); who('sora'); await wait(5, hit); log(`板 ${n} 戦い`); await wait(6, hit); for (let i = 0; i < 2; i++) { g.score.heat = 999; g.input.press('burst'); await sleep(1.2); if (i) log(`板 ${n} 独奏`); await sleep(3.4); } await wait(2.5, hit); g.foes.clear(); await sleep(6); log(`板 ${n} 休んだあと`); await sleep(6); }
+      for (const [n, c] of [['1周', ''], ['2周', ''], ['3周', ''], ['部品なし', '#hud,#stick,#ov,.solo{display:none!important}']]) { st.textContent = c; put(['drammoth', 'clarabbit', 'metrowl']); who('sora'); await wait(5, hit); log(`板 ${n} 戦い`); await wait(6, hit); for (let i = 0; i < 2; i++) { g.score.heat = 999; g.input.press('burst'); await sleep(1.2); if (i) log(`板 ${n} 独奏`); await sleep(3.4); } await wait(2.5, hit); g.foes.clear(); await sleep(6); log(`板 ${n} 休んだあと`); await sleep(6); }
     };
     /* 1 コマの時間の内訳: 同じ場面を、描く物を 1 種類ずつ抜いて描き、GPU が終えるまでを量る。前後に「全部」をはさんで、揺れを引く */
     PL.gpu = async () => {

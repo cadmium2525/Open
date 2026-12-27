@@ -49,5 +49,5 @@ export class ArenaStage {
     // 砂の跡
     const n = this.sq.length; this.sT += dt; if (n || this.sT > 0.9) { const r = this.e.r; r.setRenderTarget(this.sc); if (this.sT > 0.9) { this.sT = 0; this.e.quad.material = this.sf; r.render(this.e.qs, this.e.qc); } if (n) { for (let i = 0; i < n; i++) this.sa.setXYZW(i, ...this.sq[i]); this.sa.needsUpdate = true; this.sg.instanceCount = n; r.render(this.sS, this.sC); this.sq.length = 0; } r.setRenderTarget(null); }
   }
-  dispose() { for (const m of this.casts) this.e.uncast(m); for (const m of this.cw) m.geometry.dispose(); for (const k of ['stone', 'sand', 'crowd', 'flame']) this.M[k].dispose(); this.u.uRk.value?.dispose(); this.sc.dispose(); this.sg.dispose(); this.sm.dispose(); this.sf.dispose(); this.e.scene.remove(this.root); void TAU; }
+  dispose() { for (const m of this.casts) this.e.uncast(m); for (const m of this.cw) m.geometry.dispose(); for (const m of [...this.M.stone, this.M.sand, this.M.crowd, this.M.flame]) m.dispose(); this.u.uRk.value?.dispose(); this.sc.dispose(); this.sg.dispose(); this.sm.dispose(); this.sf.dispose(); this.e.scene.remove(this.root); void TAU; }
 }
