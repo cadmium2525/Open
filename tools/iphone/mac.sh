@@ -8,4 +8,4 @@ const { webkit } = require('playwright'), fs = require('fs'); const [, , url, na
 J
 for v in "$@"; do n=${v%%|*}; echo "==== $n" >> $L; node /tmp/pw/r.cjs "http://127.0.0.1:8123/${v#*|}&tag=$n&debug" $n 200; sleep 2; done; cut -c1-420 $L
 # GPU の係が OS の記録に残した、描画の失敗や警告
-echo '==== OS の記録'; log show --last 7m --style compact --predicate 'process CONTAINS "GPU" OR subsystem CONTAINS "Metal" OR subsystem CONTAINS "IOGPU"' 2>/dev/null | grep -iE 'metal|mtl|angle|iogpu|fault|validat|command buffer|invalid|webgl|reset' | sed -E 's/^[0-9-]+ [0-9:.]+ //' | cut -c1-320 | sort | uniq -c | sort -rn | head -50
+echo '==== OS の記録'; log show --last 7m --style compact --predicate 'process CONTAINS "GPU" OR subsystem CONTAINS "Metal" OR subsystem CONTAINS "IOGPU"' 2>/dev/null | awk '/^[0-9]{4}-/{if(r)print r;r=$0;next}{r=r" "$0}END{print r}' | sed -E 's/^[0-9-]+ [0-9:.]+ //;s/0x[0-9a-f]+/#/g;s/\[[0-9]+:[0-9a-f]+\]//;s/  +/ /g' | grep -iE '^[EF] |valid|error|fault|exceed|bounds|assert' | grep -vE 'TCC|End Encoding Validation *$' | cut -c1-460 | sort | uniq -c | sort -rn | head -45

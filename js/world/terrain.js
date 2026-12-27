@@ -1,4 +1,5 @@
 // 地形: CDLOD (距離に応じて滑らかに細かくなる格子) + 実行時に GPU で作る地面テクスチャ
+import { send } from '../core/util.js';
 import * as T from '../../lib/three.min.js';
 import { G, mat } from '../render/engine.js';
 const LEAF = 32, LV = 7, GRID = 32;
@@ -66,6 +67,6 @@ export class Terrain {
     const box = (x, z, s, lv) => { const m = this.mm[lv], w = 64 >> lv, k = ((z + 1024) / s | 0) * w + ((x + 1024) / s | 0); B.min.set(x, m[0][k] - 1, z); B.max.set(x + s, m[1][k] + 1, z + s); }; const near = (r) => B.distanceToPoint(c) < r; const add = (x, z, s, lv) => { if (n < 400) { arr[n * 4] = x; arr[n * 4 + 1] = z; arr[n * 4 + 2] = s; arr[n * 4 + 3] = lv; n++; } };
     // iN.w は段。粗い段へなめらかに変形する距離に使う
     const rec = (x, z, lv) => { const s = LEAF << lv; box(x, z, s, lv); if (!near(R0 * 2 ** lv) && lv < LV - 1) return false; if (!F.intersectsBox(B)) return true; if (lv === 0 || !near(R0 * 2 ** (lv - 1))) { add(x, z, s, lv); return true; } const h = s / 2; for (let q = 0; q < 4; q++) { const X = x + (q & 1) * h, Z = z + (q >> 1) * h; if (!rec(X, Z, lv - 1)) { box(X, Z, h, lv - 1); if (F.intersectsBox(B)) add(X, Z, h, lv - 1); } } return true; }; // 遠い 1/4 は完全にモーフした状態で描かれ、親の細かさと一致する
-    rec(-1024, -1024, LV - 1); this.mesh.geometry.instanceCount = n; this.inst.clearUpdateRanges(); this.inst.addUpdateRange(0, n * 4); this.inst.needsUpdate = true; this.count = n;
+    rec(-1024, -1024, LV - 1); this.mesh.geometry.instanceCount = n; send(this.inst, n * 4); this.count = n;
   }
 }

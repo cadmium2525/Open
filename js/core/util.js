@@ -21,3 +21,5 @@ export async function loadBytes(url, onBytes) { const r = await fetch(url); if (
 export const loadImage = (url) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('画像を読み込めません: ' + url)); i.src = url; });
 /** 画像 → RGBA 画素 */
 export function imagePixels(img) { const c = document.createElement('canvas'); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, c.height); c.width = c.height = 0; return d; }
+/** 並べた物の一覧 (はじめの n 個の数) が前と同じなら、GPU に送り直さない */
+export const send = (a, n) => { const A = a.array, P = (a.was ||= new Float32Array(A.length).fill(NaN)); let i = 0; while (i < n && P[i] === A[i]) i++; if (i >= n) return; P.set(n < A.length ? A.subarray(0, n) : A); const R = a.updateRanges; if (R.length) R[0].count = Math.max(R[0].count, n); /* まだ送られていない分は、まとめて送る */ else a.addUpdateRange(0, n); a.needsUpdate = true; };

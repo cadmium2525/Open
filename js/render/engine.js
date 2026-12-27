@@ -1,5 +1,6 @@
 // 描画パイプライン: 影 → 本描画 (HDR) → ブルーム/光芒/AO → 合成 → FXAA + シャープ
 import * as T from '../../lib/three.min.js';
+import { slim as thinSh } from './slim.js';
 import { HEAD, COMMON, FRAG, FSQ, NOISE } from './glsl.js';
 import { clamp } from '../core/util.js';
 
@@ -40,6 +41,8 @@ export const QUALITY = {
 /** 動かない形を、小さく持つ: 向きは 8 bit、色などの値 (aC・aM・aK) は、使えるブラウザでは 16 bit の小数にする (位置と絵の座標は、そのまま) */
 export function slim(g) { const N = g.attributes.normal?.array; if (N instanceof Float32Array) { const n = N.length / 3, a = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) a[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, N[i * 3 + k])) * 127); g.setAttribute('normal', new T.BufferAttribute(a, 4, true)); }
   if (typeof Float16Array !== 'undefined') for (const k of ['aC', 'aM', 'aK']) { const A = g.attributes[k]; if (A?.array instanceof Float32Array && A.itemSize === 4) g.setAttribute(k, new T.BufferAttribute(new Float16Array(A.array), 4)); } return g; }
+/** 次のコマまで待つ (裏にいて来ないときも、止まらない) */
+const rest = () => new Promise((r) => { const t = setTimeout(r, 80); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 export class Engine {
   /** lean: メモリの節約の段階 (guard.js)。redo: 1 回だけ作る絵の描き方 (描画の接続が切れて戻ったときに、同じ順で描き直す) */
   constructor(canvas, lean = 0, plain = false) {
@@ -53,10 +56,14 @@ export class Engine {
   pass(m, rt, clear) { this.quad.material = m; this.r.setRenderTarget(rt); if (clear) this.r.clear(); this.r.render(this.qs, this.qc); }
   /** 1 回だけの絵を描き、描き方を覚えておく。絵を捨てたら忘れる */
   once(rt, draw) { draw(); this.cut(); this.redo.add(draw); rt.addEventListener('dispose', () => this.redo.delete(draw)); return rt; }
+  /** 1 回しか使わない奥行きの板を捨てる */
+  flat(rt) { const p = this.r.properties.get(rt), gl = this.r.getContext(), d = p.__webglDepthbuffer; if (!d || Array.isArray(d) || Array.isArray(p.__webglFramebuffer)) return; this.r.setRenderTarget(rt); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); gl.deleteRenderbuffer(d); p.__webglDepthbuffer = undefined; this.r.setRenderTarget(null); }
   /** スマホ: ここまでの命令を区切って GPU に送る。1 回に送る仕事が長いと、iOS に打ち切られることがある */
   cut() { if (this.lean) this.r.getContext().flush(); }
   /** 描画の接続が戻った: 焼いておいた絵を、作った順に描き直す */
-  back() { this.watch?.back(); this._shReady = false; this.resize(); for (const f of this.redo) { f(); this.cut(); } this.r.setRenderTarget(null); }
+  async back(ok = () => true) { this.watch?.back(); this._shReady = false; this.resize(); for (const f of [...this.redo]) { f(); this.cut(); await rest(); if (!ok()) return; } this.r.setRenderTarget(null); }
+  /** 絵を、少しずつ GPU に送る。最初の 1 コマで一度に送ると、読みほどきと送りの山が重なる */
+  async send(ok = () => true) { if (!this.lean) return; const S = new Set(); this.scene.traverse((o) => { for (const m of [o.material].flat()) for (const k in m?.uniforms || {}) { const t = m.uniforms[k]?.value; if (t?.isTexture && !t.isRenderTargetTexture && t.version && (t.image?.data || t.image?.width)) S.add(t); } }); let n = 0; for (const t of S) { const i = t.image, w = (i.width || 1) * (i.height || 1) * (i.depth || 1); this.r.initTexture(t); if ((n += w) > 6e5) { n = 0; this.cut(); await rest(); if (!ok()) return; } } }
   /** 使っていた GPU のメモリを、すぐ手放す (ページを離れる・読み直す前)。放っておくと、次のページがメモリを取れないことがある */
   free() { try { this.r.dispose(); this.r.forceContextLoss(); const c = this.r.domElement; c.width = c.height = 1; } catch { /* もう切れている */ } }
   /** 1 回だけのテクスチャ生成 */
@@ -107,8 +114,8 @@ export class Engine {
       const o = new T.Vector3(0, 0, 0).applyMatrix4(cam.matrixWorldInverse); const sx = Math.round(o.x / px) * px - o.x, sy = Math.round(o.y / px) * px - o.y; cam.left -= sx; cam.right -= sx; cam.top -= sy; cam.bottom -= sy; cam.updateProjectionMatrix();
       const M = G.uShM.value[c]; M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - (c ? 0.0012 : 0.0007), 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       this.shRT.viewport.set(c * s, 0, s, s); this.shRT.scissor.set(c * s, 0, s, s); r.setRenderTarget(this.shRT); r.clear(true, true, false); this.shIndex = c; this._shScene ||= Object.assign(new T.Scene(), { matrixWorldAutoUpdate: false }); this._fr.setFromProjectionMatrix(this._pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-      const list = this._shScene.children; list.length = 0; const sw = []; for (const m of this.casters) { if ((c === 1 && !m.userData.shFar) || (this.solo && !(m.layers.mask & SOLO))) continue; let vis = m.visible, p = m.parent; while (vis && p) { vis = p.visible; p = p.parent; } if (!vis) continue; m.userData.onShadow?.(c, this._fr); sw.push([m, m.material]); m.material = m.userData.depth; for (const k of m.children) if (k.userData.depth) { sw.push([k, k.material]); k.material = k.userData.depth; } else if (k.userData.noSh) k.layers.set(1); /* 毛の層は、影には描かない */ list.push(m); }
-      r.render(this._shScene, cam); for (const [m, k] of sw) m.material = k; for (const m of list) for (const k of m.children) if (k.userData.noSh) k.layers.set(0); list.length = 0;
+      const list = this._shScene.children; list.length = 0; const sw = []; for (const m of this.casters) { if ((c === 1 && !m.userData.shFar) || (this.solo && !(m.layers.mask & SOLO))) continue; let vis = m.visible, p = m.parent; while (vis && p) { vis = p.visible; p = p.parent; } if (!vis) continue; m.userData.onShadow?.(c, this._fr); sw.push([m, m.material, m.geometry]); m.material = m.userData.depth; if (!this.solo && !this.fat) m.geometry = thinSh(m, c, rad * 2, s); for (const k of m.children) if (k.userData.depth) { sw.push([k, k.material, k.geometry]); k.material = k.userData.depth; if (!this.solo && !this.fat) k.geometry = thinSh(k, c, rad * 2, s); } else if (k.userData.noSh) k.layers.set(1); /* 毛の層は、影には描かない */ list.push(m); }
+      r.render(this._shScene, cam); for (const [m, k, g] of sw) { m.material = k; m.geometry = g; } for (const m of list) for (const k of m.children) if (k.userData.noSh) k.layers.set(0); list.length = 0;
     }
     this._shReady = !this.solo; this.shIndex = -1;
   }
