@@ -48,13 +48,15 @@ const DYN = [1, 0.86, 0.74, 0.64, 0.55]; // 重いときに、描く細かさを
 class Game {
   constructor() { // 検証Cは、通常のフィールドと同じ画質を保ち、開始直後の負荷を切り分ける。
     const mode = qs.get('probe');
+    const dialog = qs.get('dialog');
+    this.introMode = ['live', 'cast', 'original'].includes(dialog) ? dialog : 'portrait';
     this.probe = trial === 'entry' ? (['live','static','arena','baseline'].includes(mode) ? mode : 'stages') : 'baseline';
     this.good = 0; this.playing = false; this.busy = true; this.control = false; this.menu = null; this.focus = v(SPAWN.x, 0, SPAWN.z); this.diff = 1; this.slowT = 0; this.dark = 0; this.fence = null; this.target = null; this.save = new Save(); this.audio = new Audio(); this.audio.vol = { bgm: this.save.d.opt.bgm, se: this.save.d.opt.se }; this.fr = { t: 0, n: 0, avg: 16.7 }; this.tk = 0; this.wait_ = []; }
   // --- 起動 ---
   async boot() {
     const bar = $('#load'), tx = $('.ltx'); let k = 0; const TOT = 21; const tick = (t) => { k++; bar.style.setProperty('--p', Math.min(1, k / TOT)); if (typeof t === 'string') tx.textContent = t; };
     guard.boot(); this.bootPhase = 'WebGL 2';
-    if (trial) guard.note('iPhone 12 検証C ' + trial + '/' + this.probe + (navigator.standalone ? ' PWA' : ' Safari等'));
+    if (trial) guard.note('iPhone 12 検証D ' + trial + '/' + this.probe + (navigator.standalone ? ' PWA' : ' Safari等'));
     this.t0 = performance.now(); guard.note(`起動 v${guard.ver}${guard.sub} 段${guard.level}${guard.died ? ' 前回は途中で止まった' : ''}${guard.back ? ' 読み直し(' + guard.back.k + ' ' + guard.back.n + ')' : ''}`); this.watch(); const cv = await this.light(tx); setEngine(this.eng);
     const o = this.save.d.opt; const q = qs.get('q') || (o.q === 'auto' ? (trial ? 'mid' : this.guess()) : o.q); if (this.probe !== 'baseline') this.eng.dyn = 0.86;
     this.eng.setQuality(guard.cap(QUALITY[q] ? q : 'mid')); setTex(this.eng.qk === 'low', this.eng.r.extensions.has('WEBGL_compressed_texture_astc') && !qs.has('noastc')); tick('空と大地をつくっています…'); await sleep(0); this.bootPhase = '仲間データと空'; const chars = this.save.d.party.map((id) => loadCharData(id).then(() => { tick(); return null; }, e => new Error(id + ' ' + e.message))); this.sky = new Sky(this.eng); this.sky.trial = ['entry','fly','ground'].includes(trial) ? 'safe' : trial; this.sky.dark = 0; tick(); await sleep(0); this.bootPhase = '地形・建物'; this.world = await new World(this.eng, this.sky).load(() => tick()); this.bootPhase = 'ゲーム初期化'; this.world.wrap(); if (this.eng.watch) { this.eng.watch.site = this.world.site?.root; this.eng.watch.keep = () => this.colo?.on || this.dun?.on || !this.playing; } tick('仲間を呼んでいます…'); const n0 = this.eng.scene.children.length; this.fx = new FX(this.eng, this.world); this.eng.scene.children.slice(n0).forEach((x) => { if (x !== this.fx.am) x.layers.mask |= SOLO; }); /* 効果の光は、写真館 (仲間の画面) でも見せる */ this.foes = new Foes(this); this.foes.arena = ARENA; this.pals = new Pals(this); this.garden = new Garden(this); this.birth = new Birth(this); this.blooms = new Blooms(this); this.up = new Upper(this); this.king = new KingQ(this); this.combat = new Combat(this); this.score = new Score(this); this.input = new Input(cv, $('#stick')); this.cam = new Cam(this); this.ui = new UIx(this); this.player = new Player(this); this.show = new GachaShow(this); this.studio = new Studio(this.eng); this.dun = new Dungeon(this); this.colo = new Colo(this); this.bootPhase = '仲間の準備'; const charError = (await Promise.all(chars)).find(Boolean); if (charError) throw charError; await this.player.setParty(this.save.d.party, tick); this.applyOpt('sens'); if (this.save.d.sky.on) { tick('空の島をうかべています…'); await sleep(0); await this.up.open(); } this.restore(); tick('光を調整しています…'); preload(this.eng.lean ? OLDS.slice(0, 2) : OLDS); this.titleCam(); this.sky.setTime(17.1); this.sky.need = true; await sleep(0); this.bootPhase = '空の初期生成'; await this.sky.fill(this.focus, () => !trial || !this.lost);
@@ -73,9 +75,10 @@ class Game {
   onLost() { this.bk = (this.bk || 0) + 1; this.heal = 0; if (this.bye || this.dead || this.lost) return; if (trial && (!this.ready || this.starting)) this.broke = true; this.lost = performance.now(); guard.note('切れた ' + this.nowAt()); if (trial) {
       const sky = this.sky;
       const info = this.eng.r.info.render;
+      guard.note(`会話方式=${this.introMode} 状態=${this.introStep || '-'} 話者=${this.ui?._ti || '-'} 文字送り=${!!this.ui?.typing} 操作=${!!this.control} ぼかし=${this.eng.look.dof}`);
       guard.note(`モード=${this.probe} 空=${sky?.step || '-'} 再確保=${this.eng.allocations || 0} 描画=${info.calls} 三角=${info.triangles}`);
       const phase = this.preparingField ? 'フィールド用の空生成' : this.playing ? 'フィールド' : this.starting ? '移行' : this.ready ? 'タイトル' : '起動';
-      guard.note(`試験 ${trial} ${phase} frame=${this.eng?.frame} 移行後=${this.fieldFrame == null ? '-' : this.eng.frame - this.fieldFrame} 空撮=${!!this.cam?.cut} 直近の空処理=${sky?.work || '未記録'} dyn=${this.eng?.dyn}`);
+      guard.note(`試験 ${trial} ${phase} frame=${this.eng?.frame} 移行後=${this.fieldFrame == null ? '-' : this.eng.frame - this.fieldFrame} 演出カメラ=${!!this.cam?.cut} 直近の空処理=${sky?.work || '未記録'} dyn=${this.eng?.dyn}`);
     }
     if (this.eng?.watch) guard.note(this.eng.watch.text(!!trial)); setTimeout(() => { const a = guard.alive(); if (a) guard.note(a); }, 900); const L = (this.losts = [...(this.losts || []), this.lost].filter((t) => this.lost - t < 90000)); if (L.length > 3) { /* 戻ってもすぐ切れる: 頼みつづけない */ this.persist(); guard.down(); this.dead = true; dark(new Error('WEBGL くり返し切れる'), true); return; } this.lostBg = document.hidden || this.lost - (this.seen || -1e9) < 5000; this.persist(); this.input?.reset(); const o = wait('画面を立て直しています', 'そのまま少しお待ちください。続きから遊べます'); let t = 0; const iv = setInterval(() => { if (!this.lost || this.dead) { clearInterval(iv); o.remove(); return; } if (document.hidden || (this.heal && performance.now() - this.heal < 30000)) return; t += 0.25; if (t === 5) o.more(() => this.again('lost')); if (t >= 14) { clearInterval(iv); if (!this.lostBg) guard.down(); this.again('lost'); } }, 250); }
   /** 戻った: 焼いておいた絵を、少しずつ描き直して、同じ所から続ける。1 度目は画質を変えない。裏に回したせいでなく、くり返すときだけ、1 段軽くする */
@@ -146,7 +149,50 @@ class Game {
   get q() { return QUESTS[this.save.d.quest]; }
   questTarget() { const q = this.q; this.target = null; if (this.dun.on || !q || this.save.d.talked < this.save.d.quest) return; const c = q.type === 'camp' ? CAMPS.find((x) => x.id === q.camp) : q.type === 'tree' ? TREE_OF_ECHO : q.to ? WN[q.to] : null; if (c) this.target = { x: c.x, z: c.z, y: c === TREE_OF_ECHO ? 24 : this.world.lay ? this.world.gnd.h(c.x, c.z) : this.world.ground(c.x, c.z, 400) }; else if (q.type === 'isle') { const t = this.up.goal(q.isle)[1]; if (t) this.target = { x: t.x, z: t.z, y: t.y }; } this.ui.b_gacha.classList.toggle('new', q.type === 'gacha'); }
   questDone() { const D = this.save.d, q = this.q; if (!q || D.talked < D.quest) return false; return q.type === 'camp' ? !!D.camps[q.camp] : q.type === 'wp' ? !!D.wps[q.wp] : q.type === 'gacha' ? D.g.n > 0 : q.type === 'tower' ? !!D.towers[q.tower] : q.type === 'boss' ? !!D.boss : q.type === 'tree' ? !!D.sky.on : q.type === 'isle' ? !!D.sky.a[q.isle] : false; }
-  async nextTalk() { const D = this.save.d; if (D.talked >= D.quest || this.talking) return; this.talking = true; const q = this.q; this.setControl(false); this.ui.show(false); this.busy = true; this.lookTalk(true); await this.ui.talk(q.talk); this.lookTalk(false); D.talked = D.quest; if (q.type === 'gacha' && !D.seen.gift) { D.seen.gift = 1; const o = this.bank({ dew: 100 }); this.audio.se('fanfare', { vol: 0.8 }); await this.ui.reward('歌の木からの贈り物', o); } this.busy = false; this.talking = false; this.ui.show(true); this.ui.quest(); this.questTarget(); this.setControl(true); this.save.write(); if (q.type !== 'free') { this.ui.banner(q.n, q.d); this.audio.se('ui_quest'); } }
+  async nextTalk() { const D = this.save.d; if (D.talked >= D.quest || this.talking) return; this.talking = true; const q = this.q; this.setControl(false); this.ui.show(false); this.busy = true; await this.questDialogue(q); D.talked = D.quest; if (q.type === 'gacha' && !D.seen.gift) { D.seen.gift = 1; const o = this.bank({ dew: 100 }); this.audio.se('fanfare', { vol: 0.8 }); await this.ui.reward('歌の木からの贈り物', o); } this.busy = false; this.talking = false; this.ui.show(true); this.ui.quest(); this.questTarget(); this.setControl(true); this.save.write();
+    if (q.id === 'q0') {
+      this.introStep = '操作復帰';
+      this.introFrame = this.eng.frame;
+      guard.note('会話終了・操作復帰 frame=' + this.introFrame);
+    }
+    if (q.type !== 'free') { this.ui.banner(q.n, q.d); this.audio.se('ui_quest'); } }
+  // 最初の会話だけを比較。文章、スキップ、報酬、クエスト進行は共通。
+  async questDialogue(q) {
+    if (q.id !== 'q0') {
+      this.lookTalk(true);
+      try { await this.ui.talk(q.talk); } finally { this.lookTalk(false); }
+      return;
+    }
+    const mode = this.introMode;
+    const cast = mode === 'original' || mode === 'cast';
+    const prior = this.onSpeak;
+    const f = this.eng.frame;
+    this.introStep = '開始';
+    guard.note(`会話開始 ${mode} frame=${f}`);
+    if (cast) {
+      this.lookTalk(true);
+      if (mode === 'cast') this.eng.look.dof = 0;
+    }
+    const speak3d = this.onSpeak;
+    this.onSpeak = id => {
+      this.introStep = '台詞 ' + id;
+      guard.note('話者 ' + id + ' frame=' + this.eng.frame);
+      return cast ? speak3d.call(this, id) : false;
+    };
+    // 会話UIはDOMとタイマーで進む。背後の最後のフィールドの絵はそのまま表示。
+    this.dialogHold = mode === 'portrait';
+    try {
+      await this.ui.talk(q.talk);
+      this.introStep = '会話を閉じた';
+      guard.note('会話を閉じた 描画数=' + (this.eng.frame - f));
+    } finally {
+      if (cast) this.lookTalk(false);
+      this.onSpeak = prior;
+      this.dialogHold = false;
+      this.last = 0;
+      this.sky.lastDraw = 0;
+    }
+  }
   /** 会話の舞台: 編成の 3 人を並べ、話している人をカメラで追う */
   lookTalk(on) { const p = this.player, P = p.party; if (on) { this.yaw0 = [p.yaw, this.cam.yaw]; p.speed = 0; p.combatT = 0; const cur = p.cur, o = P.filter((m) => m !== cur); if (G.uNight.value < 0.5) { const S = G.uSunDir.value; p.yaw = Math.atan2(S.x, S.z) + (p.yaw - Math.atan2(S.x, S.z) > 0 ? 0.55 : -0.55); } const port0 = this.cam.c.aspect < 1, RX = port0 ? 0.66 : 1.15, FZ = port0 ? -0.3 : 0.42; { /* 3 人の足もとがいちばん平らで、カメラの前がふさがらない向きを選ぶ */ let best = 1e9, b = p.yaw; const G0 = (a, r, f) => this.world.ground(p.pos.x + Math.cos(a) * r + Math.sin(a) * f, p.pos.z - Math.sin(a) * r + Math.cos(a) * f, p.pos.y + 1.6); for (let i = 0; i < 13; i++) { const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.17, a = p.yaw + d, g0 = p.pos.y, dy = Math.abs(G0(a, RX, FZ) - G0(a, -RX, FZ)) * 2 + Math.abs(G0(a, RX, FZ) - g0) + Math.abs(G0(a, -RX, FZ) - g0) + Math.max(0, G0(a, 0.4, 3.6) - g0 - 0.25) * 3, s = dy + Math.abs(d) * 0.12; if (s < best) { best = s; b = a; } } p.yaw = b; } const y = p.yaw; const at = (r, f) => { const x = p.pos.x + Math.cos(y) * r + Math.sin(y) * f, z = p.pos.z - Math.sin(y) * r + Math.cos(y) * f; return { x, z, y: this.world.ground(x, z, p.pos.y + 1) }; }; this.stage = [{ m: cur, ...at(0, 0), ry: y }, ...o.map((m, i) => ({ m, ...at(i ? -RX : RX, FZ), ry: y + (i ? 1 : -1) * (port0 ? 0.3 : 0.55) }))]; for (const s of this.stage) { const c = s.m.c; s.m.a.visible = true; c.root.position.set(s.x, s.y, s.z); c.root.rotation.y = s.ry; c.u.uFade.value.set(1, 0); c.resetSprings(); s.m.a.an.stop(0.05); } this.onSpeak = (id) => { const i = this.stage.findIndex((s) => s.m.id === id); this.spk = id; const s = this.stage[Math.max(0, i)], port = this.cam.c.aspect < 1; const h = s.m.a.h, wide = i < 0 || this._sn++ % 4 === 0; /* いま組んでいない人の台詞では、景色を背に顔の絵だけを見せる */ for (const q of this.stage) q.m.a.visible = i >= 0; const q = v(s.x, s.y, s.z); const D = port ? 2.6 : 2.0, sd = i === 1 ? -0.5 : i === 2 ? 0.5 : 0.42; if (wide) { const w = v(p.pos.x, p.pos.y, p.pos.z), DD = port ? 6.3 : 3.9; this.cam.play([{ t: 0, p: [port ? 0.35 : 0.9, 1.35, DD], l: [0, port ? 0.62 : 1.02, 0.2], f: 38 }, { t: 14, p: [port ? 0 : 0.3, 1.35, DD - 0.35], l: [0, port ? 0.62 : 1.02, 0.2], f: 38, lin: true }], { root: w, ry: y, len: 1e6, blend: 0 }); this.eng.look.focus = DD; } else { this.cam.play([{ t: 0, p: [sd, h * 0.9, D], l: [0, h * 0.8, 0], f: 33 }, { t: 12, p: [sd * 0.5, h * 0.9, D - 0.14], l: [0, h * 0.81, 0], f: 33, lin: true }], { root: q, ry: s.ry, len: 1e6, blend: 0 }); this.eng.look.focus = D; } return i >= 0; }; this._sn = 0; this.eng.look.dof = 0.85; } else { this.onSpeak = null; this.stage = null; P.forEach((m, i) => { m.c.setFace({}); m.a.visible = i === p.i; }); p.cur.c.root.position.copy(p.pos); this.cam.stop(); if (this.yaw0) { p.yaw = this.yaw0[0]; this.cam.yaw = this.yaw0[1]; } p.cur.c.root.rotation.y = p.yaw; this.cam.pitch = 0.2; this.cam.snap(); this.eng.look.dof = 0; } }
   stageTick(dt) { const sp = this.stage.find((s) => s.m.id === this.spk); for (const s of this.stage) { let look = [0, 0]; if (sp && sp !== s) { let a = Math.atan2(sp.x - s.x, sp.z - s.z) - s.ry; a = Math.atan2(Math.sin(a), Math.cos(a)) * 57.3; look = [clamp(a, -60, 60), 0]; } else { const c = this.cam.c.position; let a = Math.atan2(c.x - s.x, c.z - s.z) - s.ry; a = Math.atan2(Math.sin(a), Math.cos(a)) * 57.3; look = [clamp(a * 0.7, -40, 40), 0]; } const talk = sp === s && this.ui.typing; s.m.c.setFace(talk ? { a: 0.25 + 0.45 * Math.abs(Math.sin(G.uTime.value * 11)), fun: 0.25 } : { fun: sp === s ? 0.3 : 0.12 }, 22); s.m.a.tick(dt, { speed: 0, vy: 0, mode: 'ground', yaw: 0, combat: false }, (x, z, y) => this.world.ground(x, z, y, 0.45), { hand: !!this.rib && s.m.a.an.busy && s.m.d.pose !== 'v_cute', glow: 0, draw: 0, hide: false }, false, look); s.m.c.root.position.set(s.x, s.y, s.z); } }
@@ -213,7 +259,16 @@ class Game {
   persist() { if (this.noSave || !this.playing) return; const p = this.player; if (this.colo.on) { this.save.write(); return; } if (this.dun.on) { this.dun.keep(); this.save.write(); return; } if (!this.event && !this.busy && p.mode === 'ground' && p.alive) this.save.d.pos = { x: +p.pos.x.toFixed(1), z: +p.pos.z.toFixed(1), yaw: +p.yaw.toFixed(2), ...(this.world.lay ? { y: +p.pos.y.toFixed(1) } : {}) }; this.save.d.hour = this.up.hour; this.save.write(); }
   resize() { clearTimeout(this._rz); this._rz = setTimeout(() => { this.eng.resize(); this.last = 0; if (this.menu === 'party' && this.menuA) this.showChar(this.menuA.id); else if (this.menu === 'mon') this.ui.remon?.(); else if (this.menu === 'colo') this.ui.recolo?.(); }, 120); }
   // --- 毎フレーム ---
-  loop(t) { requestAnimationFrame((x) => this.loop(x)); if (this.bye || this.lost || this.preparingField || (trial && this.dead) || document.hidden) return; const cap = trial === 'pace' || trial === 'safe' || trial === 'entry' || trial === 'fly' || trial === 'ground' || this.save.d.opt.fps === 30; if (this.last && t - this.last < (cap ? 30.5 : 10)) return; const raw = this.last ? t - this.last : 16.7; this.last = t; if (this.menu && !LIVE[this.menu]) { this.fx.update(0, this.cam.c.position); return; } const dt = clamp(raw / 1000, 0.001, 0.05), w = this.eng.watch; w?.begin(); this.frame(dt); w?.end(); if (raw < 250) this.adapt(raw, cap ? 33.3 : 16.7); }
+  loop(t) { requestAnimationFrame((x) => this.loop(x)); if (this.bye || this.lost || this.dialogHold || this.preparingField || (trial && this.dead) || document.hidden) return; const cap = trial === 'pace' || trial === 'safe' || trial === 'entry' || trial === 'fly' || trial === 'ground' || this.save.d.opt.fps === 30; if (this.last && t - this.last < (cap ? 30.5 : 10)) return; const raw = this.last ? t - this.last : 16.7; this.last = t; if (this.menu && !LIVE[this.menu]) { this.fx.update(0, this.cam.c.position); return; } const dt = clamp(raw / 1000, 0.001, 0.05), w = this.eng.watch; w?.begin(); this.frame(dt); w?.end();
+    if (this.introFrame != null) {
+      const n = this.eng.frame - this.introFrame;
+      if (n === 1 || n === 30 || n === 120) {
+        this.introStep = '会話後' + n + 'コマ以上';
+        guard.note('会話後 ' + n + 'コマ ' + this.nowAt());
+      }
+      if (n >= 120) this.introFrame = null;
+    }
+    if (raw < 250) this.adapt(raw, cap ? 33.3 : 16.7); }
   /** 重いときは解像度を下げ、余裕があれば戻す */
   adapt(ms, tgt) { if (window.__fix || trial === 'fixed' || (this.probe && this.probe !== 'baseline')) return; /* 調べる用のページ: 細かさを変えない */
     /* 描く板を作り直すと、iPhone では、その瞬間に GPU のメモリが増える。だから、細かさは 5 段だけにして、落ち着いた所を覚え、独奏の最中や直後には変えない */
@@ -274,6 +329,6 @@ const g = new Game(); if (qs.has('debug') || qs.has('manual')) window.game = g; 
     guard.note('起動中断 ' + (g.bootPhase || '準備') + ' ' + why);
     const d = fatal('起動を完了できませんでした', '<p>次の記録をスクリーンショットに残してください。</p><pre></pre>');
     d.classList.add('drk');
-    d.querySelector('pre').textContent = ['検証C　' + (g.bootPhase || '準備'), e?.name, why, at, guard.text(3)].join('\n');
+    d.querySelector('pre').textContent = ['検証D　' + (g.bootPhase || '準備'), e?.name, why, at, guard.text(3)].join('\n');
   } return 'ERR ' + e?.stack; });
 // 共有ホスト上の検証版ではオフラインキャッシュの登録を行わない。
