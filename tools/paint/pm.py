@@ -36,6 +36,19 @@ hk=np.flatnonzero((aty==2)&(new[:,0]>new[:,2]+25)); hk=hk[(new[hk]@w3)>max(95,lx
 hi=np.flatnonzero((aty==2)&(inn>0)&(y_<1.46)); q_=ap[hi]*np.array([1,.28,1],np.float32); m_,_=sm3(q_,new[hi].astype(np.float32),np.ones(len(hi),np.float32),.022,.0055); k_=(.55+.35*one.sm(1.15,1.30,y_[hi]))[:,None]; new[hi]=new[hi]*(1-k_)+m_*k_
 hk2=np.flatnonzero((aty==2)&(inn<=0)&(y_>1.16)&(y_<1.46)&(ap[:,2]<-.01)&(np.abs(ap[:,0])<.15)&(an[:,2]>.10)); d_,j_=KD(ap[hi][::5]).query(ap[hk2]); wk=(one.sm(.045,.020,d_)*one.sm(1.16,1.24,y_[hk2])*.85)[:,None]; new[hk2]=new[hk2]*(1-wk)+new[hi[::5][j_]]*wk; print('うなじの切れ端',len(hk2),float(wk.mean())) # 前から見えるうなじの束は、内がわの面と同じ色に
 ho=np.flatnonzero((aty==2)&(inn<=0)&(y_>1.40)&(new[:,0]>new[:,2]+12)); ll=new[ho]@w3; t_=np.where(ll<138,138-(138-ll)*.30,ll); cc=np.stack([np.interp(t_,lx,lut[:,k]) for k in range(3)],1); kk=np.clip((138-ll)/12,0,1)[:,None]; new[ho]=new[ho]*(1-kk)+cc*kk; print('内がわ',len(hi),'暗い点',int((ll<138).sum()),'/',len(ho))
+# 前髪・頭の髪: 幅のある茶色のまだらだけを弱める (細い線と、つむじの影は残す)
+hb=np.flatnonzero((aty==2)&(inn<=0)&(y_>1.38)&(y_<1.62)&(new[:,0]>new[:,2]+12)); on=np.ones(len(hb),np.float32); q_=ap[hb].astype(np.float32); m1,_=sm3(q_,new[hb].astype(np.float32),on,.0036,.0014); m2,_=sm3(q_*np.array([1,.45,1],np.float32),new[hb].astype(np.float32),on,.017,.0050); dl=np.minimum((m1-m2)@w3+2,0); up=-dl*.62; l0=new[hb]@w3; l1=l0+up; c1=np.stack([np.interp(l1,lx,lut[:,k]) for k in range(3)],1); new[hb]+=(c1-np.stack([np.interp(l0,lx,lut[:,k]) for k in range(3)],1)); print('前髪のまだら',len(hb),'持ち上げ',round(float(up.mean()),1),float(np.percentile(up,95)))
+# 髪の内がわ: 動画のように、毛の流れの線と、束の重なりの影を描く。首の横ほど明るい金茶
+it=np.concatenate([hi,hk2]); wt=np.concatenate([np.ones(len(hi)),wk[:,0]/.85]).astype(np.float32); p=ap[it]; rng=np.random.RandomState(7); rr=np.hypot(p[:,0],p[:,2]-.02); th=np.arctan2(p[:,0],-(p[:,2]-.02)); yy=p[:,1]
+up=one.sm(1.25,1.42,yy)*.62; base=new[it]; base=base*(1-up[:,None])+np.array([205,150,112],np.float32)*up[:,None]
+mul=np.ones(len(it),np.float32); ln=np.zeros(len(it),np.float32); N=46
+for i in range(N):
+    t0_=-2.0+4.0*(i+.5+rng.uniform(-.35,.35))/N; ya=1.47-rng.uniform(0,.16)*(i%3); yb=rng.uniform(.84,1.12); lam=rng.uniform(.17,.27); ph=rng.uniform(0,6.28); am=.010+.016*rng.uniform(); sg=1 if t0_>0 else -1
+    g_=one.sm(1.34,1.10,yy); tc=t0_*(1+.10*g_)+(am*g_*np.sin(6.28*yy/lam+ph))/np.maximum(rr,.06); d_=(th-tc)*rr*sg; e_=np.clip((ya-yy)/.07,0,1)*np.clip((yy-yb)/.10,0,1); w_=.0006+.0011*e_
+    ln=np.maximum(ln,one.sm(w_*1.5,w_*.6,np.abs(d_))*np.clip(e_*2.2,0,1)); k=np.clip(1-d_/.016,0,1)*(d_>0)*e_; mul*=1-.13*k; k=np.clip(1+d_/.009,0,1)*(d_<=0)*e_; mul*=1+.06*k
+base=base*mul[:,None]; ln=(ln*.80)[:,None]; base=base*(1-ln)+np.array([118,66,54],np.float32)*ln; new[it]+=(base-new[it])*wt[:,None]; print('内がわの毛の線',len(it),round(float(ln.mean()),3))
+# 胸の黒い布: 写しそこねの白っぽい点を消して、上が明るい・下が暗い、の 2 段に
+bu=np.flatnonzero((mt=='trim')&(aty==1)&(y_>1.13)&(y_<1.312)&(ap[:,2]>.0)&(new.max(1)-new.min(1)<46)&(new[:,0]-new[:,2]<22)); lb=new[bu]@w3; on=(lb<82).astype(np.float32); m_,_=sm3(ap[bu].astype(np.float32),new[bu].astype(np.float32),on+1e-4,.014,.004); kb=one.sm(5,12,np.abs(lb-m_@w3))[:,None]; new[bu]=new[bu]*(1-kb)+m_*kb; print('胸の黒い布',len(bu),'直した点',int((kb>.5).sum()))
 from crisp import crisp
 new=crisp(new,ys,xs,(aty==1)|(aty==4)|(aty==2),AT,it=5,mix=np.where(aty==1,.6,np.where(aty==2,.10,.25)).astype(np.float32))
 a=cv2.cvtColor(cv2.imread(S+'cvt/atlas_lilia.png',-1),cv2.COLOR_BGRA2RGBA); a[ys,xs,:3]=np.clip(new,0,255).astype('uint8'); f=np.zeros((AT,AT),bool); f[ys,xs]=True; d,(iy,ix)=ed(~f,return_indices=True); g=(d>0)&(d<12)&(a[...,3]>0 if (a[...,3]>0).any() else True); b=a.copy(); b[g]=a[iy[g],ix[g]]; cv2.imwrite(S+'cvt/atlas_lilia.png',cv2.cvtColor(b,cv2.COLOR_RGBA2BGRA)); print('できた')
