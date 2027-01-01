@@ -1,0 +1,15 @@
+--- a/tools/people/face.mjs
++++ b/tools/people/face.mjs
+@@ -1,3 +1,4 @@
++import { writeFileSync as await0 } from 'fs'; // LDUMP
+ // 顔の輪郭を、設定画に合わせて彫り直す (素体の頬〜あごは、まっすぐな V 字に近いため)
+ import { ss, mix, tab, cross, nor, sub, mul, abs, min, max } from './kit.mjs';
+ /** 以下の長さは「目〜あごの長さ」を 1 とする。nose { up }: 鼻先を上げる / eye { w, h, z0, tilt, iris }: 目頭を動かさずに横へ、上下へ広げる割合・下まぶただけの割合・目じりを上げる量・虹彩の大きさ・wrap 目じりを奥へ回りこませる量 (横顔で目が細くならないように) / mouth { w, up }: 口の横幅の割合・上げる量 / chin: 横から見たあご先を前へ
+@@ -80,6 +81,7 @@
+   for (const i of W) { const p = at(i), w = ss(0.050, 0.062, p[0]) * (tb[0].at(-1)[1][0] > 0.055 ? 1 : 0), g = go(i); if (w > 0) nw.push([i, [mix(g[0], p[0] - 0.1 * (p[0] - 0.05), w), mix(g[1], Y(i), w), g[2]]]); }
+   for (const i of I) { const p = at(i); nw.push([i, [p[0], Math.max(p[1], Y(i) + 0.0015), p[2]]]); }
+   for (const [i, p] of nw) put(i, p); c.morphs.blink = [...D.values()];
++  if (process.env.LDUMP) { await0(process.env.LDUMP.replace('lsk', 'lmt') + '.json', JSON.stringify({ nm: Array.from({ length: n }, (_, i) => nm(i)), P: Array.from({ length: n }, (_, i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]) })); const L = []; for (let i = 0; i < n; i++) if (/skW|skK/.test(nm(i))) L.push(i); const S = new Set(L), T = []; for (const l of v.tri) for (const { tris } of l) for (let t = 0; t < tris.length; t += 3) if (S.has(tris[t]) && S.has(tris[t + 1]) && S.has(tris[t + 2])) T.push([tris[t], tris[t + 1], tris[t + 2]]); await0(process.env.LDUMP + '.json', JSON.stringify({ nms: [...new Set(c.mats.map((m) => m.name))], L, nm: L.map((i) => nm(i)), P: L.map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), uv: L.map((i) => [v.uv[i * 2], v.uv[i * 2 + 1]]), T })); }
+ }
+ /** 笑った顔のまゆ: 内側が下がる怒りまゆをやめて、全体を少し上げる */
+ export function brows(c, { up = 0.0055, arch = 0.0015 } = {}) { const { verts, mats, morphs } = c, P = verts.pos, I = []; let x0 = 9, x1 = 0; for (let i = 0; i < P.length / 3; i++) if (/Brow/.test(mats[verts.mat[i]].name || '')) { I.push(i); x0 = Math.min(x0, Math.abs(P[i * 3])); x1 = Math.max(x1, Math.abs(P[i * 3])); } const S = new Set(I); for (const m of ['joy', 'fun']) { const k = m === 'joy' ? 1 : 0.4; morphs[m] = (morphs[m] || []).filter(([i]) => !S.has(i)); for (const i of I) { const u = (Math.abs(P[i * 3]) - x0) / (x1 - x0); morphs[m].push([i, 0, (up + arch * Math.sin(Math.PI * Math.min(1, u * 1.1))) * k, 0]); } } }

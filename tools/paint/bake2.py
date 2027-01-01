@@ -109,6 +109,11 @@ JX=np.clip(JX,-24,24)[tt]; JY=np.clip(JY,-24,24)[tt]; fp_=np.maximum(np.linalg.n
 for y_ in np.linspace(-.5,.5,5):
     for x_ in np.linspace(-.5,.5,5): u_=ou*2048-.5+JX*x_+JY*y_; ac_+=np.where((fp_>4)[:,None],samp(TB[1],u_[:,0],u_[:,1]),samp(T,u_[:,0],u_[:,1]))/25
 old=np.where((fp_>1.3)[:,None],ac_,old); pu_=np.repeat(np.minimum(tri(P,ouv,I)[1],2.),3); pv_=np.bincount(I.ravel(),pu_,n)/np.maximum(np.bincount(I.ravel(),minlength=n),1); puT=mixv(pv_[:,None])[:,0] # 画素が飛んで点々にならないように
+amt=None
+if ID=='lilia': # 点ごとの材質の名前 (組み立ての直後の点の位置で、いちばん近い点を同じ種類どうしで引く)
+    import json as js_; from scipy.spatial import cKDTree as KD_; d_=js_.load(open(S+'cvt/lmt.json')); nm_=np.array(d_['nm']); q_=np.array(d_['P']); p_=np.load(S+f'cvt/fit_{ID}_{FIT}.npz')['P0']; HR=np.array(['hair' in n.lower() for n in nm_]); mn_=np.empty(len(m.ty),dtype=nm_.dtype); er=np.zeros(len(m.ty))
+    for h_ in (True,False): w_=(m.ty==2)==h_; d9,k9=KD_(q_[HR==h_]).query(p_[w_]); mn_[w_]=nm_[HR==h_][k9]; er[w_]=d9
+    say('材質の対応 ずれ mm',(er.max()*1e3).round(3),(er>1e-4).sum()); amt=mn_[src][I[tt,0]]
 acomp=tc[tt]; ah=aty==2; say('使っている割合',round(has.mean(),3),'点',len(ap))
 # 髪: 細い束ごとの向きではなく、頭と背中から見た向きで、写す方向を選ぶ
 def hull(sig=.030,cell=.01): # 髪のかたまり全体を、ぼかした体積と見たときの、外向き
@@ -347,7 +352,8 @@ for it in range(IT):
     if it==IT-1 and os.environ.get('KEEPST'): np.savez(S+f'cvt/st_{ID}.npz',new=new,old=old[:,:3],ap=ap,an=an,aty=aty,ac=acomp,ag=ag,good=good,Wt=Wt,ys=ys_,xs=xs_,CLN=CLN,VID=VID,atlas0=atlas0,newuv=newuv,cn=np.array(GT))
     if it==IT-1: from clean import clean; new=clean(ID,new,old[:,:3],VID,ap,aty,good,Wt,say) # 服と小物: 自分で描いた線 + 動画の色と影
     if ID in FLOW: new=along(new)
-    if it==IT-1 and ID=='lilia': from pol import crown,shine,locks,ribbon,hip; new=hip(new,ap,aty,ag,say); hu=ouv[m.ty[src]==2]; new=shine(ID,ribbon(locks(crown(ID,new,ap,aty,ys_,xs_,AT,say),VID,ap,an,aty,good,Wt,say),VID,ap,an,aty,acomp,ou,(hu[:,0].min(),hu[:,0].max(),hu[:,1].min(),hu[:,1].max()),inn,good,Wt,say),VID,ap,aty,good,ys_,xs_,AT,say) # つむじとつや
+    if it==IT-1 and ID=='lilia': hu=ouv[m.ty[src]==2]; np.savez(S+'cvt/s2_lilia.npz',new=new,old=old[:,:3].astype(np.float32),ap=ap,an=an,aty=aty,ag=ag,acomp=acomp,rose=np.isin(ag,G_ROSE),amt=amt,ys_=ys_,xs_=xs_,AT=AT,VID=VID,good=good,Wt=Wt,ou=ou,hu=np.array([hu[:,0].min(),hu[:,0].max(),hu[:,1].min(),hu[:,1].max()]),inn=inn,atlas0=atlas0) # 仕上げだけやり直すための控え (pp.py)
+    if it==IT-1 and ID=='lilia': from pol import crown,shine,locks,ribbon,hip,cloth,orn; new=orn(cloth(hip(new,ap,aty,ag,say),old[:,:3].astype(np.float32),VID,good,ap,an,aty,acomp,amt,say),old[:,:3].astype(np.float32),ap,an,aty,acomp,np.isin(ag,G_ROSE),say); import one,pl as pl_; HR_=(hu[:,0].min(),hu[:,0].max(),hu[:,1].min(),hu[:,1].max()); new=locks(crown(ID,new,ap,aty,ys_,xs_,AT,say),VID,ap,an,aty,good,Wt,say); rb=ribbon(new,VID,ap,an,aty,acomp,ou,HR_,inn,good,Wt,say); rb=one.paint(pl_,c,CM,P,m.I,rb,ap,an,aty,acomp,ou,HR_,inn,say); new=shine(ID,rb,VID,ap,aty,good,ys_,xs_,AT,say); np.savez(S+'cvt/pp1_lilia.npz',new=new.astype(np.float32)) # 後半 (前髪・スカート・飾りの 1 コマ写し) は pm.py
     if it==IT-1 and ID=='chrono': from pol import steel,neck,back; new=steel(back(neck(new,VID,ap,aty,acomp,good,Wt,say),ap,an,aty,say),ap,aty,say)
     atlas=atlas0.copy(); atlas[ys_,xs_]=np.concatenate([np.clip(new,0,255),np.full((len(new),1),255)],1).astype('uint8'); atlas=fill(atlas,np.ones(len(new),bool)); say('回',it,'写せた割合',round(good.mean(),3))
 np.savez(S+f'cvt/bk_{ID}_{OUT}.npz',P=P,N=N,uv=newuv,src=src,I=I,I2=I2,keep=keep,ci=ci); cv2.imwrite(S+f'cvt/atlas_{ID}.png',cv2.cvtColor(atlas,cv2.COLOR_RGBA2BGRA)); out=[]

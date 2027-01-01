@@ -1,3 +1,7 @@
-# hd.py ID TAG out [x0 y0 x1 y1 倍率] : 0/45/90/180 度を横に並べる (上が動画、下がゲーム)
-import subprocess,sys,cv2,numpy as np
-ID,TAG,OUT=sys.argv[1:4]; b=sys.argv[4:9] or ['545','5','735','125','5']; subprocess.run([sys.executable,'side.py',ID,TAG,'_hd.jpg',"0=0,1=1.5,2=3,3=6",*b],check=True); a=cv2.imread('_hd.jpg'); h=a.shape[0]//4; w=a.shape[1]//2; cv2.imwrite(OUT,np.vstack([np.hstack([a[k*h:k*h+h,:w] for k in range(4)]),np.hstack([a[k*h:k*h+h,w:] for k in range(4)])]))
+# hd.py ID out.jpg 角度,… x0 y0 x1 y1 zoom : 動画に、いまの形の輪郭を赤で重ねる
+import sys,numpy as np,cv2; S='/tmp/echo-paint/'; sys.path.insert(0,S+'cvt'); ID,out,D=sys.argv[1:4]; D=[float(v) for v in D.split(',')]; x0,y0,x1,y1=[int(v)*2 for v in sys.argv[4:8]]; z=float(sys.argv[8]); nc=int(sys.argv[9]) if len(sys.argv)>9 else 3; AT=sys.argv[10] if len(sys.argv)>10 else 'atlas_'; sys.argv=['x',ID,'d']
+import pl; c=pl.setup(ID); z_=np.load(S+f'cvt/fit_{ID}_d.npz'); _,_,lock=pl.scale(c,z_['P0']); CM=pl.camera(c,z_['P0'],lock); b_=np.load(S+f'cvt/bk_{ID}_x.npz'); A0=cv2.cvtColor(cv2.imread(S+f'cvt/{AT}{ID}.png',-1),cv2.COLOR_BGRA2RGBA); c.m.I=b_['I']; T=[]
+for d in D:
+    fr=int(np.argmin(np.abs((c.A-d+180)%360-180))); g=np.deg2rad(c.A[fr]); im,mk=pl.frame(c,fr); md,ok,*_=pl.draw(c,b_['P'],g,CM,b_['uv'],A0); a=cv2.resize(im[y0:y1,x0:x1].astype('uint8'),None,fx=z/2,fy=z/2,interpolation=cv2.INTER_CUBIC); o=cv2.resize(ok[y0:y1,x0:x1].astype('uint8')*255,None,fx=z/2,fy=z/2,interpolation=cv2.INTER_LINEAR); k,_=cv2.findContours((o>127).astype('uint8'),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE); a=a.copy(); cv2.drawContours(a,k,-1,(255,0,0),1); m=np.where(ok[...,None],md,235)[y0:y1,x0:x1]; m=cv2.resize(m.astype('uint8'),None,fx=z/2,fy=z/2,interpolation=cv2.INTER_CUBIC); cv2.putText(a,f'{d:.0f}',(6,24),0,.8,(0,0,200),2); T.append(np.hstack([a,m]))
+while len(T)%nc: T.append(np.zeros_like(T[0]))
+cv2.imwrite(out,cv2.cvtColor(np.vstack([np.hstack(T[i:i+nc]) for i in range(0,len(T),nc)]),cv2.COLOR_RGB2BGR))

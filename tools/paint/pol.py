@@ -39,6 +39,37 @@ def hip(new,ap,aty,ag,say=print):
     """リリア: 腰のベルトの下。動画の鎖と歯車の影が、黒い布にしみのように写るので、まわりの布の色へならす (鎖と歯車は立体で置いてある)"""
     from clean import sm3
     o=new.copy(); l=new@LUM; s=np.flatnonzero((aty==1)&(ap[:,1]>.80)&(ap[:,1]<1.0)&(np.abs(ap[:,0])>.06)&(l<105)); L=l[s]; m=np.median(L); ok=(np.abs(L-m)<9)&(np.ptp(new[s],axis=1)<34); t,_=sm3(ap[s],new[s],ok.astype(np.float32)+1e-4,.020,.006); w=(sm(.80,.85,ap[s,1])*sm(.06,.10,np.abs(ap[s,0]))*(1-sm(95,105,L)))[:,None]; o[s]=new[s]*(1-w)+(t+np.clip(new[s]-t,-5,5)*.6)*w; say('腰の下の布',len(s),round(float(m),1),int((~ok).sum())); return o
+def cloth(new,old,VID,good,ap,an,aty,ac,mt,say=print):
+    """リリア: 布ごとに塗り分ける。mt = 点ごとの材質の名前。模様は自分でなぞった絵、色は動画の中央値、影は動画と同じ 2 段"""
+    from clean import sm3
+    o=new.copy(); lum=old@LUM; n=ac.max()+1; r=np.stack([ap[:,0]*.85,0*ap[:,0],ap[:,2]-.01],1); r/=np.maximum(np.linalg.norm(r,axis=1),1e-6)[:,None]; F=(an*r).sum(1); inn=(np.bincount(ac,F,n)/np.maximum(np.bincount(ac,minlength=n),1))[ac]<-.12
+    nm,mi=np.unique(mt,return_inverse=True); V=np.zeros((n,len(nm)),np.int64); np.add.at(V,(ac,mi),1); mt=np.where((aty==1)|(aty==4),nm[V.argmax(1)][ac],mt) # つながった面ごとに多数決
+    # 白い布: なぞった絵のまま。裏がわは薄紫
+    s=np.flatnonzero((mt=='skW')&(ap[:,1]<1.06)); o[s]=old[s]; j=s[inn[s]]; o[j]=np.array([201,186,208],np.float32); say('白い布',len(s),'裏',len(j))
+    # フリル (すそ・前): 外がわは、白が 6 割で谷が薄紫。内がわから見える面は薄紫で、谷がひとつ濃い
+    s=np.flatnonzero((mt=='frill')&(ap[:,1]<1.06)); l,_=sm3(ap[s],lum[s][:,None],np.ones(len(s),np.float32),.0022,.0012); l=l[:,0]
+    ed_=sm(135,95,lum[s])[:,None] # すその細い線
+    for w in (0,1):
+        j=s[inn[s]==bool(w)]; q=l[inn[s]==bool(w)]
+        if not len(j): continue
+        q=np.argsort(np.argsort(q+.001*np.arange(len(q))/len(q)))/len(q); C=[[184,166,196],[214,199,220],[253,249,252]] if not w else [[172,153,186],[196,179,206],[215,201,222]]; C=np.array(C,np.float32); a,b=((.05,.10),(.24,.34)) if not w else ((.10,.20),(.50,.72)); t=sm(*a,q)[:,None]; u=sm(*b,q)[:,None]; o[j]=(C[0]*(1-t)+C[1]*t)*(1-u)+C[2]*u; say('フリル','内' if w else '外',len(j))
+    o[s]=o[s]*(1-ed_)+np.array([112,96,116],np.float32)*ed_; say('フリルの線',float(ed_.mean()))
+    # 黒いスカート: 地の色は一様 (動画の中央値)、しわは大きなものだけ。金は、なぞった絵
+    s=np.flatnonzero((mt=='skK')&(ap[:,1]<1.10)); g=sm(26,60,old[s,0]-old[s,2]); v=good[s]&(g<.05)&(np.ptp(VID[s],axis=1)<44); md=np.median(VID[s][v],0) if v.sum()>500 else np.array([74,62,74],np.float32); d=np.clip(VID[s]-md,-26,14); b,cw=sm3(ap[s],d,v.astype(np.float32)+1e-5,.020,.006); b=np.clip(b,-13,7)*np.clip(cw/.3,0,1)[:,None]; q=lum[s]; e=np.clip((q-np.median(q[g<.05]))*.35,-9,6)[:,None]
+    G=np.array([[74,44,34],[126,82,54],[178,124,82],[214,166,116],[250,222,176]],np.float32); t=np.interp(q,[60,95,150,185,225],[0,.25,.5,.75,1.]); X=[0,.25,.5,.75,1.]; go=np.stack([np.interp(t,X,G[:,k]) for k in range(3)],1); o[s]=(md+b+e)*(1-g[:,None])+go*g[:,None]; say('黒いスカート',len(s),'色',md.round())
+    # 靴下: 動画の高さごとの中央値 (向きによる明暗は入れない)。口の帯は、なぞった絵
+    s=np.flatnonzero(mt=='sock'); y=ap[s,1]; v=good[s]; yb=np.arange(.25,.70,.03); cl=np.array([np.median(VID[s][v&(np.abs(y-a)<.03)],0) if (v&(np.abs(y-a)<.03)).sum()>200 else [np.nan]*3 for a in yb]); ok=~np.isnan(cl[:,0]); cl=np.stack([np.interp(yb,yb[ok],cl[ok,k]) for k in range(3)],1); cl=np.stack([np.convolve(np.pad(cl[:,k],2,'edge'),np.ones(5)/5,'valid') for k in range(3)],1); base=np.stack([np.interp(y,yb,cl[:,k]) for k in range(3)],1); m0=np.median(old[s],0); r9=old[s]/m0; o[s]=np.where(np.abs(r9-1).max(1)[:,None]<.05,base,old[s]*np.clip(base/m0,.7,1.3)); say('靴下',len(s),cl[::4].round().tolist())
+    # 黒いスカートの裏地: 深い赤 → すその手前に、茶色の帯 1 本
+    s=np.flatnonzero((mt=='trim')&(ap[:,1]<1.02)&(ap[:,1]>.5)&inn); 
+    if len(s):
+        a=np.degrees(np.arctan2(np.abs(ap[s,0]),ap[s,2])); ab=np.round(a/4).astype(int); lo=np.array([np.quantile(ap[s,1][np.abs(ab-k)<=1],.004) if (np.abs(ab-k)<=1).sum()>20 else np.nan for k in range(46)]); k=np.arange(46); lo=np.interp(k,k[~np.isnan(lo)],lo[~np.isnan(lo)]); h=ap[s,1]-np.interp(a/4,k,lo); A=np.array([[112,66,46],[36,14,20],[66,26,34]],np.float32); u=sm(.030,.032,h)[:,None]; w=sm(.034,.040,h)[:,None]; o[s]=(A[0]*(1-u)+A[1]*u)*(1-w)+A[2]*w; say('裏地',len(s))
+    return o
+def orn(new,old,ap,an,aty,ac,skip=None,say=print):
+    """リリア: 金の小物。動画は、明るい面とこげ茶の側面・すきまの差がはっきりしている。腰の横の歯車と鎖は、こげ茶"""
+    o=new.copy(); s=np.flatnonzero((aty==4)&(ap[:,1]>.60)&(old[:,0]-old[:,2]>45)&(old@LUM>62)&(np.abs(ap[:,0])<.30)&((ap[:,1]<1.12))); s=s if skip is None else s[~skip[s]]
+    r=np.stack([ap[s,0]*.75,0*s,ap[s,2]],1); r/=np.maximum(np.linalg.norm(r,axis=1),1e-6)[:,None]; f=sm(.15,.80,(an[s]*r).sum(1)); l=old[s]@LUM; q=np.quantile(l,[.05,.25,.5,.75,.95]); t=np.interp(l,q,[.02,.30,.55,.78,1.]); t=np.clip(t*(.30+.70*f),0,1); X=[0,.25,.5,.75,1.]
+    G=np.array([[58,34,24],[112,72,42],[176,123,72],[219,168,104],[250,218,160]],np.float32); B=np.array([[34,22,24],[62,42,40],[92,64,56],[128,94,78],[172,136,112]],np.float32); c=lambda R: np.stack([np.interp(t,X,R[:,k]) for k in range(3)],1)
+    n=ac.max()+1; m=np.maximum(np.bincount(ac[s],minlength=n),1); cx=(np.bincount(ac[s],ap[s,0],n)/m)[ac[s]]; cy=(np.bincount(ac[s],ap[s,1],n)/m)[ac[s]]; dk=((cx<-.155)|(cx>.135)&(ap[s,2]<.13))&(cy<1.0)&(cy>.84); o[s]=np.where(dk[:,None],c(B),c(G)); say('金の小物',len(s),'こげ茶',int(dk.sum())); return o
 def steel(new,ap,aty,say=print):
     """クロノ: 鞘の先の金具を、動画と同じ、まん中に稜の立つ銀色に"""
     o=new.copy(); th=np.radians(26); n_=0
