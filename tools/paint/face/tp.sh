@@ -1,0 +1,3 @@
+# tp.sh ID TAG "度 …" : 開いている頁で、動画と同じ姿勢・向きの頭を撮って、動画と並べる → g_c_TAG.jpg (上 動画, 下 ゲーム)
+S=/tmp/echo-paint; cd $S/w6; ID=$1; B='[0,1.49,.32]'; [ $ID = chrono ] && B='[0,1.47,.32]'
+node ev.cjs a igt.js >/dev/null; node ev.cjs a 'game.eng.people.forEach(c=>{c.blinkT=1e9;c.blink=0}); 1' >/dev/null; rm -f $S/cvt/f_${ID}_$2.png $S/fsc/g_c_$2.jpg; timeout 100 node ev.cjs a "igt('$ID',[$(for a in $3; do echo -n "{a:$a*Math.PI/180,pose:{},box:BOXX,w:700,h:700,D:3},"; done | sed "s/BOXX/$B/g")],{hr:10})" $S/cvt/f_${ID}_$2.png | cut -c1-300; cd $S/fsc; ../pyv/bin/python cmp1.py $ID ../cvt/f_${ID}_$2.png $(echo $3 | wc -w) g_c_$2.jpg "$3"

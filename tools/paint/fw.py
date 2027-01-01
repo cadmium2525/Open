@@ -25,9 +25,11 @@ for i in arm: # 腕と指の関節は、まわりの肌の動きについてい�
     s=np.flatnonzero(skin&((grp==2)|(grp==3))); d=np.linalg.norm(P0[s]-J0[i],axis=1); r=max(.012,np.sort(d)[min(60,len(d)-1)]); w=np.exp(-(d/r)**2); mv[i]=(D[s]*w[:,None]).sum(0)/w.sum()
 fc=grp==4
 for k in('leftEye','rightEye'):
-    if H.get(k) is not None and fc.any(): mv[H[k]]=D[fc].mean(0)
+    if H.get(k) is not None and fc.any(): mv[H[k]]=D[fc].mean(0)+((P-F['P'][src])[(m.ty[src]==3)&(np.sign(P[:,0])==(1 if k=='leftEye' else -1))].mean(0) if 'fl' in z.files else 0); print(k,'目の骨 mm',(mv[H[k]]*1000).round(1))
 Q1,T1,T0=chain(mv); print('骨の動き cm',{Hi[i]:(mv[i]*100).round(1).tolist() for i in sorted(arm) if Hi.get(i,'').endswith(('Arm','Hand'))})
-W_=m.A['wgt'].astype(float)/255; Jn=m.A['jnt'].astype(int); W_=W_/W_.sum(1,keepdims=True); W_=W_[src]; Jn=Jn[src]
+wg=m.A['wgt'][src].copy(); jn=m.A['jnt'][src].copy(); fl=z['fl']>0 if 'fl' in z.files else np.zeros(len(src),bool)
+if fl.any(): wg[fl]=z['fw']; jn[fl]=z['fj']
+W_=wg.astype(float)/255; Jn=jn.astype(int); W_=W_/W_.sum(1,keepdims=True)
 A=np.einsum('nk,nkij->nij',W_,Q1[Jn]); t=np.einsum('nk,nki->ni',W_,T1[Jn]-np.einsum('nkij,nkj->nki',Q1[Jn],T0[Jn])); R=np.linalg.solve(A,(P-t)[...,None])[...,0]; print('戻した誤差',np.abs(np.einsum('nij,nj->ni',A,R)+t-P).max()); 
 # 向き: 新しい形から計算しなおす (同じ場所の点はならす)。目と顔はもとの向き
 I=np.vstack([z['I'],z['I2']]); n0=m.N[src]; fn=np.cross(R[z['I'][:,1]]-R[z['I'][:,0]],R[z['I'][:,2]]-R[z['I'][:,0]])
@@ -38,11 +40,13 @@ key=np.unique(np.round(np.c_[m.P[src]*2e4,m.N[src]*20]).astype(np.int64),axis=0,
 def weld(v): return np.stack([np.bincount(key,v[:,k],nk) for k in range(3)],1)[key]
 a=weld(vn(m.P[src],z['I'],len(src))); b=weld(vn(R,z['I'],len(src))); la=np.linalg.norm(a,axis=1,keepdims=True); lb=np.linalg.norm(b,axis=1,keepdims=True); ok=((la>1e-12)&(lb>1e-12)).ravel()&~keepN; a/=la+1e-20; b/=lb+1e-20
 v=np.cross(a,b); c_=(a*b).sum(1,keepdims=True); N=n0.copy(); s=ok&(c_.ravel()>-.6); vv=v[s]; N[s]=n0[s]*c_[s]+np.cross(vv,n0[s])+vv*((vv*n0[s]).sum(1,keepdims=True)/(1+c_[s])); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('向きの変わり',np.degrees(np.arccos(np.clip((N*n0).sum(1),-1,1))).mean().round(1))
+if fl.any(): Nv=np.linalg.solve(A[fl],z['N'][fl][...,None])[...,0]; N[fl]=Nv/np.linalg.norm(Nv,axis=1,keepdims=True)
 inv=[[] for _ in range(len(m.P))]
-for i,o in enumerate(src): inv[o].append(i)
+for i,o in enumerate(src):
+    if not fl[i]: inv[o].append(i)
 q=R-[0,1,0]; ps=max(np.abs(q).max()/32000,1e-9); A2={}
-Pq=np.zeros((len(src),4),np.int16); Pq[:,:3]=np.round(q/ps); Pq[:,3]=m.A['pos'][src,3]; A2['pos']=Pq
-Nq=m.A['nor'][src].copy(); Nq[:,:3]=np.round(N*127); A2['nor']=Nq; A2['uv']=np.round(np.clip(z['uv'],0,1)*65535).astype(np.uint16); A2['jnt']=m.A['jnt'][src]; A2['wgt']=m.A['wgt'][src]; A2['idx']=I.reshape(-1).astype(np.uint16).reshape(-1,3); assert len(src)<65536,len(src)
+Pq=np.zeros((len(src),4),np.int16); Pq[:,:3]=np.round(q/ps); Pq[:,3]=m.A['pos'][src,3]; Pq[fl,3]=z['fa'] if fl.any() else 0; A2['pos']=Pq
+Nq=m.A['nor'][src].copy(); Nq[:,:3]=np.round(N*127); Nq[fl,3]=z['fo'] if fl.any() else 0; A2['nor']=Nq; A2['uv']=np.round(np.clip(z['uv'],0,1)*65535).astype(np.uint16); A2['jnt']=jn; A2['wgt']=wg; A2['idx']=I.reshape(-1).astype(np.uint16).reshape(-1,3); assert len(src)<65536,len(src)
 for k in m.h['morphs']:
     mi=m.A['mi_'+k].ravel(); md=m.A['md_'+k]; ii=[];dd=[]
     for a_,d_ in zip(mi,md):

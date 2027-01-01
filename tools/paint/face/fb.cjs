@@ -1,0 +1,9 @@
+// fb.cjs : (1) ASTC が使えない端末 (2) _v.bin が読めない (3) _v.* が両方読めないとき
+const { chromium } = require('playwright');
+(async () => { for (const k of ['noastc', 'nobin', 'none']) {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 390, height: 600 } }); const er = []; p.on('pageerror', (e) => er.push(e.message.slice(0, 200)));
+  if (k === 'noastc') await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype, g = P.getExtension, s = P.getSupportedExtensions; P.getExtension = function (n) { return /astc/.test(n) ? null : g.call(this, n); }; P.getSupportedExtensions = function () { return s.call(this).filter((n) => !/astc/.test(n)); }; });
+  if (k !== 'noastc') await p.route(/_v\.bin/, (r) => r.abort()); if (k === 'none') await p.route(/_v\.webp/, (r) => r.abort());
+  await p.goto('http://127.0.0.1:8182/index.html?manual&debug&q=mid'); await p.waitForFunction(() => window.ready, null, { timeout: 90000 }); await p.evaluate(() => window.ready);
+  const r = await p.evaluate(async () => { const { Actor } = await import(new URL('js/game/player.js', location.href)); const o = {}; for (const id of ['lilia', 'chrono']) { const t = await Promise.race([Actor.make(game.eng, id).then((a) => a.c.view ? 'view ' + a.c.view.material.uniforms.map?.value?.constructor.name + (a.c.view.material.uniforms.tV?.value?.image ? '' : '') : 'viewなし', (e) => 'ERR ' + String(e.message || e).slice(0, 160)), new Promise((q) => setTimeout(() => q('待ち切れ'), 40000))]); o[id] = t; } return o; });
+  console.log(k, JSON.stringify(r), 'エラー', er.length, er.slice(0, 2)); await b.close(); } })().catch((e) => { console.log('FAIL', e.message.slice(0, 400)); process.exit(1); });

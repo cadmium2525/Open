@@ -1,0 +1,4 @@
+# vput.py ID : vg_ID (向きごとの絵の面) を out_ID (人のファイルの材料) に足す
+import sys,json,numpy as np; S='/tmp/echo-paint/'; ID=sys.argv[1]; o=json.load(open(S+f'cvt/out_{ID}.json')); raw=open(S+f'cvt/out_{ID}.raw','rb').read(); z=np.load(S+f'fsc/vg_{ID}.npz'); ps=o['h']['ps']; P=np.zeros((len(z['P']),4),np.int16); P[:,:3]=np.round((z['P']-[0,1,0])/ps); P[:,3]=z['k']; N=np.zeros((len(P),4),np.int8); N[:,:3]=np.round(z['N']*127)
+for k,v in dict(v_pos=P,v_nor=N,v_uv=np.round(z['uv'].clip(0,1)*65535).astype(np.uint16),v_jnt=z['j'].astype(np.uint8),v_wgt=z['w'].astype(np.uint8),v_idx=z['I'].astype(np.uint16)).items(): raw+=b'\0'*(-len(raw)%4); o['m'][k]=[{'i2':'Int16Array','u2':'Uint16Array','i1':'Int8Array','u1':'Uint8Array'}[v.dtype.str[1:]],int(v.size),len(raw),v.shape[1]]; raw+=np.ascontiguousarray(v).tobytes()
+o['h']['view']=json.load(open(S+f'fsc/vg_{ID}.json')); open(S+f'cvt/out_{ID}.raw','wb').write(raw); json.dump(o,open(S+f'cvt/out_{ID}.json','w')); print('面を足した',len(P))
