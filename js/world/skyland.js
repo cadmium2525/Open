@@ -238,7 +238,7 @@ export class Skyland {
   /** はずむ雲にのったか */
   boing(p, vy) { if (vy > 0) return null; for (const b of this.bounce) if (Math.abs(p.y - b.y) < 0.9 && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < b.r * b.r) { b.k = 1; return b; } return null; }
   update(dt, cam) {
-    this.t += dt; for (const k in this.S) { const s = this.S[k]; s.awk.value = damp(s.awk.value, s.go, 0.8, dt); const d = Math.hypot(cam.x - s.I.x, cam.y - s.I.y, cam.z - s.I.z); s.d = d; for (const m of s.ms) m.visible = d < m.D; if (s.g) s.g.visible = d < 560; } for (const f of this.upd) f(dt, this.t);
+    this.t += dt; { /* 湖から昇る水: 幕開けでいったん消したあと、ここで満ちてくる */ const r = this.rise, k = r.go ?? 1; r.awk.value = damp(r.awk.value, k, 1.4, dt); if (Math.abs(k - r.awk.value) < 0.004) r.awk.value = k; } for (const k in this.S) { const s = this.S[k]; s.awk.value = damp(s.awk.value, s.go, 0.8, dt); const d = Math.hypot(cam.x - s.I.x, cam.y - s.I.y, cam.z - s.I.z); s.d = d; for (const m of s.ms) m.visible = d < m.D; if (s.g) s.g.visible = d < 560; } for (const f of this.upd) f(dt, this.t);
   }
 }
 const sm01 = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
