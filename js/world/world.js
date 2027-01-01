@@ -8,13 +8,14 @@ import { Water } from './water.js';
 import { Foliage } from './foliage.js';
 import { Props } from './props.js';
 import { Site } from '../colo/site.js';
+import { Fest } from './fest.js';
 import { Niwa, HUT, POND } from './niwa.js';
 import { PAD } from './cradle.js';
 import { Hush } from './hush.js';
 import { Isles } from './isles.js';
 export class World {
   constructor(eng, sky) { this.e = eng; this.sky = sky; }
-  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); this.hush = new Hush(hf); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); this.site = new Site(e, hf, this.fol, this.props.base); this.niwa = new Niwa(e, hf, this.fol, this.props); { /* ゆりかご・台・小屋・池からは、野の花が生えない */ const n = this.grass.u.uNo.value, C = this.niwa.cr, set = (i, x, z, r) => n[i].set(x, z, r); set(0, C.x, C.z, 2.15); for (const s of [1, -1]) { const p = C.w(s * PAD.x, 0, PAD.z); set(s > 0 ? 1 : 2, p.x, p.z, 0.85); } set(3, ...this.niwa.wd(HUT.x, HUT.z), HUT.r + 0.3); set(4, ...this.niwa.wd(POND.x, POND.z), POND.r + 0.2); } tick?.(); await y(); return this; }
+  async load(tick) { const y = () => new Promise((r) => setTimeout(r, 0)); const e = this.e; const hf = (this.hf = await new HeightField().load(tick)); this.hush = new Hush(hf); await y(); this.terr = new Terrain(e, hf); tick?.(); await y(); this.grass = new Grass(e, hf); tick?.(); await y(); this.water = new Water(e, hf, this.sky); this.fol = new Foliage(e, hf, this.terr); tick?.(); await y(); this.props = new Props(e, hf, this.fol, this.terr); tick?.(); await y(); this.site = new Site(e, hf, this.fol, this.props.base); this.niwa = new Niwa(e, hf, this.fol, this.props); this.fest = new Fest(e, hf, this.fol, this.props); { /* ゆりかご・台・小屋・池からは、野の花が生えない */ const n = this.grass.u.uNo.value, C = this.niwa.cr, set = (i, x, z, r) => n[i].set(x, z, r); set(0, C.x, C.z, 2.15); for (const s of [1, -1]) { const p = C.w(s * PAD.x, 0, PAD.z); set(s > 0 ? 1 : 2, p.x, p.z, 0.85); } set(3, ...this.niwa.wd(HUT.x, HUT.z), HUT.r + 0.3); set(4, ...this.niwa.wd(POND.x, POND.z), POND.r + 0.2); } tick?.(); await y(); return this; }
   /** 第二章: 空島を読みこんで、湖の上に浮かべる */
   async openSky(tick) { if (this.isles) return this.isles; const I = await new Isles(this).load(tick); this.isles = I; return I; }
   /** 操作キャラのいる層を選ぶ (空島の上では、草や足もとの高さが島のものになる) */

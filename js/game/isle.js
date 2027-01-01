@@ -36,6 +36,7 @@ export class IsleQ {
     const up = this.up, I = up.is?.list.find((o) => o.I.id === id)?.I, on = up.isle?.id === id; if (!I) return ['', null]; const s = this.S(id), a = this.pr(id), w = up.wpOf(id), S = up.is.staff, n = ORDER.indexOf(id) + 1, gt = (i) => { const q = S.gate(i); return q?.lit ? { x: q.x, y: q.y + 1.9, z: q.z } : null; };
     if (this.won(id)) return ['この島の歌が、もどってきた', null];
     if (!on || this.g.player.riding) { const c = up.isle, q = c && !this.g.player.riding && ORDER.indexOf(c.id) + 1 < n ? gt(ORDER.indexOf(c.id) + 1) : null; if (q) return [`乗り場から五線に乗って、${I.name}へ`, q]; return !c && this.g.player.pos.y < 120 ? ['湖の、昇る水から空の島へ', { ...up.rise, y: up.rise.y0 + 2 }] : [`${I.name}へ行く`, w]; }
+    { const F = up.folk, T = this.g.tale; if (F.s && F.id === id && this.g.q?.isle === id && !T.seen('l_' + id) && !this.cnt(id)) return ['島の住人に話を聞く', { x: F.s.pos.x, y: F.s.pos.y + F.s.H, z: F.s.pos.z }]; }
     if (id === 'i1') { const k = [0, 1, 2, 3].find((i) => !a[i]); return k === undefined ? ['水の玉に触れる', { x: I.x + I.pool[4][0], z: I.z + I.pool[4][1], y: I.y + 15 }] : [`水の鈴を鳴らす ${k}/4`, { x: s.bells[k].x, z: s.bells[k].z, y: s.bells[k].wy }]; }
     if (id === 'i2') { const k = [0, 1, 2].find((i) => !a[i]) ?? 0, h = s.hoops[k]; return [`風の輪をくぐる ${this.cnt(id)}/3`, h]; }
     if (id === 'i3') return [this.n ? `星の歌のとおりに葉をふむ ${this.n}/7` : '星の歌を聞いて、葉をふむ', this.n ? null : { x: I.x - 27, y: I.y + 1.5, z: I.z - 4 }];

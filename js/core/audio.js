@@ -27,6 +27,10 @@ export class Audio {
   /** しじまの原では曲の高い音が消え、色がもどると晴れる。k: 色のぬけ具合 0〜1 */
   quiet(k) { k = Math.round(clamp(k) * 10) / 10; if (k === (this.qk || 0)) return; const up = k < (this.qk || 0); this.qk = k; this.tone_(up ? 0.22 : 0.9); }
   tone_(s) { if (this.ctx) this.lp.frequency.setTargetAtTime(this.mf ? 520 : 20000 * 0.075 ** (this.qk || 0), this.ctx.currentTime, s); }
+  /** 空の低い声。st: 曲の調 */
+  voice(st = 0, vol = 1) { this.se('voice_lo', { vol, vary: 0, rate: ST(st) }); }
+  /** くり返さない曲を 1 回だけ鳴らす。戻り値: 止める関数 */
+  async once(n, { vol = 1, st = 0, fade = 1.2 } = {}) { const c = this.ctx; if (!c) return () => {}; let b; try { b = await this.load(n); } catch { return () => {}; } const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = ST(st); g.gain.value = vol; s.connect(g); g.connect(this.gB); s.start(); s.onended = () => g.disconnect(); this.buf.delete(n); return () => { g.gain.setTargetAtTime(0, c.currentTime, fade / 3); setTimeout(() => { try { s.stop(); } catch { /* 停止済み */ } }, fade * 1500); }; }
   /** 三和音が鳴るあいだ、曲が一歩さがる */
   dip() { const g = this.gB?.gain, t = this.ctx?.currentTime; if (!g) return; const v = this.vol.bgm ** 1.6 * this.duck; g.cancelScheduledValues(t); g.setTargetAtTime(v * 0.5, t, 0.03); g.setTargetAtTime(v, t + 0.38, 0.28); }
   /** 効果音は 1 つの束から切り出す (tools/pack-se.mjs) */

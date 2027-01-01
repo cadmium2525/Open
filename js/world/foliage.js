@@ -74,6 +74,10 @@ export class Foliage {
   }
   /** 空島の木や岩を足す。L: [[x, y, z, 大きさ, 向き 0〜1, 種類 + 10×色の番号]…] */
   addSky(I, L) { const n0 = this.obj.length / 8, O = new Float32Array(this.obj.length + L.length * 8); O.set(this.obj); const c = { x: I.x, z: I.z, y0: 1e9, y1: -1e9, i: [], rad: I.R * 1.15 }; L.forEach(([x, y, z, s, r, t], k) => { const a = r * 6.28318, b = t % 10; O.set([x, y - (b === 7 ? s * 0.22 : b === 6 ? s * 0.12 : 0.02), z, s, Math.cos(a), Math.sin(a), r, t], (n0 + k) * 8); c.i.push(n0 + k); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y + 12 * s); const cr = b < 5 ? 0.34 * s : b === 7 ? s * 0.9 : b === 8 ? 0.6 * s : 0; if (cr) this.addCol(x, z, cr, y + (b === 7 ? s * 0.55 : b === 8 ? 3 * s : 9), y - 3); }); this.obj = O; this.list.push(c); }
+  /** 目 e から (x, y, z) までのあいだを、木の葉や大きな岩がさえぎるか (手前 2m と、行き先の 14m は見ない) */
+  hides(e, x, y, z) {
+    const dx = x - e.x, dz = z - e.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, O = this.obj; for (const c of this.list) { const a = (c.x - e.x) * ux + (c.z - e.z) * uz, b = Math.abs((c.x - e.x) * uz - (c.z - e.z) * ux), R = c.rad || 48; if (a < -R || a > L + R || b > R) continue; for (const i of c.i) { const o = i * 8, t = O[o + 7] % 10, s = O[o + 3]; if (t > 4 && t < 6.5) continue; const px = O[o] - e.x, pz = O[o + 2] - e.z, p = px * ux + pz * uz; if (p < 2 || p > L - 14) continue; const q = Math.abs(px * uz - pz * ux), h = (e.y + ((y - e.y) * p) / L - O[o + 1]) / s, r = t < 3 ? (h > 2 && h < 8.6 ? 2.9 : 0.3) : t < 5 ? (h > 0.8 && h < 10 ? 2.5 * (1 - h / 10.5) : 0.3) : 0.8; if (h > 0 && h < (t < 5 ? 10 : 1.2) && q < r * s) return true; } } return false;
+  }
   /** 円柱の当たり判定を登録 */
   addCol(x, z, r, top, bot = -1e9) { const c = [x, z, r, top, bot]; for (let a = Math.floor((x - r - 1) / 8); a <= Math.floor((x + r + 1) / 8); a++) for (let b = Math.floor((z - r - 1) / 8); b <= Math.floor((z + r + 1) / 8); b++) { const k = a * 4096 + b; let l = this.col.get(k); if (!l) this.col.set(k, (l = [])); l.push(c); } return c; }
   /** 円柱との衝突を解決 */

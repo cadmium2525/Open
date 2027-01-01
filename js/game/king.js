@@ -7,6 +7,7 @@ import { Wild } from '../zoo/wild.js';
 import { POSE } from '../zoo/rig.js';
 import { Stand } from '../zoo/stand.js';
 import { zooBody } from '../zoo/body.js';
+import { KING, END } from '../data/tale.js';
 import { TONE } from './data.js';
 import { TC } from '../world/skygim.js';
 import { clamp, damp, rand, pick, TAU } from '../core/util.js';
@@ -54,6 +55,8 @@ class Shade {
 /** 笛の長さと、まぶた (立っているだけの王と、戦う王で同じ) */
 const face = (o, dt) => { o.pipe ||= new Float32Array(8); o.pT ||= new Float32Array(8); for (let i = 0; i < 8; i++) o.pipe[i] = damp(o.pipe[i], o.pT[i], 5, dt); };
 const lid = (o) => { if (!o.open) o.u.uEy.value.x = 1; };
+/** 歌うだけの王 (第二章の終わりの場面) */
+export function singer(g, x, y, z, yaw) { const k = new Stand('unison', { col: GD, sz: SZ1, seed: 3 }); k.pT = new Float32Array(8); k.pipe = new Float32Array(8); for (let i = 0; i < 8; i++) k.pipe[i] = k.pT[i] = SLOPE(i); k.open = 1; k.pos.set(x, y, z); k.yaw = yaw; g.eng.scene.add(k.m); g.eng.cast(k.m, k.d, 0); k.run = (dt) => { face(k, dt); k.update(dt); lid(k); k.u.uD.value.w = 0; }; return k; }
 export class Unison extends Wild {
   constructor(...a) { super(...a); this.lord = { n: 'ひとつ声の王 ユニゾン' }; this.mass = 60; this.ph = 1; this.waves = []; this.fc = this.col = GD; this.cd = 1.4; this.mT2 = 6; this.nC = 0; this.last = ''; }
   lordTick() {} voice() {} cry() {} spoil() {} alert() { this.aggro = true; }
@@ -104,9 +107,7 @@ export class Tutti extends Wild {
 }
 MAKE.own = { unison: Unison, tutti: Tutti };
 const GUARD = 14, KN = 'unison';
-/** 王のせりふ (話す人, 言葉) */
-const T1 = [[KN, '……そなたらか。空の声を、ばらばらにしてまわるのは。'], ['mio', 'ばらばらじゃありません。みんな、もとの声を思い出しただけです。'], [KN, 'もとの声、か。余は、それを聞いてきた。高い者が低い者を笑い、速い者が遅い者を置いていく。声がちがえば、かならず争いになる。'], [KN, 'ならば、ひとつでよい。みなが同じ声で歌えば、だれも傷つかぬ。'], ['akane', 'それ、だれも歌ってないのと同じだよ！'], ['sora', '王さま。あなた自身の声は、どれなんだい。'], [KN, '…………。声を、そろえよ。']];
-const T2 = [[KN, '……いまのは、なんという音だ。'], ['mio', '和音、です。ちがう音が、いっしょに鳴ると、そうなるんです。'], [KN, 'ちがうまま……だれも、けんかをしていなかった。'], ['akane', 'けんかもするよ？ でも、またいっしょに鳴らすの。'], [KN, '余は、忘れていた。はじめに歌ったのは、余の声が、ひとりだけ低かったからだ。……笑われるのが、こわかった。'], ['sora', 'いい声じゃないか。低い音がないと、曲は宙に浮いてしまう。'], [KN, '……この声も、あの中へ、入れてもらえるだろうか。'], ['mio', 'はい。最初のひとつを、鳴らしてください。']];
+/** 勝ったあと、王に会いに行ったとき (話す人, 言葉) */
 const CHAT = [[[KN, 'また来たのか。……うれしい、という音は、これで合っているか。']], [[KN, 'トゥッティたちが、それぞれの名前をほしがっている。六つも考えるのは、なかなかむずかしい。']], [[KN, '余の声は低い。だが、低い者がいると、ほかの声が安心して高く飛べるらしい。'], [KN, 'いままで、だれも教えてくれなかった。……いや、余が聞かなかったのだな。']], [[KN, '下の島の、歌の木。あれは余が小さいころから、毎朝ちがう歌を歌っていた。止めようとしても、止まらなかった。'], [KN, 'いま思えば、いちばん勇気のあるやつだ。']], [[KN, 'メイ先生が、あやまりに来た。余も、あやまった。……それから、ふたりで歌った。'], [KN, '先生は、すこし泣いていた。いい音だった。']], [[KN, 'テンペスタが、また雷で笑うようになった。余の声と、よく合うのだ。むかしから、な。']]];
 export class KingQ {
   constructor(g) { this.g = g; this.law = null; this.mc = null; this.beat = 0; this.ct = { t: 0, n: 0 }; this.S = null; this.sl = []; }
@@ -143,7 +144,7 @@ export class KingQ {
   // ---------------- 戦いのはじまり ----------------
   async start(again) { this.g.save.d.wps.s6 = 1; /* 負けても、宮の音叉から出直せる */
     const g = this.g, D = this.D; if (g.event || g.busy) return; g.event = { k: 'king' }; g.setControl(false); g.busy = true; g.pals.unoffer(); g.combat.clear(); this.setA(); const A = this.A;
-    if (!again && !D.kt) { g.ui.show(false); await this.talk(T1, this.S.k); D.kt = 1; g.save.write(); }
+    if (!again && !D.kt) { g.ui.show(false); await this.talk(KING.a, this.S.k); D.kt = 1; g.save.write(); }
     g.audio.play(null, 0.6); await g.ui.white(true, 420); this.unstage(); g.foes.clear(); g.foes.camps.clear(); g.player.revive(); await Promise.all(['unison', 'tutti'].map((k) => zooBody(k).p)); this.lanes ||= new Lanes(g); g.up.is.staff.show(false); const z0 = A.z - 9;
     g.player.place(A.x, A.z + 11, Math.PI, A.y); g.cam.yaw = 0; g.cam.snap(); g.ui.show(false); const avg = Math.round(g.player.party.reduce((a, m) => a + g.save.char(m.id).lv, 0) / g.player.party.length), lv = this.won ? Math.max(24, avg) : 24; const b = (this.b = g.foes.spawn('unison', A.x, z0, lv, { camp: 'ev', y: A.y, sz: SZ })); { const n = this.won ? 0 : Math.min(4, D.kl || 0); b.max = b.hp = Math.round(b.max / SZ ** 2 * KHP * (1 - 0.1 * n)); b.atk *= KAT * (1 - 0.11 * n); } b.r = 1.0; b.h = 5.2; b.yaw = 0; b.aggro = true; b.safe = true; b.st = 'intro';
     this.sl = Array.from({ length: NS }, (_, i) => { const q = this.post(i), f = g.foes.spawn('tutti', q.x, q.z, lv, { camp: 'ev', y: A.y, minion: true }); f.i = i; f.yaw = q.yaw; f.max = f.hp = Math.round(b.max * 0.052); f.born = 1; return f; }); b.born = 1; this.mc = null; this.setLaw(null); g.event.b = b;
@@ -186,16 +187,16 @@ export class KingQ {
   async win(b) {
     const g = this.g, D = this.D, A = this.A, first = !this.won; g.event.on = false; this.mc = null; this.setLaw(null); this.lanes?.off(); this.halo(26); g.combat.clear(); g.score.reset(); g.slowmo(2.2); g.eng.look.flash.set(1, 1, 1, 0.8); g.audio.se('answer'); g.audio.play(null, 1.2); g.setControl(false); g.busy = true; for (const f of this.sl) if (f.md !== 'free') { f.md = 'choir'; this.freed(f); } D.kw = (D.kw || 0) + 1; const rw = first ? null : g.bank({ dew: 20, coin: 6000, note: 50, fruit3: 1 }); g.save.write(); await sleep(1500); g.ui.show(false); await g.ui.white(true, 420); g.slowT = 0; const z = A.z - 5; b.pos.set(A.x, b.pos.y, z); b.yaw = 0; b.set('kend'); g.player.revive(); const port = g.cam.c.aspect < 1; g.player.place(A.x + (port ? 0.7 : 0), A.z + 3.2, Math.PI, A.y); this.sl.forEach((f, i) => { const a = Math.PI + (i - 2.5) * 0.42; f.go(A.x + Math.sin(a) * 6.4, z + Math.cos(a) * 4.6, a + Math.PI); f.hx = f.pos.x; f.hz = f.pos.z; f.md = 'free'; f.jT = 4 + i; });
     g.cam.play([{ t: 0, p: [port ? 2.6 : 3.2, 1.5, port ? 15 : 11], l: [0, 2.8, 0], f: 44 }, { t: 6, p: [port ? 1.9 : -1.6, 1.7, port ? 12.6 : 8.6], l: [0, 1.7, 0], f: 42 }], { root: v(A.x, A.y, z), ry: 0, len: 1e6, blend: 0 }); await g.ui.white(false, 700); /* 笛が、ひとつずつちがう長さになる。王も、もとの大きさへ */ const s0 = performance.now(); await new Promise((r) => { let k = -1; const f = () => { const t = (performance.now() - s0) / 1000, q = clamp((t - 0.5) / 3.6), e = q * q * (3 - 2 * q); b.sz = SZ + (SZ1 - SZ) * e; b.r = 1 - 0.5 * e; const n = Math.min(7, Math.floor((t - 0.5) / 0.42)); if (n > k) { k = n; b.pT[k] = SLOPE(k); g.audio.tone(EL6[[0, 1, 2, 3, 4, 5, 1, 2][k]], { vol: 0.8, oct: k > 5 ? 12 : k ? 0 : -12 }); g.fx.burst(P.note, v(b.pos.x, b.pos.y + 1.6, b.pos.z), 5, TC[k % 6], { sp: 3, up: 2, size: 0.34, life: 1.6, drag: 1.2 }); g.fx.ground(b.pos, 0.6, 4 + k * 0.7, 0.9, TC[k % 6], 4); } t < 4.6 ? requestAnimationFrame(f) : r(); }; f(); }); b.open = 1; b.set('kbow'); await sleep(900);
-    if (first) await this.talk(T2, b); else await this.talk([[KN, '……みごとな和音だ。もう一度、聞きたくなる。']], b);
+    if (first) await this.talk(KING.b, b); else await this.talk([[KN, '……みごとな和音だ。もう一度、聞きたくなる。']], b);
     await g.ui.white(true, 420); g.foes.clear(); this.clear(); this.fin = 1; g.player.yaw = Math.PI; g.cam.yaw = 0; g.cam.pitch = 0.16; g.cam.stop(); g.cam.snap(); if (first) { D.a.i6 = 0; g.event = { k: 'kend' }; g.ui.white(false, 500); await g.up.q.wake('i6'); return; } g.fence = null; g.event = null; g.player.revive(); await g.ui.white(false, 500); g.busy = false; g.ui.show(true); g.setControl(true); g.audio.play(null, 1); g.ui.got(rw);
   }
   /** 王に勝ったあとの会話の途中で閉じたとき: 会話から続ける (もう一度たたかわなくてよい) */
   async resume() {
-    const g = this.g, D = this.D, p = g.player; if (g.event || g.busy || this.won) return; g.event = { k: 'kend' }; g.setControl(false); g.busy = true; g.ui.show(false); g.pals.unoffer(); await g.ui.white(true, 420); g.foes.clear(); g.foes.camps.clear(); this.fin = 1; this.unstage(); this.stage(0); const k = this.S.k; p.place(k.pos.x, k.pos.z + 4.4, Math.PI, k.pos.y + 0.5); g.cam.yaw = 0; g.cam.snap(); await g.ui.white(false, 420); await this.talk(T2, k); g.ui.show(false); await g.ui.white(true, 420); p.yaw = Math.PI; g.cam.yaw = 0; g.cam.pitch = 0.16; g.cam.stop(); g.cam.snap(); D.a.i6 = 0; g.ui.white(false, 500); await g.up.q.wake('i6');
+    const g = this.g, D = this.D, p = g.player; if (g.event || g.busy || this.won) return; g.event = { k: 'kend' }; g.setControl(false); g.busy = true; g.ui.show(false); g.pals.unoffer(); await g.ui.white(true, 420); g.foes.clear(); g.foes.camps.clear(); this.fin = 1; this.unstage(); this.stage(0); const k = this.S.k; p.place(k.pos.x, k.pos.z + 4.4, Math.PI, k.pos.y + 0.5); g.cam.yaw = 0; g.cam.snap(); await g.ui.white(false, 420); await this.talk(KING.b, k); g.ui.show(false); await g.ui.white(true, 420); p.yaw = Math.PI; g.cam.yaw = 0; g.cam.pitch = 0.16; g.cam.stop(); g.cam.snap(); D.a.i6 = 0; g.ui.white(false, 500); await g.up.q.wake('i6');
   }
   /** 第二章の終わり: 空の島々を見わたす (isle.js の wake から) */
   async finale() {
-    const g = this.g, L = this.g.up.is.list, I = L[5].I, a = L[0].I; await g.ui.white(true, 600); g.audio.play('dawn', 0.6); g.focusLock = true; g.focus.set(I.x, I.y, I.z); g.cam.play([{ t: 0, p: [I.x + 46, I.y + 30, I.z + 74], l: [I.x - 10, I.y + 2, I.z - 20], f: 56 }, { t: 26, p: [I.x + 92, I.y + 62, I.z + 120], l: [(I.x + a.x) / 2, I.y - 60, (I.z + a.z) / 2], f: 60, lin: true }], { abs: true, len: 1e6, blend: 0 }); await g.ui.white(false, 900); await g.ui.ending('空に、それぞれの歌が戻った。', '高い声も、低い声も、ふぞろいのまま重なって、<br>空は、ひとつの曲になった。<br>王は、いちばん低い声で、その端に加わった。<br>——旅は、まだ続く。', '第二章「空の五線譜」 おわり'); await g.ui.white(true, 500); g.focusLock = false; g.cam.stop(); g.cam.snap(); g.audio.play(null, 1); g.ui.white(false, 700);
+    const g = this.g, L = this.g.up.is.list, I = L[5].I, a = L[0].I; await g.ui.white(true, 600); g.audio.play('dawn', 0.6); g.focusLock = true; g.focus.set(I.x, I.y, I.z); g.cam.play([{ t: 0, p: [I.x + 46, I.y + 30, I.z + 74], l: [I.x - 10, I.y + 2, I.z - 20], f: 56 }, { t: 26, p: [I.x + 92, I.y + 62, I.z + 120], l: [(I.x + a.x) / 2, I.y - 60, (I.z + a.z) / 2], f: 60, lin: true }], { abs: true, len: 1e6, blend: 0 }); await g.ui.white(false, 900); await g.tale.lastChord(); await g.ui.ending(...END.c2); await g.ui.white(true, 500); g.tale.lastEnd(); g.focusLock = false; g.cam.stop(); g.cam.snap(); g.audio.play(null, 1); g.ui.white(false, 700);
   }
   /** 負けた */
   lose() { if (!this.won) this.D.kl = Math.min(4, (this.D.kl || 0) + 1); this.g.save.write(); this.clear(); }

@@ -2,29 +2,27 @@
 import * as T from '../../lib/three.min.js';
 import { P, COL } from './fx.js';
 import { GUEST } from './data.js';
+import { LAND, AFTER } from '../data/tale.js';
 import { Stand } from '../zoo/stand.js';
 import { ZSIZE } from '../zoo/size.js';
 import { ISLES, FOLKAT } from '../data/sky.js';
 import { rand } from '../core/util.js';
 const v = (x, y, z) => new T.Vector3(x, y, z), GRAY = [0.62, 0.62, 0.68];
-/** k: 種類 / el: その人の音 / a: 声をとられているあいだ / b: もどったあと */
+/** k: 種類 / el: その人の音 (話す言葉は data/tale.js) */
 export const FOLK = {
-  i1: { k: 'hasukarina', el: 'light', n: 'ナナばあ', t: '池の番人', a: [['nana', 'あ、あ、あ。……すまないねえ。この高さの声しか、出せなくなってしまった。'], ['nana', '上の宮の王さまが、空じゅうの声をひとつにそろえたのさ。「みなが同じなら、けんかは起きない」と言ってね。'], ['mio', '池の水も、止まってしまったんですね。'], ['nana', '下の池から順に、鈴を鳴らしておくれ。水は、自分の音を忘れちゃいないよ。']],
-    b: [['nana', 'ああ、もとの声だ。しわがれているだろう？ でも、これがいいんだよ。'], ['nana', 'むかし、空の合唱隊に、とても低い声の子がいてね。みんなが笑うものだから、だんだん歌わなくなった。'], ['nana', '……あの子は、いまごろどうしているかねえ。']] },
-  i2: { k: 'meestro', el: 'wind', n: 'メイ先生', t: '合唱隊の先生', a: [['mei', 'ようこそ、雲の牧野へ。……羊たちは、みんな同じ「メ」しか言えません。'], ['mei', 'わたしは、空の合唱隊の先生でした。声をそろえなさい、とばかり教えていた。……王は、それをそのとおりにしただけなのです。'], ['sora', 'いやな言いかたをするね、先生。'], ['mei', '空に浮かぶ、風の輪をくぐってください。風が通れば、風車が歌を思い出します。']],
-    b: [['mei', 'ばらばらの「メエ」が、こんなにきれいだったとは。'], ['mei', '低い声の子に、わたしは言ったのです。「きみは、口だけ動かしていなさい」と。'], ['mei', '……あやまりたい。ずっと、そう思っています。']] },
-  i3: { k: 'hotalto', el: 'ice', n: 'ポルカ', t: '夜ふかしの子', a: [['polka', 'しーっ。星が、歌のとちゅうで止まってるの。'], ['polka', 'ないしょだよ。王さまはね、夜になると、ひとりでここへ来るの。池に向かって、すごーく低い声で、なにか歌ってた。'], ['akane', 'えっ、王さまって歌うの？'], ['polka', '星の歌を聞いて、鳴った順に葉っぱをふんでみて。つづきが、わかるかも。']],
-    b: [['polka', '星座が、つづきを歌った！'], ['polka', 'ね、王さまの低い歌、これとぴったり合うの。下でささえてるみたいに。'], ['polka', '王さまも、いっしょに歌えばいいのにね。']] },
-  i4: { k: 'kakkodoki', el: 'thunder', n: 'ゼンさん', t: '時計番', a: [['zen', 'カッ、カッ、カッ。……「コウ」が出ない。いらぬ音だと言って、王が外していったのだ。'], ['zen', 'うしろの大きなオルゴールも、六つの音を鳴らすものだった。いまは、ひとつを打つだけだ。'], ['mio', 'ちがう音を、もう一度おぼえてもらえばいいんですね。'], ['zen', '三本の柱のそばで、和音を二度ずつ鳴らしてくれ。柱に音がたまれば、胴が目を覚ます。']],
-    b: [['zen', 'カッコウ！ カッコウ！ ……失礼、うれしくてな。'], ['zen', '王は小さいころ、この機関の音をよく聞きに来た。いちばん低い歯車の前に、日が暮れるまで座っていたよ。'], ['zen', '「この音がないと、ぜんぶ止まっちゃうんだね」と、うれしそうに言ってな。']] },
-  i5: { k: 'teruteso', el: 'water', n: 'ヒヨリ', t: 'てるてるぼうず', a: [['hiyori', 'あめ、あめ、あめ……。晴れの歌が、うたえないの。'], ['hiyori', '嵐の竜はね、王さまの、たったひとりの友だちだったんだ。低い声を、雷みたいでかっこいいって。'], ['akane', '友だちの声まで、とっちゃったの！？'], ['hiyori', 'だから、あばれてるの。骨のまんなかの、嵐の芯に触れて。……止めてあげて。']],
-    b: [['hiyori', '虹だ！ ……竜が、鳴いたよ。やさしい声で。'], ['hiyori', 'あのね、「あいつを、たのむ」って言ってた。'], ['sora', 'まかせて、って伝えてくれるかい。']] },
-  i6: { k: 'kagechorus', el: 'fire', n: 'いち・に・さん', t: '三人の影', a: [['kage', 'ようこそ。ようこそ。ようこそ。'], ['kage', '……ほんとうは、三人とも、ちがうことを言いたいのに。'], ['kage', '王さまは、玉座の前だよ。いばって見えるけど、はじめて命令した日、手がふるえてた。'], ['mio', '……こわかったのは、王さまのほうかもしれません。']],
-    b: [['kage', '「また来たね！」「お茶にする？」「聞いて、王さまが歌ってるよ」'], ['kage', 'いっぺんに言うと、だれも聞きとれないね。……えへへ、それがいいんだ。']] },
+  i1: { k: 'hasukarina', el: 'light', n: 'ナナばあ', t: '池の番人' },
+  i2: { k: 'meestro', el: 'wind', n: 'メイ先生', t: '合唱隊の先生' },
+  i3: { k: 'hotalto', el: 'ice', n: 'ポルカ', t: '夜ふかしの子' },
+  i4: { k: 'kakkodoki', el: 'thunder', n: 'ゼンさん', t: '時計番' },
+  i5: { k: 'teruteso', el: 'water', n: 'ヒヨリ', t: 'てるてるぼうず' },
+  i6: { k: 'kagechorus', el: 'fire', n: 'いち・に・さん', t: '三人の影' },
 };
 const ID = { i1: 'nana', i2: 'mei', i3: 'polka', i4: 'zen', i5: 'hiyori', i6: 'kage' }; for (const i in FOLK) { const F = FOLK[i]; GUEST[ID[i]] = { n: F.n, t: F.t, el: F.el }; }
 export class Folk {
   constructor(up) { this.up = up; this.g = up.g; this.s = null; this.id = null; this.nt = 1; }
+  get who() { return ID[this.id]; }
+  /** 3 人のそばへ来る (島の歌がもどったあと、お礼を言いに) */
+  come() { const s = this.s, g = this.g, p = g.player; if (!s || Math.hypot(s.pos.x - p.pos.x, s.pos.y - p.pos.y, s.pos.z - p.pos.z) < 8) return; const D = 3.2 + s.H * 0.3; let b = null, bs = 1e9; for (let i = 0; i < 24; i++) { const a = p.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.262, x = p.pos.x + Math.sin(a) * D, z = p.pos.z + Math.cos(a) * D, y = g.world.ground(x, z, p.pos.y + 2), c = Math.abs(y - p.pos.y) + i * 0.02 + (g.world.waterAt(x, z) > y ? 3 : 0); if (y > -1e8 && c < bs) { bs = c; b = [x, y, z]; } } if (!b || bs > 2.4) return; s.pos.set(...b); s.y0 = b[1]; s.vel.set(0, 0, 0); s.air = false; s.yaw = Math.atan2(p.pos.x - b[0], p.pos.z - b[2]); g.fx.burst(P.note, s.pos, 8, COL[FOLK[this.id].el], { sp: 2, up: 2, size: 0.3, life: 1.2 }); }
   won(id) { return !!this.up.d.a[id]; }
   clear() { const s = this.s; if (!s) return; this.g.eng.uncast(s.m); s.dispose(); this.s = this.id = null; }
   /** いちばん近い島の住人だけを出しておく */
@@ -41,8 +39,7 @@ export class Folk {
   make(I) { const g = this.g, F = FOLK[I.id], at = FOLKAT[ISLES.findIndex((q) => q.id === I.id)], s = new Stand(F.k, { col: COL[F.el], seed: 5, sz: 1.3 }); s.pos.set(I.x + at[0], 0, I.z + at[1]); s.pos.y = s.y0 = g.world.ground(s.pos.x, s.pos.z, 1e3); s.H = (ZSIZE[F.k]?.[0] || 1) * 1.3; s.yaw = Math.atan2(at[0], at[1]); s.m.frustumCulled = true; g.eng.scene.add(s.m); g.eng.cast(s.m, s.d, 0); this.s = s; this.id = I.id; }
   acts(l) { const g = this.g, s = this.s, p = g.player.pos; if (!s || g.event || g.busy || Math.hypot(s.pos.x - p.x, s.pos.z - p.z) > 3.4 || Math.abs(s.pos.y - p.y) > 2.5) return; l.push({ id: 'fk', t: `${FOLK[this.id].n}と話す`, ic: 'note', fn: () => this.talk() }); }
   async talk() {
-    const g = this.g, id = this.id, s = this.s, F = FOLK[id], w = this.won(id), me = ID[id], K = (this.up.d.fk ||= {}); if (g.busy || !s) return; g.setControl(false); g.busy = true; g.pals.unoffer(); g.ui.show(false); g.lookTalk(true); const f0 = g.onSpeak; let n = 0;
-    g.onSpeak = (q) => { if (q !== me) return f0(q); g.spk = null; const port = g.cam.c.aspect < 1, H = s.H, D = H * (port ? 2.5 : 2.2) + 0.9, sd = (n++ % 2 ? -0.32 : 0.3) * D; for (const o of g.stage) o.m.a.visible = false; g.cam.play([{ t: 0, p: [sd, H * 0.8 + 0.12, D], l: [0, H * (port ? 0.42 : 0.52), 0], f: 34 }, { t: 9, p: [sd * 0.7, H * 0.82 + 0.12, D * 0.95], l: [0, H * (port ? 0.42 : 0.52), 0], f: 34, lin: true }], { root: s.pos, ry: s.yaw, len: 1e6, blend: 0 }); g.eng.look.focus = D; g.audio.tone(w ? F.el : 'light', { vol: 0.4, oct: w ? 0 : -12 }); if (w) s.joy = 1; return true; };
-    await g.ui.talk(w ? F.b : F.a); g.lookTalk(false); g.busy = false; g.ui.show(true); g.setControl(true); if (w && !K[id]) { K[id] = 1; g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL[F.el], { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 10, note: 10 }); g.ui.toastBuff(`${F.n}からのお礼`, 'light'); g.save.write(); }
+    const g = this.g, id = this.id, s = this.s, F = FOLK[id], w = this.won(id), K = (this.up.d.fk ||= {}), T = g.tale; if (g.busy || !s) return; if (!w && !T.seen('l_' + id)) return T.land(id); g.setControl(false); g.busy = true; g.pals.unoffer(); g.ui.show(false); T.hide();
+    await T.talk(w ? AFTER[id] : LAND[id].slice(-1), T.folkCast()); g.busy = false; g.ui.show(true); g.setControl(true); if (w && !K[id]) { K[id] = 1; g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL[F.el], { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 10, note: 10 }); g.ui.toastBuff(`${F.n}からのお礼`, 'light'); g.save.write(); }
   }
 }

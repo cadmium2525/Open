@@ -5,6 +5,7 @@ import { P, COL } from './fx.js';
 import { MOOD, SKYWP, SKYCH, RISE } from '../data/sky.js';
 import { IsleQ, ORDER } from './isle.js';
 import { Folk } from './folk.js';
+import { DAWN } from '../data/tale.js';
 import { clamp, damp, rand, smooth, TAU } from '../core/util.js';
 const sleep = (t) => new Promise((r) => setTimeout(r, t)); const v = (x, y, z) => new T.Vector3(x, y, z); const EL6 = ['water', 'wind', 'ice', 'thunder', 'fire', 'light'];
 export class Upper {
@@ -47,7 +48,7 @@ export class Upper {
   woke() { this.g.save.write(); }
   /** 第二章のはじまり: 歌の木が空へ呼びかけ、五線の帯と、昇る水があらわれる */
   async dawn() {
-    const g = this.g, D = g.save.d, W = g.world, ui = g.ui; if (g.busy) return; g.setControl(false); g.busy = true; g.pals.unoffer(); ui.show(false); g.lookTalk(true); await ui.talk([['mio', '歌の木が……空に向かって、呼びかけています。'], ['sora', '返事がある。……でも、ひとつだけだ。ずっと同じ高さの、ひとつだけの音。'], ['akane', '空の上に、だれかいるってこと！？']]); g.lookTalk(false);
+    const g = this.g, D = g.save.d, W = g.world, ui = g.ui; if (g.busy) return; g.setControl(false); g.busy = true; g.pals.unoffer(); ui.show(false); g.tale.hide(); await g.tale.talk(DAWN.L);
     await ui.white(true, 700); ui.wait?.('空の扉をひらいています…'); await sleep(60); await this.open(); D.sky.on = 1; this.sync(true); const L = this.is.land, S = this.is.staff, top = S.open; S.open = -1; L.rise.go = 0; L.rise.awk.value = 0; g.save.write(); ui.wait?.(null); const hour = g.sky.hour; g.sky.setTime(16.4); g.sky.need = true; const y = W.ground(0, 96, 200), c = v(0, y, 96); g.focus.copy(c); g.focusLock = true; g.audio.play(null, 0.5); g.audio.se('heal', { vol: 0.8 });
     g.cam.play([{ t: 0, p: [36, y + 6, 190], l: [0, y + 15, 96], f: 48 }, { t: 5.5, p: [24, y + 9, 200], l: [0, y + 30, 96], f: 56 }], { abs: true, len: 1e6, blend: 0 }); await ui.white(false, 900); g.audio.play('dawn', 0.4); for (let i = 0; i < 9; i++) g.fx.after(0.3 + i * 0.42, () => { const e = EL6[[3, 0, 1, 2, 3, 1, 0, 4, 5][i]]; g.audio.tone(e, { vol: 0.5, oct: i ? 0 : -12 }); g.fx.ringBurst(P.note, v(0, y + 6 + i * 2, 96), 16, COL[e], { R: 3, sp: 3, up: 9, size: 0.8, life: 3, drag: 0.5 }); }); await sleep(1500); const beam = g.fx.column(0, c, 6, 150, 4.5, COL.gold, 0.9); g.audio.se('tower'); g.cam.shake(0.5); g.eng.look.flash.set(1, 1, 1, 0.6); await sleep(3000);
     // 空: 五線が、いちばん下の島までのびる
@@ -62,7 +63,7 @@ export class Upper {
   song(nt) { const id = (this.sg = this.isle?.id || this.sg || 'i1'), on = this.d.a[id]; return id === 'i3' ? 'star' : (id === 'i5' || id === 'i6') && !on ? 'hush' : nt ? 'star' : 'sky'; }
   /** 島に近づくほど、その島の空の色になる。snap: すぐに切りかえる (移動のあと) */
   mood(dt, snap) {
-    if (!this.is) return; const g = this.g, S = g.sky, p = g.player.pos; let b = null, k = 0; for (const o of this.is.list) { const M = (this.d.a[o.I.id] && MOOD[o.I.id + '_']) || MOOD[o.I.id]; if (!M) continue; const q = smooth(o.I.R + 82, o.I.R + 8, Math.hypot(p.x - o.I.x, p.z - o.I.z)) * smooth(78, 30, Math.abs(p.y - o.I.y - 6)); if (q > k) { k = q; b = M; } }
+    if (!this.is || this.off) return; const g = this.g, S = g.sky, p = g.player.pos; let b = null, k = 0; for (const o of this.is.list) { const M = (this.d.a[o.I.id] && MOOD[o.I.id + '_']) || MOOD[o.I.id]; if (!M) continue; const q = smooth(o.I.R + 82, o.I.R + 8, Math.hypot(p.x - o.I.x, p.z - o.I.z)) * smooth(78, 30, Math.abs(p.y - o.I.y - 6)); if (q > k) { k = q; b = M; } }
     if (b && b !== this.M) { if (this.k > 0.05 && this.M) k = 0; else this.M = b; } this.k = snap ? k : damp(this.k, k, 1.9, dt); if (!k && this.k < 0.004) { this.k = 0; if (this.base !== null) { S.weather = S.storm = 0; S.setTime(this.base); this.base = null; this.dim = 0; G.uWind.value.z = this.wz; } return; }
     if (this.base === null) { this.base = S.hour; this.wz = G.uWind.value.z; } const M = this.M; let h = this.base; if (M.h !== undefined) { let d = (((M.h - h) % 24) + 24) % 24; if (d > 20) d -= 24; h += d * this.k; } h = ((h % 24) + 24) % 24; const w = (M.w || 0) * this.k; this.dim = (M.dim || 0) * this.k; G.uWind.value.z = this.wz * (1 + (M.wind || 0) * this.k);
     if (snap || (++this.ph % 2 === 0 && (Math.abs(h - S.hour) > 0.012 || Math.abs(w - S.weather) > 0.004))) { S.weather = w; S.storm = (M.storm || 0) * this.k; S.setTime(h); this.fg = G.uFog.value.x; } if (M.fog && this.fg) G.uFog.value.x = this.fg + M.fog * this.k; if (snap) S.need = true;
