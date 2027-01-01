@@ -59,14 +59,27 @@ export function fit(c, { y: Y, eye = {}, brow = {}, mouth = {}, nose = {}, side 
   for (const x of c.g.nodes) if (/FaceEye$/.test(x.name) && x.translation) x.translation = [x.translation[0], x.translation[1] + eye.y - ey0, x.translation[2]]; // 目の骨も一緒に
 }
 
-/** 目を閉じる表情では、瞳と光を、閉じたまつ毛の線の高さまでたたむ (大きくした瞳が、まぶたの下からのぞかないように)。ex 目の中心の x、tip 目じりのまつ毛の先がはじまる x (先だけが上に取り残されて、とげにならないように下ろす) */
-export function shut(c, ex, names = ['blink', 'joy'], tip = 0) {
+/** 目を閉じる表情では、瞳と光を、閉じたまつ毛の線の高さまでたたむ (大きくした瞳が、まぶたの下からのぞかないように)。ex 目の中心の x */
+export function shut(c, ex, names = ['blink', 'joy']) {
   const v = c.verts, P = v.pos, n = P.length / 3, nm = (i) => c.mats[v.mat[i]].name || '', kd = (i) => c.mats[v.mat[i]].kind;
   for (const m of names) {
     const M = c.morphs[m]; if (!M) continue; let s = 0, k = 0; for (const [i, x, y] of M) if (kd(i) === 'lash' && !/Brow/.test(nm(i)) && abs(abs(P[i * 3] + x) - ex) < 0.006) { s += P[i * 3 + 1] + y; k++; }
     if (!k) continue; s /= k; const is = (i) => kd(i) === 'iris' || kd(i) === 'eyehl'; c.morphs[m] = M.filter(([i]) => !is(i)); for (let i = 0; i < n; i++) if (is(i)) c.morphs[m].push([i, 0, (s - P[i * 3 + 1]) * 0.94, -0.003]);
-    if (tip) { const D = new Map(c.morphs[m].map((d) => [d[0], d])), L = []; for (let i = 0; i < n; i++) if (kd(i) === 'lash' && !/Brow/.test(nm(i))) L.push(i); const Y = (i) => P[i * 3 + 1] + (D.get(i)?.[2] || 0), X = (i) => abs(P[i * 3] + (D.get(i)?.[1] || 0)), R = L.filter((i) => X(i) > tip - 0.004 && X(i) < tip).map(Y).sort((a, b) => a - b), y0 = R[Math.floor(R.length * 0.8)]; if (y0 != null) for (const i of L) { const x = X(i), lim = y0 + 0.0008 + 0.10 * (x - tip); if (x >= tip && Y(i) > lim) { const d = D.get(i), k = lim - Y(i); if (d) d[2] += k; else c.morphs[m].push([i, 0, k, 0]); } } }
   }
+}
+/** まばたき: 瞳はつぶさず、下りてくるまぶたで隠す (閉じた線より下に出る所だけを、線まで上げる)。目じりのまつ毛は、まぶたのふちを軸に下へ回す (元の変形は、先だけを上と外に残すので、とげに見える)。
+    th 回す角度 (度)、k 先の長さ、u0〜u1 回しはじめと、回しきる所 (まつ毛の絵の横の位置) */
+export function lids(c, { th = 50, k = 0.7, u0 = 0.70, u1 = 0.93 } = {}) {
+  const v = c.verts, P = v.pos, n = P.length / 3, nm = (i) => c.mats[v.mat[i]].name || '', kd = (i) => c.mats[v.mat[i]].kind, D = new Map((c.morphs.blink || []).map((d) => [d[0], d])); if (!D.size) return;
+  const L = [], I = [], W = [], E = [[], []], ty = (i) => (/Eyelash/.test(nm(i)) ? 1 : /Eyeline/.test(nm(i)) ? 2 : 0), U = (i) => (v.uv[i * 2] >= 0.5 ? v.uv[i * 2] : 1 - v.uv[i * 2]), V = (i) => v.uv[i * 2 + 1], sd = (i) => (P[i * 3] > 0 ? 1 : -1);
+  const at = (i) => [Math.abs(P[i * 3]), P[i * 3 + 1], P[i * 3 + 2]], go = (i) => { const d = D.get(i), s = sd(i); return d ? [Math.abs(P[i * 3]) + d[1] * s, P[i * 3 + 1] + d[2], P[i * 3 + 2] + d[3]] : at(i); }, put = (i, p) => D.set(i, [i, (p[0] - Math.abs(P[i * 3])) * sd(i), p[1] - P[i * 3 + 1], p[2] - P[i * 3 + 2]]);
+  for (let i = 0; i < n; i++) { const t = ty(i); if (t) { if (V(i) < 0.47 || U(i) > (t === 1 ? 0.84 : 0.86)) L.push(i); if (t === 1 && abs(V(i) - 0.47) < 0.012) E[P[i * 3] > 0 ? 0 : 1].push([U(i), at(i), go(i)]); } else if (kd(i) === 'iris' || kd(i) === 'eyehl') I.push(i); else if (kd(i) === 'eyewhite') W.push(i); }
+  const tb = E.map((e) => { e.sort((a, b) => a[0] - b[0]); return e.filter((x, i) => !i || x[0] - e[i - 1][0] > 0.0006); }), ed = (i, q) => { const e = tb[P[i * 3] > 0 ? 0 : 1], u = U(i); let j = e.findIndex((x) => x[0] >= u); if (j === 0) return e[0][q]; if (j < 0) return e.at(-1)[q]; const a = e[j - 1], b = e[j], w = (u - a[0]) / (b[0] - a[0]); return a[q].map((x, m) => mix(x, b[q][m], w)); };
+  const ln = tb.map((e) => e.map((x) => [x[2][0], x[2][1]]).sort((a, b) => a[0] - b[0])), Y = (i) => lin(ln[P[i * 3] > 0 ? 0 : 1], Math.abs(P[i * 3])), nw = [];
+  for (const i of L) { const w = ss(u0, u1, U(i)); if (w <= 0) continue; const p = at(i), e = ed(i, 1), g = go(i), f = ed(i, 2), o = [p[0] - e[0], p[1] - e[1]], a = -th * Math.PI / 180 * w * (ty(i) === 2 ? mix(0.25, 1, ss(0.10, 0.30, V(i))) : 1), q = mix(1, o[1] < 0 ? 0.25 : k, w); nw.push([i, [mix(g[0], f[0] + (o[0] * Math.cos(a) - o[1] * Math.sin(a)) * q, w), mix(g[1], f[1] + (o[0] * Math.sin(a) + o[1] * Math.cos(a)) * q, w), g[2]]]); }
+  for (const i of W) { const p = at(i), w = ss(0.050, 0.062, p[0]) * (tb[0].at(-1)[1][0] > 0.055 ? 1 : 0), g = go(i); if (w > 0) nw.push([i, [mix(g[0], p[0] - 0.1 * (p[0] - 0.05), w), mix(g[1], Y(i), w), g[2]]]); }
+  for (const i of I) { const p = at(i); nw.push([i, [p[0], Math.max(p[1], Y(i) + 0.0015), p[2]]]); }
+  for (const [i, p] of nw) put(i, p); c.morphs.blink = [...D.values()];
 }
 /** 笑った顔のまゆ: 内側が下がる怒りまゆをやめて、全体を少し上げる */
 export function brows(c, { up = 0.0055, arch = 0.0015 } = {}) { const { verts, mats, morphs } = c, P = verts.pos, I = []; let x0 = 9, x1 = 0; for (let i = 0; i < P.length / 3; i++) if (/Brow/.test(mats[verts.mat[i]].name || '')) { I.push(i); x0 = Math.min(x0, Math.abs(P[i * 3])); x1 = Math.max(x1, Math.abs(P[i * 3])); } const S = new Set(I); for (const m of ['joy', 'fun']) { const k = m === 'joy' ? 1 : 0.4; morphs[m] = (morphs[m] || []).filter(([i]) => !S.has(i)); for (const i of I) { const u = (Math.abs(P[i * 3]) - x0) / (x1 - x0); morphs[m].push([i, 0, (up + arch * Math.sin(Math.PI * Math.min(1, u * 1.1))) * k, 0]); } } }
