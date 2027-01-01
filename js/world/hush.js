@@ -15,10 +15,14 @@ export class Hush {
   }
   /** いまのセーブに合わせて塗りなおす */
   bake(D) {
+    this.heal(D.sky?.a?.i6 ? 400 : -20);
     const C = CAMPS.map((c) => [c.x, c.z, !!D.camps[c.id]]), W3 = TOWERS.map((t) => [t.x, t.z, !!D.towers[t.id]]), all = W3.every((t) => t[2]) || D.boss > 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; let v = all ? 0 : this.b[j * N + i]; for (const t of W3) { const d = Math.hypot(x - t[0], z - t[1]); if (t[2]) v *= sm(300, 420, d); else v = Math.max(v, sm(120, 70, d)); } for (const c of C) { const d = Math.hypot(x - c[0], z - c[1]); if (d > 90) continue; if (c[2]) v *= sm(46, 84, d); else if (!all) v = Math.max(v, sm(74, 40, d)); } if (!D.boss) v = Math.max(v, sm(232, 172, Math.hypot(x - ARENA.x, z - ARENA.z))); /* しじまの庭だけは、主の棒がおりるまで、色がもどらない */ this.d[j * N + i] = Math.round(v * sm(19, 34, Math.hypot(x - NIWA.x, z - NIWA.z)) * 255); /* 庭の中では、音がやまない */ }
     this.t.needsUpdate = true;
   }
+  /** しじまの庭の紫が引いて、草の色がもどった半径 (第二章の終わりで、ぜんぶもどる) */
+  heal(r) { G.uGdn.value = r; }
+  get healed() { return G.uGdn.value > 300; }
   /** (x,z) の色のぬけ具合 0〜1 */
   at(x, z) { const f = (a) => clamp(Math.floor(((a + W / 2) / W) * N), 0, N - 1); let v = sm(0.4, 0.6, this.d[f(z) * N + f(x)] / 255); for (const r of this.R) v *= 1 - Math.min(r.w, 1) * sm(r.z, r.z - 3, Math.hypot(x - r.x, z - r.y)); return v; }
   /** 音がひびいて、輪のかたちに色がもどる。keep: もどったままの秒数 (0 = 塗りなおしが済むまで) */

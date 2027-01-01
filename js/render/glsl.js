@@ -11,6 +11,8 @@ uniform vec4 uMap; uniform vec3 uTnA, uTnB; // uMap: 地面の図の左上 xz, 1
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
 uniform sampler2D uHeight, uNormTex, uMaskA, uMaskB, uNoise, uSkyLUT, uTerrShadow, uHist, uHush;
+uniform float uGdn; // しじまの庭の色がもどった半径 (負: まだ)
+float gdn(vec2 xz){ return smoothstep(uGdn-9.,uGdn+5.,length(xz-vec2(-580.,-480.))); }
 uniform vec4 uHushR[4]; // しじまに色がもどる輪: x,z 中心, z 半径, w 強さ
 uniform sampler2DShadow uShadow; uniform mat4 uShM[2]; uniform vec4 uShInfo; // x 1/size
 uniform vec2 uRes;
@@ -51,7 +53,7 @@ float hushLine(float s,vec2 xz){ if(s<.02||s>.42) return 0.; float v=(s-.06)/.06
 // 広がっていく輪のふち (w が 1 をこえているあいだだけ光る)
 float hushEdge(vec2 xz){ float e=0.; for(int i=0;i<4;i++){ vec4 r=uHushR[i]; if(r.w>1.) e+=(r.w-1.)*smoothstep(1.7,0.,abs(length(xz-r.xy)-r.z+1.2)); } return e; }
 // 草の色 (地面と草の葉で共有して境目をなくす)
-vec3 grassTintB(vec4 b,vec2 xz,float lk,out float hs){ float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g,h0=texture(uHush,wuv(xz)).r; hs=hushS(h0,xz,n2); vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.); return mix(mix(pale(g,hs),vec3(.80,.74,.58),hushLine(h0,xz)*lk),mix(vec3(.17,.12,.26),vec3(.25,.24,.28),hs),c)+vec3(.75,.68,.34)*hushEdge(xz); }
+vec3 grassTintB(vec4 b,vec2 xz,float lk,out float hs){ float n=texture(uNoise,xz*.004).r, n2=texture(uNoise,xz*.021+.37).g,h0=texture(uHush,wuv(xz)).r; hs=hushS(h0,xz,n2); vec3 g=mix(vec3(.105,.235,.035),vec3(.235,.335,.062),smoothstep(.3,.75,n)); g=mix(g,vec3(.32,.37,.105),smoothstep(.58,.85,n2)*.55); g=mix(g,vec3(.17,.33,.115),b.r*.55); g=mix(g,mix(vec3(.37,.225,.055),vec3(.33,.30,.085),n2),b.g*.82); float c=smoothstep(250.,130.,length(xz-vec2(-580.,-480.))+n*60.)*gdn(xz); return mix(mix(pale(g,hs),vec3(.80,.74,.58),hushLine(h0,xz)*lk),mix(vec3(.17,.12,.26),vec3(.25,.24,.28),hs),c)+vec3(.75,.68,.34)*hushEdge(xz); }
 vec3 grassTintH(vec2 xz,float lk,out float hs){ if(uMap.w<1000.){ hs=hush(xz,texture(uNoise,xz*.021+.37).g); float n=texture(uNoise,xz*.009).r,n2=texture(uNoise,xz*.031+.37).g; vec3 g=mix(uTnA,uTnB,smoothstep(.22,.8,n)); return mix(g,mix(uTnB,vec3(dot(uTnB,vec3(.34,.5,.16)))*vec3(1.25,1.1,.6),.4),smoothstep(.55,.85,n2)*.5); } return grassTintB(texture(uMaskB,wuv(xz)),xz,lk,hs); }
 vec3 grassTint(vec2 xz){ float h; return grassTintH(xz,.12,h); }
 `;

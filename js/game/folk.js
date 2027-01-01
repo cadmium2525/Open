@@ -2,7 +2,7 @@
 import * as T from '../../lib/three.min.js';
 import { P, COL } from './fx.js';
 import { GUEST } from './data.js';
-import { LAND, AFTER } from '../data/tale.js';
+import { LAND, AFTER, LATER } from '../data/tale.js';
 import { Stand } from '../zoo/stand.js';
 import { ZSIZE } from '../zoo/size.js';
 import { ISLES, FOLKAT } from '../data/sky.js';
@@ -18,6 +18,8 @@ export const FOLK = {
   i6: { k: 'kagechorus', el: 'fire', n: 'いち・に・さん', t: '三人の影' },
 };
 const ID = { i1: 'nana', i2: 'mei', i3: 'polka', i4: 'zen', i5: 'hiyori', i6: 'kage' }; for (const i in FOLK) { const F = FOLK[i]; GUEST[ID[i]] = { n: F.n, t: F.t, el: F.el }; }
+/** かなしい台詞のあいだは、目をふせて、動きを止める (s.sad) */
+export const downcast = (s, dt) => { s.sk = (s.sk || 0) + ((s.sad ? 1 : 0) - (s.sk || 0)) * Math.min(1, dt * 5); if (s.sk > 0.02) { const E = s.u.uEy.value; E.x = Math.max(E.x, 0.52 * s.sk); E.w *= 1 - s.sk; E.y *= 1 - s.sk; } };
 export class Folk {
   constructor(up) { this.up = up; this.g = up.g; this.s = null; this.id = null; this.nt = 1; }
   get who() { return ID[this.id]; }
@@ -34,12 +36,12 @@ export class Folk {
     if (d < 0.8 && Math.abs(p.y - s.pos.y) < 1.4 && !g.busy) { const k = (0.8 - d) / Math.max(d, 0.05); p.x += (p.x - s.pos.x) * k; p.z += (p.z - s.pos.z) * k; }
     if (s.air) { s.vel.y -= 14 * dt; s.pos.y += s.vel.y * dt; if (s.pos.y <= s.y0) { s.pos.y = s.y0; s.vel.y = 0; s.air = false; } }
     if ((this.nt -= dt) < 0) { this.nt = w ? rand(1.4, 3) : 1.6; if (d < 34 && !g.busy) { const F = FOLK[this.id]; g.fx.emit(P.note, s.pos.x, s.pos.y + s.H + 0.25, s.pos.z, w ? rand(-0.4, 0.4) : 0, w ? 1.1 : 0.6, w ? rand(-0.4, 0.4) : 0, w ? COL[F.el] : GRAY, w ? 0.36 : 0.3, 1.5); if (w && !s.air && Math.random() < 0.5) { s.joy = 1; s.vel.y = 2.8; s.air = true; } if (d < 12) g.audio.tone(w ? F.el : 'light', { vol: w ? 0.2 : 0.12, oct: w ? 0 : -12, pos: s.pos }); } }
-    s.update(dt);
+    s.update(dt); downcast(s, dt);
   }
   make(I) { const g = this.g, F = FOLK[I.id], at = FOLKAT[ISLES.findIndex((q) => q.id === I.id)], s = new Stand(F.k, { col: COL[F.el], seed: 5, sz: 1.3 }); s.pos.set(I.x + at[0], 0, I.z + at[1]); s.pos.y = s.y0 = g.world.ground(s.pos.x, s.pos.z, 1e3); s.H = (ZSIZE[F.k]?.[0] || 1) * 1.3; s.yaw = Math.atan2(at[0], at[1]); s.m.frustumCulled = true; g.eng.scene.add(s.m); g.eng.cast(s.m, s.d, 0); this.s = s; this.id = I.id; }
   acts(l) { const g = this.g, s = this.s, p = g.player.pos; if (!s || g.event || g.busy || Math.hypot(s.pos.x - p.x, s.pos.z - p.z) > 3.4 || Math.abs(s.pos.y - p.y) > 2.5) return; l.push({ id: 'fk', t: `${FOLK[this.id].n}と話す`, ic: 'note', fn: () => this.talk() }); }
   async talk() {
     const g = this.g, id = this.id, s = this.s, F = FOLK[id], w = this.won(id), K = (this.up.d.fk ||= {}), T = g.tale; if (g.busy || !s) return; if (!w && !T.seen('l_' + id)) return T.land(id); g.setControl(false); g.busy = true; g.pals.unoffer(); g.ui.show(false); T.hide();
-    await T.talk(w ? AFTER[id] : LAND[id].slice(-1), T.folkCast()); g.busy = false; g.ui.show(true); g.setControl(true); if (w && !K[id]) { K[id] = 1; g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL[F.el], { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 10, note: 10 }); g.ui.toastBuff(`${F.n}からのお礼`, 'light'); g.save.write(); }
+    await T.talk(w ? (this.won('i6') && LATER[id]) || AFTER[id] : LAND[id].slice(-1), T.folkCast()); g.busy = false; g.ui.show(true); g.setControl(true); if (w && !K[id]) { K[id] = 1; g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL[F.el], { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 10, note: 10 }); g.ui.toastBuff(`${F.n}からのお礼`, 'light'); g.save.write(); }
   }
 }
