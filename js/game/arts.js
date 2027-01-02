@@ -3,6 +3,7 @@
 import * as T from '../../lib/three.min.js';
 import { P, COL } from './fx.js';
 import { Tool, LightRose } from './tools.js';
+import { Pipe } from '../char/pipe.js';
 import { KAGE, TOCCATA } from './shade.js';
 import { WZ } from '../char/anim.js';
 import { rand, pick, clamp, TAU, damp } from '../core/util.js';
@@ -11,7 +12,7 @@ const v = (x, y, z) => new T.Vector3(x, y, z), GOLD = [1, 0.8, 0.32], WHITE = [1
 const bird = (fx, c) => (s, dt) => { const a = Math.atan2(s.vel.x, s.vel.z), w = Math.sin(s.t * 34 + (s.sd ||= rand(9))) * 0.16, sx = Math.cos(a), sz = -Math.sin(a), q = s.pos; fx.sprite(P.glow, q, 0.42, c, 0.12); fx.sprite(P.bird, q, 0.56, c, 1, clamp(sx * 0.2 + w, -0.5, 0.5)); if ((s.pe = (s.pe || 0) + dt) > 0.05) { s.pe = 0; fx.emit(Math.random() < 0.3 ? P.note : P.petal, q.x, q.y, q.z, 0, 0.3, 0, c, Math.random() < 0.3 ? 0.2 : 0.09, 0.5, { drag: 1 }); } };
 export const PRE = {
   drum(m, y, here) { const g = this.g, t = new Tool(g, 'drum', [1, 0.45, 0.15]), x = here.x + Math.sin(y) * 1.75, z = here.z + Math.cos(y) * 1.75, gy = g.world.ground(x, z, here.y + 2); t.m.position.set(x, gy + 0.72, z); t.aim(v(-Math.sin(y) * 0.62, 1, -Math.cos(y) * 0.62)); this.kill('drum'); this.zone({ id: 'drum', life: 1.75, tool: t, bt: 0, each: (dt, s) => { t.to = s.t > 1.35 ? 1.2 : 0; t.up(dt, 14); s.bt = Math.max(0, s.bt - dt * 7); t.m.scale.setScalar(1.08).multiplyScalar(1 + s.bt * 0.13); t.m.position.y = gy + 0.72 - s.bt * 0.16; }, end: () => t.drop() }); g.fx.ground(v(x, gy, z), 0.3, 1.6, 0.4, COL.fire); g.fx.burst(P.smoke, v(x, gy + 0.2, z), 8, [1, 0.86, 0.7], { sp: 2.4, size: 0.5, life: 0.6, drag: 3, end: 2 }); },
-  birds(m) { const g = this.g, t = new Tool(g, 'flute', [0.5, 1, 0.8], 0), ch = m.a.c, h = v(), a = v(), b = v(); g.audio.se('el_wind', { vol: 0.3 }); this.kill('flute'); this.zone({ id: 'flute', life: 0.96, each: (dt, s) => { t.to = s.t > 0.78 || g.player.cur !== m ? 1.2 : 0; t.up(dt, 20); ch.wp('head', h); ch.wp('leftHand', a); ch.wp('rightHand', b); const f = ch.root.rotation.y, k = ch.scale; h.set(h.x + Math.sin(f) * 0.108 * k, h.y - 0.046 * k, h.z + Math.cos(f) * 0.108 * k); t.m.position.copy(h); t.aim(b.sub(h).setY(b.y + 0.02).normalize()); t.m.scale.setScalar(1.18 * k); }, end: () => t.drop() }); void a; },
+  birds(m) { const g = this.g, t = new Tool(g, 'flute', [0.5, 1, 0.8], 0), R = m.a.an.r, pp = (R.pipe = new Pipe(m.a.c, t.m)); pp.sp = 7; pp.sway = 0.3; pp.head = [-2, 4, -4]; g.audio.se('el_wind', { vol: 0.3 }); this.kill('flute'); this.zone({ id: 'flute', life: 0.96, each: (dt, s) => { const out = s.t > 0.7 || g.player.cur !== m; t.to = out ? 1.2 : 0; pp.to = out ? 0 : 1; if (s.t > 0.22) pp.note(6 - (((s.t - 0.22) / 0.07) | 0) % 6); t.up(dt, 20); }, end: () => { t.drop(); if (R.pipe === pp) R.pipe = null; } }); },
 };
 export const SK = {
   ...KAGE,

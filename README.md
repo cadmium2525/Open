@@ -122,7 +122,7 @@
 | `js/zoo/` | モンスター156種の体（`data.js`・`body.js`・`rig.js`）、動き（`moves.js`）、技（`skills.js`）、すみか（`wild.js`）、はじめからいる6種と主の体の着せかえ（`olds.js`）、合体の決まり（`fuse.js`・`mark.js`） |
 | `js/dungeon/` | 逆さ楽堂。階の自動生成（`floor.js`）、見た目（`stage.js`・`tex.js`）、景色と主の一覧（`themes.js`）、進行（`dungeon.js`） |
 | `js/colo/` | コロシアム。建物（`build.js`・`kit.js`・`site.js`）、試合場（`stage.js`）、試合（`duel.js`）、レートと昇格戦の進行（`colo.js`） |
-| `js/char/` | キャラクター、モーション、武器（形は `arms.js`）。歩き方・走り方の個性は `gait.js` の `STYLES` で変えられます |
+| `js/char/` | キャラクター、モーション、武器（形は `arms.js`）、横笛の持ち方と指づかい（`pipe.js`）。歩き方・走り方の個性は `gait.js` の `STYLES` で変えられます |
 | `js/game/` | 進行、戦闘、和音（`chord.js`）、敵、芽吹き（`gacha.js`・`sprout.js`）、装備と道具、庭（`garden.js`）、合体の場面（`birth.js`）、第二章の進行（`upper.js`・`isle.js`）と王との戦い（`king.js`）、セーブと控え（`save.js`・`backup.js`）。数値は `data.js`・`items.js`・`mons.js`（モンスターとランク）にまとまっています |
 | `js/ui/` | 画面の表示。鍵盤と譜面は `hud.js`、音の記号は `glyph.js` |
 | `assets/` | 圧縮済みの素材 |

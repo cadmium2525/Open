@@ -17,7 +17,7 @@ export class Rig {
   _set(bone, want, parentQ) { bone.quaternion.copy(parentQ).invert().multiply(want); }
   /** ground(x,z,y): 足元の高さ。null なら平地 */
   apply(dt, ground, lookAt) {
-    const { c, s } = this, b = c.b, P = this.p, g = (k) => P[KI[k]], q = this.q, v = this.v; const root = c.root; const ry = root.rotation.y, rp = root.position; const cy = Math.cos(ry), sy = Math.sin(ry); const air = clamp(g('air'));
+    const { c, s } = this, b = c.b, P = this.p, g = (k) => P[KI[k]], q = this.q, v = this.v; if (this.pipe) lookAt = this.pipe.pre(P, dt, lookAt); const root = c.root; const ry = root.rotation.y, rp = root.position; const cy = Math.cos(ry), sy = Math.sin(ry); const air = clamp(g('air'));
     // 足の接地
     this._plant(dt, g, ry, rp, cy, sy); const gl = [0, 0]; for (let i = 0; i < 2; i++) { const [fx, fz] = this.ft[i]; let h = 0, sl = 0; if (ground && air < 0.99) { const wx = rp.x + fx * cy + fz * sy, wz = rp.z - fx * sy + fz * cy; const gw = ground(wx, wz, rp.y), K = this.lk[i]; /* 体の上下ではなく地面の高さそのものをならす (坂で足が遅れて沈まないように) */ K.gy = K.gy === undefined || Math.abs(K.gy - gw) > 0.7 ? gw : damp(K.gy, gw, this.plant?.[i] ? 45 : 26, dt); h = clamp(K.gy - rp.y, -0.45, 0.45); const h2 = clamp(ground(wx + sy * 0.14, wz + cy * 0.14, rp.y) - rp.y, -0.6, 0.6); sl = clamp((h2 - h) / 0.14, -0.7, 0.7); h *= 1 - air; } else this.lk[i].gy = undefined; this.fl[i] = damp(this.fl[i], h, 90, dt); this.fs[i] = damp(this.fs[i], sl * (1 - air), 14, dt); gl[i] = this.fl[i]; }
     this.lift = damp(this.lift, Math.min(gl[0], gl[1], 0.04), 12, dt); const H = b.hips; H.position.set(g('hx') * s, c.hipY + g('hy') * s + this.lift, g('hz') * s); eul(g('hrx'), g('hry'), g('hrz'), q.hips); H.quaternion.copy(q.hips); this._reach(dt, g, gl);
@@ -28,7 +28,7 @@ export class Rig {
     for (const k of ['leftEye', 'rightEye']) if (b[k]) eul(clamp(this.look[1] * 0.12, -5, 5), clamp(this.look[0] * 0.16, -8, 8), 0, b[k].quaternion);
     root.updateMatrixWorld(true); q.root.setFromRotationMatrix(root.matrixWorld); const inv = v[13].setScalar(0), ri = (this._ri ||= new T.Matrix4()).copy(root.matrixWorld).invert(); void inv;
     this._leg('left', 0, g, gl[0]); this._leg('right', 1, g, gl[1]); this._arm('right', -1, g, ri, null); this._armDone('right'); const lg = g('lg'); this._arm('left', 1, g, ri, lg > 0.01 ? lg : null); /* 肩当て: 腕の向きに、半分だけついていく */ for (const [o, U, q] of this.pads) { const d = v[0].set(q, 0, 0).applyQuaternion(U.quaternion), k = d.y > 0 ? 0.30 : 0.44; o.quaternion.setFromUnitVectors(v[1].set(q, 0, 0), d.multiplyScalar(k).addScaledVector(v[1], 1 - k).normalize()); }
-    for (const [o, a, k, m] of this.fing) { const cu = P[k]; _e.set(0, 0, a * D * cu * m); o.quaternion.setFromEuler(_e); } for (const [o, sg, i, k] of this.thumb) { const cu = P[k]; _e.set((i ? 0 : 8) * D * cu, -sg * [32, 14, 40][i] * D * cu, (i ? 0 : sg * 25) * D * cu); o.quaternion.setFromEuler(_e); }
+    for (const [o, a, k, m] of this.fing) { const cu = P[k]; _e.set(0, 0, a * D * cu * m); o.quaternion.setFromEuler(_e); } for (const [o, sg, i, k] of this.thumb) { const cu = P[k]; _e.set((i ? 0 : 8) * D * cu, -sg * [32, 14, 40][i] * D * cu, (i ? 0 : sg * 25) * D * cu); o.quaternion.setFromEuler(_e); } this.pipe?.post(this, ri);
   }
   /** 接地中の足を地面に固定する。ずれは足が浮いている間に戻し、立ち止まって向きを変えたときは踏み直す */
   _plant(dt, g, ry, rp, cy, sy) {
