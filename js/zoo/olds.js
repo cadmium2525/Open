@@ -2,7 +2,7 @@
 // 動きは js/game の「部位ごとの行列」(f.B) のまま。焼いた体 (assets/zoo) には立ち姿 (H.pt) が書いてあるので、その逆をかけて着せる
 import * as T from '../../lib/three.min.js';
 import { G } from '../render/engine.js';
-import { zooBody, zooMat, wear, fur, micro, EMPTY } from './body.js';
+import { zooBody, paintMat, wear, fur, micro, EMPTY } from './body.js';
 import { zooU, depthZ } from './stand.js';
 import { damp } from '../core/util.js';
 const ID = { golem: 'o_golem', bat: 'o_bat', knight: 'o_knight', mimic: 'o_mimic', slime: 'o_slime', wisp: 'o_wisp', boss: 'nocturne' }, LORD = new Set(['nocturne', 'fine', 'glaciel', 'reverie', 'sakuya', 'alba', 'ambros', 'machine', 'grimoire']);
@@ -19,7 +19,7 @@ const puff = { o_slime: (U, m) => m.makeScale(U.x * U.z, U.y * U.z, U.x * U.z), 
 /** 部位の立ち姿の逆 */
 function plan(H) { const o = new Array(H.bones.length).fill(null), s = H.pt.s; for (const [i, w] of Object.entries(H.pt.W)) { const k = H.ix[w[0]], r = w.slice(1, 10), t = w.slice(10); if (k !== undefined) o[k] = { i: +i, inv: new T.Matrix4().set(r[0] * s, r[1] * s, r[2] * s, t[0], r[3] * s, r[4] * s, r[5] * s, t[1], r[6] * s, r[7] * s, r[8] * s, t[2], 0, 0, 0, 1).invert() }; } return o; }
 /** 体を着せる: f.u に値を足し、[形, 材質, 影の材質] を返す */
-export function dress(f, id) { const u = f.u, z = zooU(f.seed, f.col, [[0.5, 0.5, 0.5], [0.8, 0.8, 0.8], [0.8, 0.4, 0.2]]); for (const k of ['uB', 'uExt', 'uPal', 'uEy', 'uEz', 'uTd', 'uTc', 'uTw', 'uTx', 'uEc', 'uLd']) u[k] = z[k]; f.bk = zooBody(id); f.Z = u.uB.value; return [EMPTY, zooMat(u), depthZ(u)]; }
+export function dress(f, id) { const u = f.u, z = zooU(f.seed, f.col, [[0.5, 0.5, 0.5], [0.8, 0.8, 0.8], [0.8, 0.4, 0.2]]); for (const k of ['uB', 'uExt', 'uPal', 'uEy', 'uEz', 'uTd', 'uTc', 'uTw', 'uTx', 'uEc', 'uLd', 'uPo', 'uKey']) u[k] = z[k]; f.bk = zooBody(id); f.Z = u.uB.value; return [EMPTY, paintMat(u), depthZ(u)]; }
 /** 毎こま、部位の動きのあとに呼ぶ */
 export function fit(f, dt) {
   const bk = f.bk, u = f.u; if (!bk.geo) return; const H = bk.H, own = (H.own ||= plan(H)), P = u.uPal.value, old = bk.id.startsWith('o_');

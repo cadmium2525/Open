@@ -10,11 +10,11 @@ const [url, out, ...only] = process.argv.slice(2);
   const ids = await p.evaluate(async () => {
     const g = game; g.noSave = true; g.noTime = true; document.querySelectorAll('#hud,#ov,#load').forEach((e) => (e.style.display = 'none')); g.starting = false; g.playing = false; g.busy = true;
     const I = (f) => import(new URL(f, location.href)); const T = await I('lib/three.min.js'), { mat } = await I('js/render/engine.js'), { DEX, isZoo } = await I('js/zoo/data.js'), { preload } = await I('js/zoo/body.js'), { makeMon, homeOf } = await I('js/game/mons.js');
-    g.sky.setTime(12); g.sky.need = true; g.foes.clear(); g.foes.camps.clear(); g.player.party.forEach((m) => (m.a.visible = false)); for (const c of g.world.out.children) c.visible = false;
+    g.fx.emit = () => {}; /* 光の粒は形に入れない */ g.sky.setTime(12); g.sky.need = true; g.foes.clear(); g.foes.camps.clear(); g.player.party.forEach((m) => (m.a.visible = false)); for (const c of g.world.out.children) c.visible = false;
     const u = { uA: { value: new T.Vector3() } }, bd = new T.Mesh(new T.PlaneGeometry(1, 1), mat({ u, vs: 'in vec3 position; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fs: 'uniform vec3 uA; void main(){ oC=vec4(uA/max(uExposure,.4),30.); }' })); bd.frustumCulled = false; g.eng.scene.add(bd);
     window.shoot = async (id, F = {}) => {
       const X = 40, Y = 60, Z = 430; if (isZoo(id)) await preload([id]); window._c?.dispose(); const c = (window._c = g.pals.make(makeMon(homeOf(id), 1, -1), X, Z, {}));
-      c.pos.y = Y; c.yaw = 0.62; c.show = true; c.born = 1; c.think = (dt) => { c.st = 'chase'; c.still(dt); }; for (let t = 0; t < (F.t || 1.2); t += 1 / 60) { c.pos.set(X, Y, Z); c.yaw = 0.62; c.update(1 / 60); }
+      if (c.bk) await c.bk.p; /* はじめからいる 6 種の体も、届くまで待つ */ c.pos.y = Y; c.yaw = 0.62; c.show = true; c.born = 1; c.think = (dt) => { c.st = 'chase'; c.still(dt); }; for (let t = 0; t < (F.t || 1.2); t += 1 / 60) { c.pos.set(X, Y, Z); c.yaw = 0.62; c.update(1 / 60); }
       const H = Math.max(c.h, c.mid * 2, c.r * 2) * 1.7 + 0.5, D = H / 2 / Math.tan((15 * Math.PI) / 180), y = Y + c.mid; g.player.pos.set(X, Y, Z); g.focus.set(X, Y, Z); g.focusLock = true;
       g.cam.play([{ t: 0, p: [X, y + D * (F.e || 0.06), Z + D], l: [X, y, Z], f: 30 }], { abs: true, len: 1e6, blend: 0 }); bd.position.set(X, y, Z - H * 1.2); bd.scale.setScalar(H * 14); g.eng.look.dof = 0; const o = [];
       for (const k of [0, 0.9]) { u.uA.value.setScalar(k); for (let i = 0; i < 3; i++) g.frame(0.0002, true); o.push(g.eng.r.domElement.toDataURL('image/png')); } return o; };

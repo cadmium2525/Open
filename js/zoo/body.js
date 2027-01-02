@@ -2,7 +2,7 @@
 // 1 種類 = 体の面 + 3 枚の絵 (細かい面の向き・明るさ・つや / 色とくぼみの陰 / 3 色の割合)。毛のある所は、短い毛の層を重ねて描く
 import * as T from '../../lib/three.min.js';
 import { mat, G } from '../render/engine.js';
-import { FSQ } from '../render/glsl.js';
+import { FSQ, SCR } from '../render/glsl.js';
 import { gunzip, openBody } from '../core/pack.js';
 const BASE = new URL('../../assets/zoo/', import.meta.url).href, V3 = T.Vector3;
 export const NBONE = 28;
@@ -14,15 +14,16 @@ const pic = async (b) => { const t = new T.Texture(await createImageBitmap(new B
 const plate = (w, f, a, b) => { const m = (UN[f] ||= mat({ vs: FSQ, common: false, depthTest: false, depthWrite: false, u: { a: { value: null }, b: { value: null }, w: { value: 1 } }, fs: `uniform sampler2D a,b; uniform int w; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ${f} }` })); m.uniforms.a.value = a; m.uniforms.b.value = b; m.uniforms.w.value = w; const rt = new T.WebGLRenderTarget(w, w, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: 2 }); ENG.pass(m, rt); ENG.r.setRenderTarget(null); return rt; };
 const U_D = 'oC=vec4(texelFetch(a,p,0).r,texelFetch(a,p+ivec2(w,0),0).r,texelFetch(a,p+ivec2(0,w),0).r,texelFetch(a,p+w,0).r);', U_C = 'oC=vec4(texelFetch(a,p,0).rgb,texture(b,gl_FragCoord.xy/float(w)).r);', U_W = 'oC=vec4(texelFetch(a,p+ivec2(w,0),0).rgb,1.);';
 /* スマホでは、絵をほどくのは 1 種類ずつ (1 種類で一時に 20 MB ほど要るので、重なると描画ごと止められる) */ let line = Promise.resolve(); const inLine = (f) => (ENG.lean ? (line = line.then(f, f)) : f());
-async function paint(e) { if (e.tx || e.txp || !ENG) return e.txp; e.txp = inLine(() => Promise.all(e.img.map(pic))).then(([d, c, a]) => { UN ||= {}; const [W, Wc] = e.H.tx, L = [plate(W, U_D, d), plate(Wc, U_C, c, a), plate(Wc, U_W, c)]; for (const t of [d, c, a]) { t.dispose(); t.image.close?.(); } e.tx = { d: L[0].texture, c: L[1].texture, w: L[2].texture, L }; e.txp = null; LIVE.add(e); }); return e.txp; }
+/** そのまま使う絵 (縮めた絵も作る) */ const flat = (t) => { t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 2; return t; };
+async function paint(e) { if (e.tx || e.txp || !ENG) return e.txp; e.txp = inLine(() => Promise.all(e.img.map((b) => (b.length ? pic(b) : null)))).then(([d, c, a]) => { if (e.H.pa) { const L = [d, c, a].filter(Boolean).map(flat); e.tx = { d: d || C0, c, w: a, L }; e.txp = null; LIVE.add(e); return; } UN ||= {}; const [W, Wc] = e.H.tx, L = [plate(W, U_D, d), plate(Wc, U_C, c, a), plate(Wc, U_W, c)]; for (const t of [d, c, a]) { t.dispose(); t.image.close?.(); } e.tx = { d: L[0].texture, c: L[1].texture, w: L[2].texture, L }; e.txp = null; LIVE.add(e); }); return e.txp; }
 /** 毎こま: 使う絵を材質へ渡す。長く使わない種類の絵は、多くなりすぎたら捨てる (また要るときに作り直す) */
-export function wear(u, e) { e.use = G.uTime.value; const t = e.tx; if (e.H && u.uEc) { u.uEc.value = e.H.ec; u.uLd.value = e.H.ld; } if (!t) paint(e); u.uTd.value = t ? t.d : D0; u.uTc.value = t ? t.c : C0; u.uTw.value = t ? t.w : W0; if (LIVE.size > keep()) { const o = oldest(LIVE); if (Math.abs(G.uTime.value - o.use) > 6) strip(o); } }
+export function wear(u, e) { e.use = G.uTime.value; const t = e.tx; if (e.H && u.uEc) { u.uEc.value = e.H.ec; u.uLd.value = e.H.ld; if (u.uPo) u.uPo.value = e.H.po; } if (!t) paint(e); u.uTd.value = t ? t.d : D0; u.uTc.value = t ? t.c : C0; u.uTw.value = t ? t.w : W0; if (LIVE.size > keep()) { const o = oldest(LIVE); if (Math.abs(G.uTime.value - o.use) > 6) strip(o); } }
 /** 描画の接続が戻った: 焼いた絵を捨てる。使うときに、手もとの絵から焼き直される */ export const zooBack = () => { for (const e of [...LIVE]) strip(e); };
 const oldest = (S) => { let o = null; for (const x of S) if (!o || x.use < o.use) o = x; return o; }, strip = (e) => { if (!LIVE.delete(e)) return; const L = e.tx.L; e.tx = null; L.forEach((r) => r.dispose()); };
 /** 形も、長く使わない種類から手放す (使っている所が残っていても、描くときに GPU へ送り直されるだけ) */
 function tidy() { while (REG.size > HOLD) { const o = oldest([...REG.values()].filter((e) => e.geo && !e.txp)); if (!o || Math.abs(G.uTime.value - o.use) < 45) return; strip(o); o.geo.dispose(); o.fur?.dispose(); REG.delete(o.id); } }
 /** ごく細かい表面のざらつき (近くで見たとき): uTx = [くり返しの数, 強さ] */
-export const micro = (u, H) => u.uTx.value.set((H.tx[3] * H.tx[0]) / 0.16, 0.22, 0, 0);
+export const micro = (u, H) => u.uTx.value.set((H.tx[3] * H.tx[0]) / 0.16, 0.22, H.pa ? H.tx[2] : 0, 0);
 /** 重い準備のあいだに、画面を 1 こま進める */ const turn = () => new Promise((r) => setTimeout(r, 0));
 /** 種類 (材質・色の番号) のちがう点でできた三角形は、点を分けて、3 点とも同じ種類にする (最後の点に合わせる)。
  *  シェーダーで「平らな値」(flat) を使うと、iPhone では、描くたびに裏で点の番号を並べ直した大きなメモリが要り、描画ごと止められることがあるため、使わない */
@@ -37,8 +38,8 @@ async function read(e) {
   const b = await gunzip(new Uint8Array(f, 20, S[0])), n = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); await turn(); const B = split(openBody(b, 4 + n, H.ls, H.ni / 3, H.nv)), I = B.I; await turn();
   const g = new T.BufferGeometry(), at = (k, a, m, nr = true) => g.setAttribute(k, new T.BufferAttribute(a, m, nr)); at('position', B.P, 4); at('normal', B.N, 4); at('aF', B.F, 4); at('aP', B.K, 4, false); at('aU', B.U, 2); at('aB', B.B, 4, false); g.setIndex(new T.BufferAttribute(I, 1));
   const c = H.lo.map((x, i) => (x + H.hi[i]) / 2), q = Math.hypot(...H.hi.map((x, i) => x - c[i])); g.boundingSphere = new T.Sphere(new V3(...c), q * 1.35 + 0.3); H.ix = Object.fromEntries(H.bones.map((x, i) => [x.n, i]));
-  /* 毛のある面だけを取り出す */ const P = g.attributes.aP.array, F = g.attributes.aF.array, J = []; for (let i = 0; i < I.length; i += 3) { const [x, y, z] = [I[i] * 4 + 3, I[i + 1] * 4 + 3, I[i + 2] * 4 + 3]; if (P[x] === 1 && P[y] === 1 && P[z] === 1) J.push(I[i], I[i + 1], I[i + 2]); } let fur = null; if (J.length > 60) { fur = new T.InstancedBufferGeometry(); for (const k in g.attributes) fur.setAttribute(k, g.attributes[k]); fur.setIndex(new T.BufferAttribute(new Uint16Array(J), 1)); fur.instanceCount = 1; fur.boundingSphere = g.boundingSphere; }
-  sockets(H, B); e.H = H; await paint(e); return { geo: g, H, fur };
+  /* 毛のある面だけを取り出す */ const P = g.attributes.aP.array, F = g.attributes.aF.array, J = []; if (!H.pa) for (let i = 0; i < I.length; i += 3) { const [x, y, z] = [I[i] * 4 + 3, I[i + 1] * 4 + 3, I[i + 2] * 4 + 3]; if (P[x] === 1 && P[y] === 1 && P[z] === 1) J.push(I[i], I[i + 1], I[i + 2]); } let fur = null; if (J.length > 60) { fur = new T.InstancedBufferGeometry(); for (const k in g.attributes) fur.setAttribute(k, g.attributes[k]); fur.setIndex(new T.BufferAttribute(new Uint16Array(J), 1)); fur.instanceCount = 1; fur.boundingSphere = g.boundingSphere; }
+  sockets(H, B); H.po = H.pal.map((q) => new V3(...q)); e.H = H; await paint(e); return { geo: g, H, fur };
 }
 /** 目のくぼみ: 目の面 (材質 10) を左右にまとめて、体の側の陰をつける場所 ec [中心, 半径] と、まぶたに使う体の色の場所 ld (絵の座標を 3 つ) を求める */
 function sockets(H, { P, K, N, U }) {
@@ -117,6 +118,35 @@ void main(){ dis(vP); float vT=clamp(vTk,0.,1.); /* 面のふちの画素では�
  }
  float f=pow(1.-sat(dot(n,V)),5.); c+=em/max(uExposure,.4)*1.3; c+=uC*f*uE.z*.7/max(uExposure,.4); c*=mix(.55,1.,sat(vP.y-uS.w+.15)*.7+.3); c=hitG(c,n,V); c=clamp(disG(c,vP),0.,30.); oC=vec4(fog(c,vP),length(uCam-vP)); }` });
 }
+// ---- 絵を焼いた体 (見出しの pa=1) ----
+// 参考の絵 3 面を焼いた色をそのまま出す。つや・凹凸・細かい陰は足さない (陰影は絵に描いてある)。輪郭の線は、裏返した体を少しふくらませて描く
+// uTd: 目の絵を横にならべた帯 (上から 色・形・まぶた), uTc: 体の色, uTw: 3 色の割合, uPo: 絵のもとの 3 色 (uPal との差だけ、色を移す)
+const PTS = `
+#define SHK max(smoothstep(.1,.9,vSh),min(uKey.x*9.,1.)) // 図鑑や仲間の画面 (手前の明かり uKey がある) では、いつも日なたの色
+ uniform vec3 uKey,uPal[3],uPo[3]; uniform sampler2D uTd,uTc,uTw; ${SCR}
+ const vec3 LW=vec3(.3,.55,.15); vec3 tint(vec3 a,vec2 u){ vec3 w=texture(uTw,u).rgb*2.; vec3 d=(uPal[0]-uPo[0])*w.x+(uPal[1]-uPo[1])*w.y+(uPal[2]-uPo[2])*w.z; if(dot(abs(d),vec3(1.))<.006) return a; vec3 m=pow(textureLod(uTc,u,3.5).rgb,vec3(2.2)); return max(a+d*clamp(dot(a,LW)/max(dot(m,LW),.01),0.,1.8),a*.10); }`;
+/** 体ぜんたいで 1 つの、日なた・木かげ (自分の影は受けない) */
+const SHV = `float shB(vec3 o){ vec3 c=(uShM[0]*vec4(o,1.)).xyz; vec2 a=abs(c.xy*2.-1.); float e=uShInfo.x,r=1.; if(max(a.x,a.y)<.95&&c.z<1.){ vec2 u=vec2(c.x*.5,c.y),s=vec2(e*.5,e)*5.; r=(texture(uShadow,vec3(u+vec2(-.7,.3)*s,c.z))+texture(uShadow,vec3(u+vec2(.55,.6)*s,c.z))+texture(uShadow,vec3(u+vec2(.25,-.8)*s,c.z))+texture(uShadow,vec3(u+vec2(-.1,-.05)*s,c.z)))*.25; } return r*texture(uTerrShadow,wuv(o.xz)).r*cloudShadow(o.xz); }`;
+const PEYE = `
+/* 目: q は -1..1 (絵の向きのまま)。まばたきは、まぶたの絵を上からおろして、線を 1 本引く */
+vec4 pEye(vec2 u,float inn){ float n=uTx.z; vec2 q=vec2(fract(u.x*n),u.y)*2.-1.; float ld=clamp(log2(max(length(dFdx(q)),length(dFdy(q)))*48.),0.,3.2),v=.5+(.5-u.y)*.985,aa=fwidth(q.y)*1.2+.01; vec3 c=textureLod(uTd,vec2(u.x,v/3.),ld).rgb; float m=textureLod(uTd,vec2(u.x,(1.+v)/3.),ld).g; float lid=uEy.x,a=max(uEy.y-.22,0.),hap=uEy.w;
+ { float s=max(c.r,max(c.g,c.b)),k=s-min(c.r,min(c.g,c.b)); vec3 al=pow(c,vec3(2.2)),d=uPal[2]-uPo[2]; if(dot(abs(d),vec3(1.))>.006) al=max(al+d*smoothstep(.16,.45,k)*clamp(dot(al,LW)/max(dot(uPo[2],LW),.03),0.,1.6),al*.1); c=al; }
+ if(max(lid,max(a,hap))<.02) return vec4(c,m);
+ vec3 sk=pow(textureLod(uTd,vec2(u.x,(2.+v)/3.),ld).rgb,vec3(2.2)),ink=sk*sk*.16+.004; float r=.877,x=clamp(q.x/r,-1.,1.),h=sqrt(max(0.,1.-x*x))*r; float y=mix(h+.03,-r*(.12+.34*(1.-x*x)),lid); if(a>0.) y=min(y,r*.80-a*(.42+.95*x*inn)*r); float w=.085+.03*(1.-x*x),sk1=smoothstep(-aa,aa,q.y-y),on=step(abs(q.x),r);
+ if(hap>.5){ y=r*(-.34+.72*(1.-x*x)); sk1=1.; w*=1.15; } c=mix(c,sk,sk1); float ln=smoothstep(w+aa,w-aa,abs(q.y-y))*on*smoothstep(1.04,.90,abs(q.x)/r); c=mix(c,ink,ln); return vec4(c,max(m,ln)); }
+/* 口: あけたときだけ描く (とじた口は、体の絵にある) */
+vec4 pMouth(vec2 q,int ty){ float aa=fwidth(q.x)*1.2+.002,o=uEy.z; if(o<.05) return vec4(0.); float x=abs(q.x),cv=ty==1?.55*abs(sin(q.x*3.1416*.98))*-.62+.18:ty==2?-(.28-.55*q.x*q.x)*.6:-(.55-.95*q.x*q.x)*.62+.2,dp=o*1.30*sqrt(max(0.,1.-x*x*1.15)),b=cv-dp,t=(cv-q.y)/max(dp,.01); float a=smoothstep(-.06-aa,-.06+aa,cv+.06-q.y+.0)*smoothstep(-.10-aa,-.10+aa,q.y-b)*smoothstep(.98,.90,x),in1=smoothstep(-aa,aa,cv-q.y)*smoothstep(-aa,aa,q.y-b)*smoothstep(.93,.87,x); float tg=smoothstep(aa,-aa,(length((q-vec2(0.,b+.04))/vec2(.58,.42*o+.05))-1.)*.4); return vec4(mix(vec3(.040,.010,.012),mix(mix(vec3(.16,.018,.025),vec3(.30,.04,.05),t),vec3(.82,.25,.24),tg),in1),a); }`;
+export function paintMat(u) {
+  return mat({ u, side: T.DoubleSide, vs: ZBODY + `${SHV} out vec3 vP,vN; out vec2 vU; out float vSh; out vec2 vKf; void main(){ vec3 p,n; bodyV(p,n); vU=aU; vKf=vec2(floor(aP.w+.5),floor(aP.x+.5)+floor(aP.y+.5)*16.); vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); vSh=shB(modelMatrix[3].xyz+vec3(0.,uExt*.5*length(modelMatrix[1].xyz),0.)+uSunDir*uExt*1.6*length(modelMatrix[1].xyz)); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fs: ZDIS + `in vec3 vP,vN; in vec2 vU,vKf; in float vSh; uniform vec3 uC; uniform vec4 uE,uS,uEy,uEz,uTx; ${PTS} ${PEYE}
+void main(){ dis(vP); vec3 n=normalize(vN),V=normalize(uCam-vP); ivec2 k=ivec2(vKf+.5); if(!gl_FrontFacing&&k.x!=10&&k.x!=11) n=-n; vec3 a; float gl=0.; if(k.x==10){ if(dot(n,V)<.04) discard; vec4 e=pEye(vU,(k.y&16)>0?-1.:1.); if(e.a<.5) discard; a=e.rgb; } else if(k.x==11){ if(dot(n,V)<.04) discard; vec4 e=pMouth(vU*2.-1.,k.y&15); if(e.a<.5) discard; a=e.rgb; } else { if(k.x==20&&!gl_FrontFacing) discard; /* 板の翼は、表とうらで別の絵 */ vec4 t=texture(uTc,vU); if(t.a<.45) discard; /* 羽の切りぬき */ a=tint(pow(t.rgb,vec3(2.2)),vU); gl=k.x==3||k.x==18||k.x==19?1.:0.; }
+ vec3 L=envL(SHK); vec3 c=scr(a*mix(L,max(L,vec3(1.04)),gl)); /* 光る所は、夜も明るいまま */ c+=a*gl*max(uE.x,0.)*(.10+.55*uNight)/max(uExposure,.4); if(uEz.w>0.) c+=a*uEz.w*(.06+.30*uNight)/max(uExposure,.4);
+ float f=pow(1.-sat(dot(n,V)),5.); c+=uC*f*uE.z*.7/max(uExposure,.4); c=hitG(c,n,V); c=clamp(disG(c,vP),0.,30.); oC=vec4(fog(c,vP),length(uCam-vP)); }` });
+}
+/** 輪郭の線: 遠くでも 1 画素ほど、近くでも体の大きさなりの太さ */
+const hullMat = (u) => mat({ u, side: T.BackSide, vs: ZBODY + `${SHV} out vec3 vP; out vec2 vU; out float vSh,vF; void main(){ vec3 p,n; bodyV(p,n); vU=aU; vF=(aP.w>9.5&&aP.w<11.5)||aP.w>19.5?1.:0.; float s=length(modelMatrix[1].xyz); vec4 w=modelMatrix*vec4(p,1.); n=normalize(mat3(modelMatrix)*n); w.xyz+=n*min(length(w.xyz-uCam)*.0020/projectionMatrix[1][1]*1.9,uExt*s*.0095); vP=w.xyz; vSh=shB(modelMatrix[3].xyz+vec3(0.,uExt*.5*s,0.)+uSunDir*uExt*1.6*s); gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fs: ZDIS + `in vec3 vP; in vec2 vU; in float vSh,vF; uniform vec4 uE,uS; ${PTS} void main(){ if(vF>.01) discard; dis(vP); vec4 t=texture(uTc,vU); if(t.a<.9) discard; vec3 a=tint(pow(t.rgb,vec3(2.2)),vU); a=a*(a*.30+.10)+.004; vec3 c=scr(a*envL(SHK)); oC=vec4(fog(clamp(disG(c,vP),0.,30.),vP),length(uCam-vP)); }` });
+function hull(m, u, e, sz) { let q = m.userData.hull; if (!q) { q = m.userData.hull = new T.Mesh(EMPTY, hullMat(u)); q.renderOrder = 5.1; q.frustumCulled = false; q.userData.noSh = 1; m.add(q); } if (q.geometry !== e.geo) q.geometry = e.geo; const d = Math.max(0.5, Math.hypot(G.uCam.value.x - m.matrixWorld.elements[12], G.uCam.value.z - m.matrixWorld.elements[14])); q.visible = (sz * e.H.ext) / d > (ENG.qk === 'low' ? 0.045 : 0.022); }
 // ---- 毛 ----
 // 体の面から少しずつ外へずらした層を重ね、層ごとに毛先の細い点を残す。毛は流れ (aF) に沿って寝る
 const FURN = { low: 0, mid: 9, high: 14, ultra: 20 }; let FT = null;
@@ -134,7 +164,7 @@ void main(){ if(vL<.03) discard; vec4 s=texture(uFt,vU*uFu.z); float cl=mix(1.,.
 }
 /** 毛の層を、体の絵 m に付ける・画面での大きさに合わせて枚数を変える。sz: 体の大きさ */
 export function fur(m, u, e, sz = 1) {
-  const F = m.userData.fur; if (!e.fur || !ENG) { if (F) F.visible = false; return; } let q = F; if (!q) { u.uFu = { value: new T.Vector4(1, 0, 1, 0) }; u.uFt = { value: furTex() }; q = m.userData.fur = new T.Mesh(new T.InstancedBufferGeometry(), furMat(u)); q.renderOrder = 4.9; q.frustumCulled = false; q.userData.noSh = 1; m.add(q); }
+  if (e.H?.pa) { if (ENG) hull(m, u, e, sz); return; } const F = m.userData.fur; if (!e.fur || !ENG) { if (F) F.visible = false; return; } let q = F; if (!q) { u.uFu = { value: new T.Vector4(1, 0, 1, 0) }; u.uFt = { value: furTex() }; q = m.userData.fur = new T.Mesh(new T.InstancedBufferGeometry(), furMat(u)); q.renderOrder = 4.9; q.frustumCulled = false; q.userData.noSh = 1; m.add(q); }
   if (q.userData.e !== e) { q.userData.e = e; const g = q.geometry; for (const k in e.fur.attributes) g.setAttribute(k, e.fur.attributes[k]); g.setIndex(e.fur.index); g.boundingSphere = e.fur.boundingSphere; const [W, , , mp] = e.H.tx, s0 = e.H.s0 || 1; q.userData.L = 0.052 * s0 * 1.6; u.uFu.value.z = (mp * W) / (0.0050 * s0 * 42); }
   const d = Math.max(0.5, Math.hypot(G.uCam.value.x - m.matrixWorld.elements[12], G.uCam.value.z - m.matrixWorld.elements[14])), px = ((sz * e.H.s0) / d) * Math.max(1, 0.47 / Math.tan((ENG.camera.fov * Math.PI) / 360)) /* 望遠で寄るとき (図鑑・演出) も、画面での大きさで決める */, N = FURN[ENG.qk] ?? 9, n = Math.round(N * Math.min(1, px * 4.2 - 0.12)); q.visible = n >= 3; if (q.visible) { q.geometry.instanceCount = n; u.uFu.value.x = n; u.uFu.value.y = q.userData.L; }
 }

@@ -93,3 +93,9 @@ vec3 atmos(vec3 dir,vec3 sun,vec3 E){ vec3 o=vec3(0,RP+300.,0); dir=normalize(ve
   vec3 T=vec3(1),L=vec3(0); float pt=0.; for(int i=0;i<24;i++){ float f=(float(i)+1.)/24.; float t=tm*f*f; float dt=t-pt; vec3 p=o+dir*(pt+dt*.5); pt=t; float h=max(0.,length(p)-RP); vec2 d=dens(h)*dt; vec3 st=trans(p,sun); vec3 ex=BR*d.x+BM*1.1*d.y+BO*d.x*.9; vec3 a=exp(-ex*.5); vec3 ms=st*.075+vec3(.0045,.006,.0085)*smoothstep(-.2,.1,sun.y); L+=T*a*(BR*d.x*(pr*st+ms)+BM*d.y*(pm*st+ms)); T*=exp(-ex); } return L*E; }
 `;
 export const FSQ = `out vec2 vUv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); vUv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+/** 絵の色をそのまま画面に出す塗り (人物とモンスターで共有)。uKey: 写真館の明かり */
+export const SCR = `
+ /* 画面に出したい色 c から、仕上げの処理 (階調・色の濃さ) を通るとその色になる明るさを逆算する */
+ vec3 scr(vec3 c){ vec3 y=pow(min(max(c,0.),vec3(.945)),vec3(1./2.2)); y-=.13*(y*y*(3.-2.*y)-y); vec3 v=pow(y,vec3(2.2)),x0=.22*pow(v/.22,vec3(.752)); vec3 x=mix(x0,v,smoothstep(vec3(0.),vec3(.22),x0)); x=mix(x,.532-log(max(1.-v,vec3(1e-3))/.468)/2.137,step(.532,v)); float l=dot(x,vec3(.2126,.7152,.0722)); return max(l+(x-l)/1.08,0.)/uExposure; }
+ /* まわりの明るさと色: 昼 = 1。夕方と夜は、色を少しだけ移す。sh: 木かげ・雲のかげ (体じゅうに同じだけ) */
+ vec3 envL(float sh){ vec3 e=((uSunCol*.315+ambient(vec3(0.,1.,0.))*.56)*uExposure+uKey*.5)/.80; float l=max(dot(e,vec3(.3,.55,.15)),1e-3); return mix(vec3(1.),e/l,.40)*min(pow(l,.5),1.04)*mix(vec3(.70,.73,.82),vec3(1.),sh); }`;

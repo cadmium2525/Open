@@ -1,0 +1,3 @@
+// 種ごとの 3 色と、属性ちがいの 3 色を書き出す (H.pal は p/ID/h.json)
+import fs from 'node:fs'; import { repal } from '../../../js/zoo/tint.js'; import { ZOO } from '../../../js/zoo/data.js';
+const E = ['fire', 'water', 'wind', 'thunder', 'ice', 'light', null], o = {}; for (const id of fs.readFileSync('ids.txt', 'utf8').trim().split(/\s+/)) { const H = JSON.parse(fs.readFileSync(`p/${id}/h.json`)), own = id.startsWith('o_') ? null : ZOO[id]?.el || null; o[id] = { own, pal: H.pal, v: Object.fromEntries(E.filter((e) => e !== own).map((e) => [e || 'none', repal(H.pal, e).map((c) => c.map((x) => +x.toFixed(3)))])) }; } fs.writeFileSync('pals.json', JSON.stringify(o));

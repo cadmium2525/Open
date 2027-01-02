@@ -1,6 +1,7 @@
 // キャラクター: 独自形式の読み込み、トゥーン調シェーダー、揺れもの、表情
 import * as T from '../../lib/three.min.js';
 import { G, mat, BLEND } from '../render/engine.js';
+import { SCR } from '../render/glsl.js';
 import { loadBytes, loadImage, clamp, damp, rand } from '../core/util.js';
 import { gunzip, openTable } from '../core/pack.js';
 import { Cape } from './cape.js';
@@ -31,10 +32,7 @@ async function views(id, h, A) { const tex = await (ASTC ? packedV(id).catch(() 
 async function plain(id) { const img = await loadImage(BASE + id + '.webp'), im = SMALL ? await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => img) : img, t = new T.Texture(im); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; return t; }
 /** 人物の塗り (布・髪・肌で共有)。塗った色 (絵の色) が、昼の光のもとではそのまま画面に出る。つや・凹凸・逆光は足さない: 影は、絵に描いた物と、1 段の影だけ */
 export const TOON = `uniform vec3 uKey; uniform vec4 uGlow; uniform vec2 uFade; uniform vec3 uHead; uniform float uPt;
- /* 画面に出したい色 c から、仕上げの処理 (階調・色の濃さ) を通るとその色になる明るさを逆算する */
- vec3 scr(vec3 c){ vec3 y=pow(min(max(c,0.),vec3(.945)),vec3(1./2.2)); y-=.13*(y*y*(3.-2.*y)-y); vec3 v=pow(y,vec3(2.2)),x0=.22*pow(v/.22,vec3(.752)); vec3 x=mix(x0,v,smoothstep(vec3(0.),vec3(.22),x0)); x=mix(x,.532-log(max(1.-v,vec3(1e-3))/.468)/2.137,step(.532,v)); float l=dot(x,vec3(.2126,.7152,.0722)); return max(l+(x-l)/1.08,0.)/uExposure; }
- /* まわりの明るさと色: 昼 = 1。夕方と夜は、色を少しだけ移す。sh: 木かげ・雲のかげ (体じゅうに同じだけ) */
- vec3 envL(float sh){ vec3 e=((uSunCol*.315+ambient(vec3(0.,1.,0.))*.56)*uExposure+uKey*.5)/.80; float l=max(dot(e,vec3(.3,.55,.15)),1e-3); return mix(vec3(1.),e/l,.40)*min(pow(l,.5),1.04)*mix(vec3(.70,.73,.82),vec3(1.),sh); }
+${SCR}
  /* 影の色: 元の色に、少しだけ赤みか紫みを足した 1 段下の色 */
  vec3 shade(vec3 a,float ty){ if(ty<.5) return vec3(.90,.70,.68); if(ty>1.5&&ty<2.5) return mix(vec3(.76,.70,.80),vec3(.82,.62,.56),smoothstep(.12,.42,a.r-a.b)); return mix(vec3(.72,.68,.78),vec3(.80,.73,.86),smoothstep(.25,.7,min(a.r,min(a.g,a.b)))); }
  vec3 toonA(vec3 alb,vec3 n,vec3 wp,float ty,float sh0,float ao,out float lit){ lit=smoothstep(.455,.505,dot(n,uSunDir)*.5+.5); float d=max((1.-lit)*.62,smoothstep(.55,.40,ao))*(1.-uPt); vec3 c=scr(alb*mix(vec3(1.),shade(alb,ty),d)*envL(sh0)); c+=uGlow.rgb*uGlow.a*(pow(1.-sat(dot(n,normalize(uCam-wp))),3.2)*1.25+.03)/max(uExposure,.8); /* 夜に、体の色が音の色で塗りつぶされないように */ return c; }

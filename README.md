@@ -133,8 +133,8 @@
 
 - マントの長さや掛け方（`js/game/data.js` の `cape`、`js/char/cape.js` の `fit()`）を変えたら `node tools/build-cape.mjs` で計算し直してください。
 - 画面の文章を変えたら `tools/build-fonts.py` でフォントを作りなおしてください（使う文字だけを収録しているため）。
-- モンスターの体（`tools/zoo/`）を変えたら `node tools/build-zoo.mjs`（種類の名前を並べると、その種類だけ）、図鑑の影絵は `node tools/shoot-sil.cjs` と `python3 tools/build-sil.py` で作りなおしてください。
-- モンスターの体は、細かい型を計算で作り、毛並み・うろこ・しわなどの凹凸を絵に焼きつけてから、軽い形に落としています（`tools/zoo/lib.mjs`・`bake.mjs`）。このとき `meshoptimizer`・`watlas`・`sharp` を使うので、`npm install --prefix tools meshoptimizer watlas sharp` をしておいてください（ゲーム本体には入りません）。
+- モンスターの体（`assets/zoo/`）は、156種それぞれのデザイン画（正面・横・うしろ）に形を寄せ、絵の色をそのまま焼いたものです。手順と道具は `tools/paint/zoo/README.md` にあります。`node tools/build-zoo.mjs` が作るのは焼く前の元の体なので、うっかり上書きしないよう止めてあります（`PAINT=1` で上書き）。図鑑の影絵は `node tools/shoot-sil.cjs` と `python3 tools/build-sil.py` で作りなおしてください。
+- 元の体は、細かい型を計算で作り、毛並み・うろこ・しわなどの凹凸を絵に焼きつけてから、軽い形に落としています（`tools/zoo/lib.mjs`・`bake.mjs`）。このとき `meshoptimizer`・`watlas`・`sharp` を使うので、`npm install --prefix tools meshoptimizer watlas sharp` をしておいてください（ゲーム本体には入りません）。
 - プログラムを変えたら `npx eslint@9 -c tools/eslint.config.mjs js` で、読みこみ忘れや名前のまちがいがないか確かめてください。
 - `assets/` の中身を差し替えたら `sw.js` の `VER` を上げてください。
 - 地形の高さ・人・モンスターの `.bin` は、となりとの差に直してから gzip で縮めたものです（読む側は `js/core/pack.js`、書く側は `tools/pack.mjs`）。書きこむ時に、元に戻して誤差を確かめます。
