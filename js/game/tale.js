@@ -10,11 +10,15 @@ import { Stand } from '../zoo/stand.js';
 import { zooBody } from '../zoo/body.js';
 import { ZSIZE } from '../zoo/size.js';
 import { seat } from '../world/seat.js';
+import { scarf, scarfUp } from '../world/mono.js';
+import { STEPS, FIRE, VEIL } from '../data/steps.js';
 import { downcast } from './folk.js';
 import { rand, smooth } from '../core/util.js';
 import { G } from '../render/engine.js';
 const v = (x, y, z) => new T.Vector3(x, y, z), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), EL = ['fire', 'water', 'wind'], GOLD = [1, 0.82, 0.5];
 const WN = Object.fromEntries([...WAYPOINTS, ...TOWERS, ARENA].map((w) => [w.id, w])), TOP = { tower: 24, tree: 18 };
+/** 地面に書く字: 「 」を外して、2 行に分ける */
+const two = (t) => { const w = t.replace(/[「」]/g, '').split('　'); if (w.length < 2) return [w[0], '']; let b = 1, bd = 99; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' ').length, c = w.slice(i).join(' ').length, d = Math.abs(a - c) + (Math.max(a, c) > 8 ? 9 : 0); if (d < bd) { bd = d; b = i; } } return [w.slice(0, b).join(' '), w.slice(b).join(' ')]; };
 const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** 台詞の表情 (台本の 3 つめ): j 大きく笑う / f ほほえむ / a 怒る / s かなしむ / p おどろく / なし まじめ。聞いている人も、すこしだけつられる */
 const MD = { j: 'joy', f: 'fun', a: 'angry', s: 'sorrow', p: 'surprised' }, MK = { joy: 0.9, fun: 0.4, angry: 0.75, sorrow: 0.8, surprised: 0.7 }, ML = { joy: ['fun', 0.34], fun: ['fun', 0.26], sorrow: ['sorrow', 0.4], surprised: ['surprised', 0.25] };
@@ -64,7 +68,7 @@ export class Tale {
     if (L[0][0] === '_' && !cast._) f0('_'); await g.ui.talk(L); g.lookTalk(false);
   }
   /** 音だけの行を、鳴らす関数にかえる */
-  mp(L) { return L.map((l) => (l[0] === '♪' ? (off) => (PAST[l[1]] ? this.past(l[1], off) : l[1] === 'mio' ? this.sing(off) : this.song(l[1], off)) : l)); }
+  mp(L) { return L.map((l) => (l[0] === '♪' ? (off) => (l[1] === 'lamps' || l[1] === 'veil' ? this.g.steps.scene(l[1], off) : PAST[l[1]] ? this.past(l[1], off) : l[1] === 'mio' ? this.sing(off) : this.song(l[1], off)) : l)); }
   /** 音だけの行。stop: ソラが笛で、とちゅうまで / wrong: 歌の木が歌い、席からずれた返事が来る / full: 低い声で、曲がとじる / new: 3 人で、つづきを書く */
   async song(k, off = () => false) {
     const sleep = async (ms) => { /* 「スキップ」で、とちゅうでもやめる */ for (const t = performance.now(); ;) { if (off()) throw 0; const r = ms - (performance.now() - t); if (r <= 0) return; await new Promise((q) => setTimeout(q, Math.min(r, 80))); } }; const g = this.g, A = g.audio, was = this.mute, N = k === 'new' ? NU : HO, fast = k === 'full' && !!this.L, S = g.ui.score(N, k === 'new' ? NL : []), T = k === 'stop' ? 430 : 400, tone = (e, s, vol = 0.8) => A.tone(e, { vol, oct: s - BS[e] }); this.mute = 1; g.ui.mood = ''; if (!this.L) A.play(null, 0.6); let t = 0; const P = k === 'stop' ? this.flute() : null; if (k === 'new') g.onSpeak?.('_');
@@ -92,7 +96,7 @@ export class Tale {
   async quest(q) { const D = this.g.save.d, F = this.g.up?.folk; this.hide(); if (q.id === 'q14' && this.seen('shore')) return; if (q.type === 'tower' && D.towers[q.tower]) return; /* もう起こした塔へは、向かわない */ const dr = q.id === 'q13' && this.g.up.isle?.id === 'i5' ? await this.dragon() : null; if (F?.s && TALK[q.id].some((l) => l[0] === F.who)) F.come(); await this.talk(q.type === 'wp' && D.wps[q.wp] ? TALK[q.id].slice(0, -1) : TALK[q.id], { ...this.folkCast(), ...(dr ? { ryu: dr } : {}) }); dr?.off(); }
   /** 嵐の主だった竜が、3 人のそばへおりてくる (骨のかげにならない、島のまんなかの平らな所で) */
   async dragon() { const g = this.g, W = g.world, I = g.up.isle, p = g.player, x = I.x + 8, z = I.z + 6, f = new Stand('tempesta', { col: COL.thunder, seed: 4, sz: 1.5 }); await g.ui.white(true, 400); p.place(x, z, 0.4, W.isles.ground(x, z, 1e3) + 1); await Promise.race([zooBody('tempesta').p, sleep(3000)]); const a = 0.4, dx = x + Math.sin(a) * 6.4, dz = z + Math.cos(a) * 6.4; f.pos.set(dx, W.isles.ground(dx, dz, 1e3), dz); f.yaw = a + Math.PI; f.H = ZSIZE.tempesta[0] * 1.5; f.sad = 1; g.eng.scene.add(f.m); g.eng.cast(f.m, f.d, 0); this.L = { s: f, up: (dt) => { f.update(dt); downcast(f, dt); g.up.folk.s?.update(dt); } }; g.ui.white(false, 500); return { pos: f.pos, H: f.H, yaw: f.yaw, k: 0.9, say: () => g.audio.se('boss_roar', { vol: 0.16, rate: 0.62 }), off: () => { this.L = null; g.eng.uncast(f.m); f.dispose(); } }; }
-  folkCast() { const g = this.g, F = g.up?.folk, s = F?.s; if (!s) return {}; const c = { pos: s.pos, H: s.H, yaw: s.yaw, say: () => { const w = F.won(F.id), sad = g.ui.mood === 's'; g.audio.tone(w ? F.el : 'light', { vol: sad ? 0.25 : 0.4, oct: w ? (sad ? -12 : 0) : -12 }); if (w && !sad) s.joy = 1; s.sad = sad ? 1 : 0; } }; return { [F.who]: c, _: c }; }
+  folkCast() { const g = this.g, F = g.up?.folk, s = F?.s; if (!s) return {}; const c = { pos: s.pos, H: s.H, yaw: s.yaw, say: () => { const w = F.won(F.id), sad = g.ui.mood === 's'; if (w && !sad) s.joy = 1; s.sad = sad ? 1 : 0; } }; return { [F.who]: c, _: c }; }
   // ---------------- 鐘の塔に残った音 ----------------
   echoAt(p) { const D = this.g.save.d; return TOWERS.find((t) => D.towers[t.id] && !this.seen('e_' + t.id) && Math.hypot(t.x - p.x, t.z - p.z) < 17); }
   async echo(t) {
@@ -164,7 +168,7 @@ export class Tale {
   /** 提灯の灯り (祭りの夜 2 / ともっている 1 / 消えている 0) */
   fair(o, k) { this.g.world.fest.on = k ? 2 : this.g.save.d.towers.te ? 1 : 0; }
   // ---------------- しじまの庭 ----------------
-  nox() { const g = this.g, has = g.player.party.some((m) => m.id === 'nox'); return this.play('nox', async () => { await this.talk([...(has ? NOX.y : NOX.L), ...NOX.b]); }); }
+  nox() { const g = this.g, has = g.player.party.some((m) => m.id === 'nox'); return this.play('nox', async () => { await this.talk([...(has ? NOX.y : NOX.L), ...NOX.b, ...(g.steps.cur()?.id === 'stones' ? VEIL : [])]); }); }
   /** しじまの主との戦いの前 (はじめて挑むときだけ) */
   async before(b) { if (this.seen('boss_a') || this.g.save.d.boss) return; await this.talk(BOSS.a, { noct: { pos: b.pos, H: 6.2, yaw: b.yaw, k: 0.86 } }); this.mark('boss_a'); }
   get say() { return BOSS; }
@@ -178,27 +182,30 @@ export class Tale {
   /** はじめて降りた島で、住人に呼びとめられる */
   land(id) { const F = this.g.up.folk, s = F.s, p = this.g.player.pos; s.yaw = Math.atan2(p.x - s.pos.x, p.z - s.pos.z); const r = ROAD.find((q) => q.isle === id && !this.seen(q.id)); if (r) this.mark(r.id); return this.play('l_' + id, () => this.talk([...(r ? r.L : []), ...LAND[id]], this.folkCast())); }
   // ---------------- 地の島の住人 ----------------
-  local(c, p) { let b = null, bd = 74; if (!c.g.world.lay && !c.g.world.dun && c.g.event?.k !== 'boss') for (const q of LOCALS) { if (q.on && !q.on(c.g.save.d)) continue; const d = Math.hypot(q.at[0] - p.x, q.at[1] - p.z); if (d < bd + (this.s?.q === q ? 8 : 0)) { bd = d; b = q; } } if (this.s && this.s.q !== b) { this.g.eng.uncast(this.s.m); this.s.dispose(); this.s.off?.(); this.s = null; } if (b && !this.s) { const s = new Stand(b.k, { seed: 4, sz: b.sz }), W = this.g.world; s.q = b; s.pos.set(b.at[0], 0, b.at[1]); s.pos.y = s.y0 = W.ground(b.at[0], b.at[1], 400); s.yaw = s.ry = b.ry; s.H = (ZSIZE[b.k]?.[0] || 1) * b.sz; s.nt = 1; this.g.eng.scene.add(s.m); this.g.eng.cast(s.m, s.d, 0); s.off = seat(this.g, b); this.s = s; } }
+  local(c, p) { let b = null, bd = 74; if (!c.g.world.lay && !c.g.world.dun && c.g.event?.k !== 'boss') for (const q of LOCALS) { if (q.on && !q.on(c.g.save.d)) continue; const d = Math.hypot(q.at[0] - p.x, q.at[1] - p.z); if (d < bd + (this.s?.q === q ? 8 : 0)) { bd = d; b = q; } } if (this.s && this.s.q !== b) { for (const o of [this.s, this.s.mt]) if (o) { if (o.scf) { o.scf.geometry.dispose(); o.scf.material.dispose(); } this.g.eng.uncast(o.m); o.dispose(); } this.s.off?.(); this.s = null; } if (b && !this.s) { const s = new Stand(b.k, { seed: 4, sz: b.sz }), W = this.g.world; s.q = b; s.pos.set(b.at[0], 0, b.at[1]); s.pos.y = s.y0 = W.ground(b.at[0], b.at[1], 400); s.yaw = s.ry = b.ry; s.H = (ZSIZE[b.k]?.[0] || 1) * b.sz; s.nt = 1; this.g.eng.scene.add(s.m); this.g.eng.cast(s.m, s.d, 0); b.pic = b.id === 'koto' && this.g.steps.past('q3', 'koto2') ? 2 : undefined; if (b.id === 'tsuzu') b.w = this.g.steps.past('q5', 'tsuzu2') ? ['ちゃんと', 'かえって こい'] : null; s.off = seat(this.g, b); this.s = s; if (b.scarf) { const o = (s.scf = scarf(s)); s.m.add(o); } if (b.mate?.(this.g.save.d)) { const q = b.mate(this.g.save.d), m = (s.mt = new Stand(q.k, { seed: 9, sz: q.sz })); m.pos.set(b.at[0] + q.at[0], 0, b.at[1] + q.at[1]); m.pos.y = W.ground(m.pos.x, m.pos.z, 400); m.yaw = b.ry + q.ry; m.H = (ZSIZE[q.k]?.[0] || 1) * q.sz; this.g.eng.scene.add(m.m); this.g.eng.cast(m.m, m.d, 0); if (q.scarf) m.m.add((m.scf = scarf(m))); } } }
   localUp(dt) {
     const g = this.g, s = this.s, p = g.player.pos; if (!s) return; const w = !!s.q.back(g.save.d), d = hyp(p, s.pos), near = d < 9 && Math.abs(p.y - s.pos.y) < 4; { const a = (near ? Math.atan2(p.x - s.pos.x, p.z - s.pos.z) : s.ry) - s.yaw; s.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 2.6); s.look = near ? p : null; }
     if (s.zo.H) { s.gk = (s.gk ?? (w ? 1 : 0)) + ((w ? 1 : 0) - (s.gk ?? 0)) * Math.min(1, dt * 1.2); s.zo.H.pal.forEach((c, i) => { const m = (c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1) * 0.86 + 0.04, k = 0.2 + 0.8 * s.gk; s.u.uPal.value[i].set(m + (c[0] - m) * k, m + (c[1] - m) * k, m * 1.06 + (c[2] - m * 1.06) * k); }); }
     const r = s.H * 0.42 + 0.35; if (d < r && Math.abs(p.y - s.pos.y) < 2 && !g.busy) { const k = (r - d) / Math.max(d, 0.05); p.x += (p.x - s.pos.x) * k; p.z += (p.z - s.pos.z) * k; } if (s.air) { s.vel.y -= 14 * dt; s.pos.y += s.vel.y * dt; if (s.pos.y <= s.y0) { s.pos.y = s.y0; s.vel.y = 0; s.air = false; } }
-    if (w && (s.nt -= dt) < 0) { s.nt = rand(1.6, 3.4); if (d < 34 && !g.busy) { g.fx.emit(P.note, s.pos.x, s.pos.y + s.H + 0.25, s.pos.z, rand(-0.4, 0.4), 1.1, rand(-0.4, 0.4), COL.gold, 0.34, 1.5); if (Math.random() < 0.4) { if (!s.q.big) { s.joy = 1; s.vel.y = 2.4; s.air = true; } } } } s.update(dt); downcast(s, dt); if (s.q.id === 'shiro' && !w) { const W2 = s.u.uEz.value; W2.z = Math.max(W2.z, 0.55 + 0.35 * Math.sin(G.uTime.value * 1.7)); } if (s.q.big) { s.st = near ? 'rest' : 'wait'; s.t = 0.5; }
+    if (w && (s.nt -= dt) < 0) { s.nt = rand(1.6, 3.4); if (d < 34 && !g.busy) { g.fx.emit(P.note, s.pos.x, s.pos.y + s.H + 0.25, s.pos.z, rand(-0.4, 0.4), 1.1, rand(-0.4, 0.4), COL.gold, 0.34, 1.5); if (Math.random() < 0.4) { if (!s.q.big) { s.joy = 1; s.vel.y = 2.4; s.air = true; } } } } s.update(dt); scarfUp(s); downcast(s, dt); if (s.mt) { const m = s.mt, a = Math.atan2(Math.sin(s.yaw - m.yaw), Math.cos(s.yaw - m.yaw)); m.yaw += a * Math.min(1, dt * 1.6); m.update(dt); scarfUp(m); if (!w) m.u.uEy.value.w = 0; } if (s.q.id === 'shiro' && !w) { const W2 = s.u.uEz.value; W2.z = Math.max(W2.z, 0.55 + 0.35 * Math.sin(G.uTime.value * 1.7)); } if (s.q.big) { s.st = near ? 'rest' : 'wait'; s.t = 0.5; }
   }
+  queue(L) { this.rq = [...this.rq, ...L]; if (!(this.rt > 0)) this.say1(); }
   acts(l) { const g = this.g, s = this.s, p = g.player.pos; if (g.event || g.busy) return; if (s && hyp(p, s.pos) < 2.2 + s.H * 0.55 && Math.abs(s.pos.y - p.y) < 2.5) l.push({ id: 'lc', t: '話しかける', ic: 'note', fn: () => this.chat() }); const t = this.echoAt(p); if (t) l.push({ id: 'ec', t: '鐘の底の音を聞く', ic: 'note', fn: () => this.play('e_' + t.id, () => this.echo(t)) }); }
-  line(q) { const D = this.g.save.d; return q.back(D) ? (D.sky?.a?.i6 && q.c ? [q.c, 2] : [q.b, 1]) : [q.a, 0]; }
-  chat() { const g = this.g, s = this.s, q = s.q, [L, w] = this.line(q), k = 'g_' + q.id + w, nw = !this.seen(k), c = { pos: s.pos, H: s.H, yaw: s.yaw, k: q.id === 'tsuzu' ? 1.55 : 1, say: () => { s.sad = g.ui.mood === 's' ? 1 : 0; if (w && !s.sad && !q.big) s.joy = 1; g.audio.se('text', { rate: 0.7 }); } }; const wr = { ...c, cam: () => { /* 地面の字を、正面から */ g.spk = null; for (const o of g.stage) o.m.a.visible = false; g.cam.play([{ t: 0, p: [0.3, 4.6, 5.6], l: [0, 0.35, 1.55], f: 46 }, { t: 9, p: [0, 4.2, 5.2], l: [0, 0.3, 1.6], f: 46, lin: true }], { root: v(s.pos.x, s.pos.y, s.pos.z), ry: q.ry, len: 1e6, blend: 0 }); g.eng.look.focus = 6; } }; return this.play(k, () => this.talk(L, { [q.id]: q.id === 'tsuzu' && !w ? wr : c, _: c })).then(() => { if (nw && w) { g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL.gold, { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 5, note: 8 }); } }); }
+  /** いま、この人と話す節 */
+  step(q) { const s = this.g.steps.cur(); return s?.k === 'talk' && s.who === q.id ? s : null; }
+  line(q) { const D = this.g.save.d, s = this.step(q); if (s) return [s.L, 0]; const m = q.m?.(D, this.g.steps); if (m) return [m, 0]; return q.back(D) ? (D.sky?.a?.i6 && q.c ? [q.c, 2] : [q.b, 1]) : [q.a, 0]; }
+  chat() { const g = this.g, s = this.s, q = s.q, st = this.step(q), [L, w] = this.line(q), SD = L.filter((l) => l[0] === q.id).map((l) => two(l[1])); let sn = 0; if (st?.id === 'koto2' && s.off?.flip) for (let i = 0; i < 4; i++) setTimeout(() => s.off?.flip?.(i % 3 === 0 && i ? 2 : i % 3), 500 + i * 1500); const k = 'g_' + q.id + w, nw = !this.seen(k), c = { pos: s.pos, H: s.H, yaw: s.yaw, k: q.id === 'tsuzu' ? 1.55 : 1, say: () => { s.sad = g.ui.mood === 's' ? 1 : 0; if (w && !s.sad && !q.big) s.joy = 1; } }; const wr = { ...c, cam: () => { s.off?.write?.(SD[Math.min(sn++, SD.length - 1)]); g.audio.se('scratch', { vol: 0.6 }); /* 地面の字を、正面から */ g.spk = null; for (const o of g.stage) o.m.a.visible = false; g.cam.play([{ t: 0, p: [0.3, 4.6, 5.6], l: [0, 0.35, 1.55], f: 46 }, { t: 9, p: [0, 4.2, 5.2], l: [0, 0.3, 1.6], f: 46, lin: true }], { root: v(s.pos.x, s.pos.y, s.pos.z), ry: q.ry, len: 1e6, blend: 0 }); g.eng.look.focus = 6; } }; return this.play(k, () => this.talk(L, { [q.id]: q.id === 'tsuzu' && !w ? wr : c, _: c })).then(() => { if (nw && w) { g.fx.burst(P.note, v(s.pos.x, s.pos.y + s.H, s.pos.z), 10, COL.gold, { sp: 2.6, up: 2, size: 0.32, life: 1.4, drag: 1.3 }); g.audio.se('g_star', { vol: 0.6 }); g.give({ dew: 5, note: 8 }); } if (st) return st.id === 'kuma' ? g.ui.white(true, 420).then(() => { const f = g.steps.finish(st); this.local({ g }, { x: 0, z: 0 }); return g.ui.white(false, 600).then(() => f); }) : g.steps.finish(st); }); }
   // ---------------- 道ばなし ----------------
   /** いまの様子 */
   ctx() {
-    const g = this.g, p = g.player.pos, t = g.target, D = g.save.d; return { g, t: this.qt, h: g.up.hour, reg: g.player.region, isle: g.up.isle?.id, d: t ? Math.hypot(t.x - p.x, t.z - p.z) : 1e9, tree: Math.hypot(TREE_OF_ECHO.x - p.x, TREE_OF_ECHO.z - p.z), niwa: Math.hypot(NIWA.x - p.x, NIWA.z - p.z), at: (id, r) => hyp(WN[id], p) < r, D,
-      sees: (k) => (k === 'tree' ? this.sees(TREE_OF_ECHO.x, TREE_OF_ECHO.z, TOP.tree) : t ? this.sees(t.x, t.z, TOP[g.q.type] || 3) : false) };
+    const g = this.g, p = g.player.pos, t = g.target, D = g.save.d; return { g, t: this.qt, h: g.up.hour, reg: g.player.region, isle: g.up.isle?.id, to: (o) => Math.hypot(o.x - p.x, o.z - p.z), d: t && !g.steps.cur() && !g.way ? Math.hypot(t.x - p.x, t.z - p.z) : 1e9, tree: Math.hypot(TREE_OF_ECHO.x - p.x, TREE_OF_ECHO.z - p.z), niwa: Math.hypot(NIWA.x - p.x, NIWA.z - p.z), at: (id, r) => hyp(WN[id], p) < r, D,
+      sees: (k) => (k === 'tree' ? this.sees(TREE_OF_ECHO.x, TREE_OF_ECHO.z, TOP.tree) : t && !g.steps.cur() && !g.way ? this.sees(t.x, t.z, TOP[g.q.type] || 3) : false) };
   }
   /** 地形にも木にもさえぎられず、画面のなかに見えているか */
   sees(x, z, h) { const g = this.g, c = g.cam.c, e = c.position, hf = g.world.hf, y = hf.h(x, z) + h, q = (this._v ||= v()).set(x, y, z).project(c); if (q.z > 1 || Math.abs(q.x) > 0.8 || Math.abs(q.y) > 0.85) return false; const d = Math.hypot(x - e.x, z - e.z); for (let s = 3; s < d - 12; s += 3) { const k = s / d; if (hf.h(e.x + (x - e.x) * k, e.z + (z - e.z) * k) > e.y + (y - e.y) * k) return false; } return !g.world.fol.hides(e, x, y - 1, z); }
   say1() { const l = this.rq.shift(); if (!l) return; const g = this.g, in3 = g.player.party.some((m) => m.id === l[0]); this.rt = g.ui.road(l[0], l[1], in3); }
   /** まだ話していない住人 (地図と羅針盤の印) */
-  calls() { const D = this.g.save.d; return LOCALS.filter((q) => (!q.on || q.on(D)) && !this.seen('g_' + q.id + this.line(q)[1])).map((q) => ({ x: q.at[0], z: q.at[1], n: GUEST[q.id].n, d: GUEST[q.id].t })); }
+  calls() { const D = this.g.save.d; return LOCALS.filter((q) => !q.hid && (!q.on || q.on(D)) && !this.seen('g_' + q.id + this.line(q)[1])).map((q) => ({ x: q.at[0], z: q.at[1], n: GUEST[q.id].n, d: GUEST[q.id].t })); }
   hide() { this.rq.length = 0; this.rt = 0; this.g.ui.road(null); }
   // ---------------- 毎フレーム ----------------
   tick(dt) {
@@ -208,7 +215,7 @@ export class Tale {
     // 場所に着いたら、はじまる場面
     if (p.mode === 'ground' && !(p.combatT > 0)) {
       const I = g.up.isle, F = g.up.folk; if (I && F.s && F.id === I.id && !S.a[I.id] && !this.seen('l_' + I.id) && hyp(p.pos, F.s.pos) < 15 && QUESTS[q].isle === I.id) { this.land(I.id); return; }
-      if (QUESTS[q].id === 'q6' && !this.seen('nox') && (hyp(WN.garden, p.pos) < 46 || hyp(ARENA, p.pos) < 170)) { this.nox(); return; }
+      if (QUESTS[q].id === 'q6' && !this.seen('nox') && g.steps.cur()?.id !== 'fire' && (hyp(WN.garden, p.pos) < 46 || hyp(ARENA, p.pos) < 300)) { this.nox(); return; }
       if (QUESTS[q].id === 'q11' && !this.seen('night') && this.qt > 9 && !p.riding) { this.play('night', () => this.talk(NIGHT.L)); return; }
     }
     if (this.rt > 0 || this.rq.length || document.querySelector('.ban,.tut')) return; if (g.foes.list.some((f) => !f.dead && f.aggro && hyp(f.pos, p.pos) < 20)) return; const c = this.ctx();
@@ -218,7 +225,7 @@ export class Tale {
   // ---------------- 依頼の記録から、場面を見なおす ----------------
   /** 依頼 i に付いている、もう見られる場面 [題, せりふ] */
   log(i) {
-    const D = this.g.save.d, q = QUESTS[i], l = []; if (!q || i > D.quest || (i === D.quest && D.talked < i)) return l; const dn = i < D.quest, has = (k) => dn || this.seen(k); l.push(['はじまり', TALK[q.id]]);
+    const D = this.g.save.d, q = QUESTS[i], l = []; if (!q || i > D.quest || (i === D.quest && D.talked < i)) return l; const dn = i < D.quest, has = (k) => dn || this.seen(k); l.push(['はじまり', TALK[q.id]]); (STEPS[q.id] || []).forEach((s, j) => { if (!dn && (D.st?.[q.id] || 0) <= j) return; if (dn && !this.seen('sl_' + s.id) && !(s.id === 'fire' && this.seen('fire'))) return; const T0 = { talk: () => [GUEST[s.who].n, s.L], find: () => [{ cards: '三枚の絵', lamps: '祭り道の提灯', stones: 'のみこんだ息' }[s.id], s.each.flatMap((e) => (Array.isArray(e[0]) ? e : [e])).filter((e) => e[0] !== '♪')], fire: () => [FIRE.n, FIRE.L] }[s.k]; if (T0) l.push(T0()); });
     if (q.type === 'tower' && (dn || this.seen('e_' + q.tower))) { const E = ECHO[q.tower]; l.push([E.n, [...E.a, ...E.m, ...E.b]]); } if (q.id === 'q6') { if (has('nox')) l.push([NOX.n, [...NOX.L, ...NOX.b]]); if (has('boss_a')) l.push([BOSS.n, BOSS.a]); if (dn) l.push(['席は、空けてある', BOSS.b]); } if (q.id === 'q7' && dn) l.push([DAWN.n, DAWN.L]);
     if (q.type === 'isle') { if (has('l_' + q.isle)) l.push(['島の住人', LAND[q.isle]]); if (q.id === 'q11' && has('night')) l.push([NIGHT.n, NIGHT.L]); if (q.id === 'q13') { if (dn || D.sky.kt) l.push([KING.n, KING.a]); if (dn) l.push(['最後のひとつ', [...KING.c, ...KING.b]], [CODA.n, [...CODA.a, ...CODA.b, ...CODA.c, ...CODA.d]]); } } return l;
   }

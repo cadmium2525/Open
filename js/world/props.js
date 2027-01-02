@@ -41,8 +41,10 @@ export class Props {
   }
   stoneMat(gl, snow = 0) { return mat({ u: { ...this.base, uGl: { value: gl }, uSnow: { value: snow } }, vs: SVS, fs: SFS }); }
   /** 立てる足場 (円) を登録 */
-  addPlat(x, z, r, y) { const p = [x, z, r, y]; for (let a = Math.floor((x - r) / 8); a <= Math.floor((x + r) / 8); a++) for (let b = Math.floor((z - r) / 8); b <= Math.floor((z + r) / 8); b++) { const k = a * 4096 + b; let l = this.plat.get(k); if (!l) this.plat.set(k, (l = [])); l.push(p); } }
+  addPlat(x, z, r, y, wood = 0) { const p = [x, z, r, y, wood]; for (let a = Math.floor((x - r) / 8); a <= Math.floor((x + r) / 8); a++) for (let b = Math.floor((z - r) / 8); b <= Math.floor((z + r) / 8); b++) { const k = a * 4096 + b; let l = this.plat.get(k); if (!l) this.plat.set(k, (l = [])); l.push(p); } }
   /** 足元の高さ (段差 step まで登れる) */
+  /** 足もとが板なら true (足音) */
+  wood(x, z, y) { const l = this.plat.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)); return !!l?.some((p) => p[4] && Math.abs(p[3] - y) < 0.3 && (x - p[0]) ** 2 + (z - p[1]) ** 2 < p[2] * p[2]); }
   ground(x, z, y, step = 0.55) { let h = this.hf.h(x, z); const l = this.plat.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)); if (l) for (const p of l) if (p[3] > h && p[3] < y + step && (x - p[0]) ** 2 + (z - p[1]) ** 2 < p[2] * p[2]) h = p[3]; return h; }
   _ruin(R, idx) {
     const s = new Stone(idx * 77 + 5), r = s.r, hf = this.hf, cr = Math.cos(R.rot), sr = Math.sin(R.rot); const y0 = hf.h(R.x, R.z); const W = (x, z) => [R.x + x * cr + z * sr, R.z - x * sr + z * cr]; const H = (x, z) => { const [a, b] = W(x, z); return hf.h(a, b) - y0; }; const col = (x, z, rad, top) => { const [a, b] = W(x, z); this.fol.addCol(a, b, rad, y0 + top); };

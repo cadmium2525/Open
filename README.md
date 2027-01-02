@@ -149,11 +149,13 @@
 
 ### 音
 
-効果音148種と、BGM の合成音・エフェクト・音量の仕上げは、[cadmium2525/mp4mp3](https://github.com/cadmium2525/mp4mp3) の音楽ツール「かなでる」の音源エンジンで作りました。
+BGM の合成音・エフェクト・音量の仕上げと、効果音の混ぜ合わせ・残響は、[cadmium2525/mp4mp3](https://github.com/cadmium2525/mp4mp3) の音楽ツール「かなでる」の音源エンジンで作りました。
+効果音とキャラクターの話し声 278種は、木・皮・金属・ガラス・弦・笛などの CC0 の録音を重ねて作っています（`tools/audio/oto.mjs` が作り方、`tools/audio/foley.mjs` が重ねる仕組み）。話し声は、27人それぞれに決めた楽器が、セリフの長さ・句読点・気持ちに合わせて短い節を奏でます（`js/core/speak.js`）。音程のある効果音は、流れている曲の調に合わせて鳴ります（`js/core/audio.js`）。
 BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器などは、CC0 で公開されている生楽器の録音を、このゲーム用に書いた譜面のとおりに1音ずつ演奏させています（`tools/audio/orch/`）。
 
-- 譜面: `tools/audio/songs/`、効果音の元データ: `tools/audio/sfx.mjs`
+- 譜面: `tools/audio/songs/`、効果音の元データ: `tools/audio/oto.mjs`（昔ながらの合成音は `tools/audio/sfx.mjs`）
 - 書き出し: `node tools/build-audio.mjs <mp4mp3 のフォルダ> bgm --lib <録音のフォルダ>`（録音の用意は `tools/audio/orch/LIB.md`）
+- 効果音の書き出し: `node tools/build-audio.mjs <mp4mp3 のフォルダ> sfx --lib <録音のフォルダ> [名前…]` → `tools/se/*.mp3`
 - 効果音をまとめる: `node tools/pack-se.mjs`（`tools/se/*.mp3` → `assets/audio/se.bin`。読みこみは1回で済みます）
 - `tools/audio/json/*.json` は「かなでる」の「JSON を貼り付け」で開けます（生楽器のパートは、近い合成音に置きかわります）
 
@@ -163,9 +165,10 @@ BGM 23曲（各60〜120秒）の弦・管・ハープ・ピアノ・打楽器な
 |---|---|---|
 | キャラクターモデル | VRoid プロジェクトのサンプルモデル（色・衣装を変更して軽量化。ソラ・レン・アカネは顔の輪郭も彫り直し） | CC0 |
 | リリア、クロノ | 体と顔の土台は VRoid プロジェクトのサンプルモデル（CC0）。髪・服・ブーツ・飾り・目と眉の絵は、設定画をもとに自作。顔の輪郭も設定画に合わせて彫り直し（`tools/people/`） | 体の土台は CC0。髪・服などは自作 |
-| BGM の生楽器の録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
+| BGM と効果音・話し声に使った録音 | [VSCO 2 Community Edition](https://github.com/sgossner/vsco-2-ce)、[Versilian Community Sample Library](https://github.com/sgossner/vcsl)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)、[FreePats Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar) | CC0 |
 | 描画ライブラリ | three.js | MIT（`licenses/three-MIT.txt`） |
 | モンスターの体を作る道具（ゲームには含まれません） | [meshoptimizer](https://github.com/zeux/meshoptimizer)、[xatlas](https://github.com/jpcy/xatlas)（watlas）、[sharp](https://github.com/lovell/sharp) | MIT、MIT、Apache-2.0 |
-| フォント | Dela Gothic One、Zen 角ゴシック New、Noto Music | SIL OFL 1.1（`licenses/`） |
+| フォント | Dela Gothic One、Zen 角ゴシック New、Noto Music。題字（`assets/ui/logo.webp`）は 解星デコール・Marcellus の形をもとに作画 | SIL OFL 1.1（`licenses/`） |
+| 起動画面の絵、むかしばなしの紙芝居の絵 | このゲームのために、持ち主が画像生成 AI で用意した絵（`tools/paint/title.py` で、灰色の世界と、色のもどる部品に分けています） | — |
 | 歩き・走りの計算方法 | [gait-motion-lab](https://github.com/na-bey/gait-motion-lab) の式をもとに `js/char/gait.js` として書き直し | MIT（`licenses/gait-motion-lab-MIT.txt`） |
 | 地形・植物・建物・敵・武器・エフェクト・その他のモーション | このゲームのためにプログラムで生成 | — |

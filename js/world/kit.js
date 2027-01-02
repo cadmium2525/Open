@@ -8,7 +8,7 @@ export const KC = ['#4aa8f0', '#3fc88e', '#7fd8ea', '#f0b429', '#ff7a45', '#ff8f
 export class Kit extends Stone {
   constructor(s) { super(s); this.col = [1, 1, 1]; this.k = 0; }
   paint(h, k = 0) { this.col = lin(h); this.k = k; return this; }
-  tri(P, M, C, U) { const t = C[0]; super.tri(P, M, [this.col[0] * t, this.col[1] * t, this.col[2] * t, this.k], U); }
+  tri(P, M, C, U) { const t = C[0]; super.tri(P, M, [this.col[0] * t, this.col[1] * t, this.col[2] * t, this.k], U); return this; }
   /** 折れ線に沿った管。r は太さ (数か、0〜1 を受ける関数)。fx, fy: 横と縦のつぶし */
   tube(pts, r, seg = 6, fx = 1, fy = 1) {
     const P = pts.map((p) => new V3(...p)), n = P.length, R = typeof r === 'function' ? r : () => r, rg = []; let up = new V3(0.013, 1, 0.021).normalize(); const t = new V3();

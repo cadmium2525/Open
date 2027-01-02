@@ -3,11 +3,12 @@ import json,os,numpy as np,cv2,numba as nb
 HERE=os.path.dirname(os.path.abspath(__file__))
 TY=dict(Int16Array=np.int16,Int8Array=np.int8,Uint8Array=np.uint8,Uint16Array=np.uint16,Uint32Array=np.uint32)
 class Body: pass
+WID=dict(dangoroll=1024) # 部品が多くて、顔の絵が粗くなる種: 絵を大きくする
 def load(id,root=None):
     d=f'{root or HERE+"/b"}/{id}/'; b=Body(); b.id=id; b.H=H=json.load(open(d+'h.json')); A={k:np.fromfile(d+k,TY[t]) for k,(t,n) in H['sizes'].items()}; n=H['nv']
     b.P=A['P'].reshape(n,4)[:,:3]/32767.*H['ext']; b.th=A['P'].reshape(n,4)[:,3]/32767.; b.N=A['N'].reshape(n,4)[:,:3]/127.; b.K=A['K'].reshape(n,4); b.F=A['F'].reshape(n,4); b.B=A['B'].reshape(n,4); b.U=A['U'].reshape(n,2)/65535.; b.I=A['I'].reshape(-1,3).astype(np.int32)
     rd=lambda k: cv2.cvtColor(cv2.imread(d+k+'.webp',-1)[...,:3],cv2.COLOR_BGR2RGB); W,Wc=H['tx'][:2]; c=rd('c')/255.; b.C=c[:,:Wc]**2; b.W=c[:,Wc:]; b.A=rd('a')[...,0]/255.; D=rd('d')[...,0]/255.; b.Dn=np.dstack([D[:W,:W],D[:W,W:]]); b.Db=D[W:,:W]; b.Dg=D[W:,W:]; b.pal=np.array(H['pal'],float); b.al=b.C+np.einsum('hwk,kc->hwc',b.W,b.pal)
-    return outward(b)
+    b.H['tx'][0]=WID.get(id,W); return outward(b)
 def outward(b):
     """裏返しに作られている部品 (閉じているのに、面が内がわを向いている) を、外向きに直す"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc

@@ -65,3 +65,8 @@ Tポーズで一周する動画（リリア・クロノ）を正解にして、�
 | `mor.py` `lock.py` | 表情・口の中・揺れる束 |
 | `mrg.py` `vput.py` `vfw.mjs` `vastc.mjs` `vput.sh` `put.sh` | まとめて書き戻す |
 | `ef.sh` `rb.sh` `rv.sh` `fit.sh` `deep.sh` | 上の手順をつなげたもの |
+
+## 起動画面 (title.py・title/)
+
+- `python3 title.py 原画.png 出力のフォルダ` で、1枚の絵（852×1846）から、灰色の世界・全部の色・色のもどる部品（木 `ti_t`、桜 `ti_w`、紅葉 `ti_e`、雪山と夕日 `ti_n`、金の五線 `ti_s`、音符 `ti_o`）・横向き用の帯（`ti_x` `ti_y`）を作ります。表示された [左, 上, 幅, 高さ]（%）を `css/style.css` の `#load` に書きます。
+- 題字は `title/logo.html` を、同じフォルダに `KaiseiDecol.ttf`・`Marcellus.ttf`（どちらも OFL。Google Fonts から）を置いてブラウザで開き、背景を透明にして撮った物です。

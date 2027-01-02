@@ -19,6 +19,16 @@ def fields(b,v): # 部品ごとの流れを、外へ広げておく
         m=(v['L']==p)&v['mR']; e=cv2.erode(m.astype(np.uint8),np.ones((3,3)))>0; o.append(spread(v['U'],e if e.sum()>200 else m) if m.sum()>12 else spread(v['U'],v['mR']))
     return o
 SKE=('hanauta',) # 目のすぐ前に楽器がある種: 目の面の奥行きを、楽器を外して決める
+def press(b,v,c,a,sg,ce,r,s,off,ext,mn): # 目のまわりの、もとの「くぼみのふち」の盛り上がりを、目の面のすぐうしろまで押して平らにする (目の絵が欠けず、輪郭の線のかけらも出ない)
+    F=v['F']; sc=F['sc']; L=v['L'][s]; L=L[L>=0]
+    if not len(L): return
+    p=np.bincount(L).argmax(); b.eyb=getattr(b,'eyb',[]); z0=c[0]; X0=(ce[0]-F['ox'])/sc; b.eyb+=[(F['deg'],p,np.array([(X0*np.cos(a)+z0*np.sin(a))*sg,(F['oy']-ce[1])/sc,-X0*np.sin(a)+z0*np.cos(a)]),max(r)/sc)]; i=np.flatnonzero((b.pv==p)&~np.isin(b.K[:,3],(10,11))); Q=zr.view(b.P[i]*[sg,1,1],F['deg']); X=(F['ox']+Q[:,0]*sc-ce[0])/r[0]; Y=(F['oy']-Q[:,1]*sc-ce[1])/r[1]; rho=np.hypot(X,Y); R=max(r)/sc; k=rho<1.75; i,Q,X,Y,rho=i[k],Q[k],X[k],Y[k],rho[k]
+    if not len(i): return
+    t=np.clip((rho-1.12)/.6,0,1); t=t*t*(3-2*t); xx,yy=np.clip(X,-1.6,1.6),np.clip(Y,-1.6,1.6); z=np.c_[np.ones_like(xx),xx,yy,xx*xx,xx*yy,yy*yy]@c; top=z+off*.35-.0015*ext+t*R*.5; m=(Q[:,2]>top)&(Q[:,2]<z+R*.9); b.npr=getattr(b,'npr',0)+int(m.sum())
+    if not m.any(): return
+    Q[m,2]=top[m]; W=np.c_[Q[:,0]*np.cos(a)+Q[:,2]*np.sin(a),Q[:,1],-Q[:,0]*np.sin(a)+Q[:,2]*np.cos(a)]; W[:,0]*=sg; b.P[i[m]]=W[m]
+    fr=(b.N[i]*[sg,1,1])@np.array([np.sin(a),0,np.cos(a)]); kk=m|((Q[:,2]>z-R*.9)&(fr>0)); i,xx,yy,t=i[kk],xx[kk],yy[kk],t[kk] # 頭のうしろの面は、さわらない
+    dx=(c[1]+2*c[3]*xx+c[4]*yy)/r[0]*sc; dy=(c[2]+c[4]*xx+2*c[5]*yy)/r[1]*sc; n=np.c_[-dx,dy,np.ones_like(dx)]; n/=np.linalg.norm(n,axis=1,keepdims=True); n=np.c_[n[:,0]*np.cos(a)+n[:,2]*np.sin(a),n[:,1],-n[:,0]*np.sin(a)+n[:,2]*np.cos(a)]; n[:,0]*=sg; w=(1-t)[:,None]; q=b.N[i]*w*0+b.N[i]; nw=q*(1-w)+n*mn*w; nw*=mn/np.maximum(np.linalg.norm(nw,axis=1,keepdims=True),1e-9); b.N[i]=nw
 def eyework(b,V):
     """目の面を、絵の目の場所と大きさへ動かす。絵の目を切りぬいて小さな絵にする → 目の情報, 目を消した絵"""
     L=b.eL; P=b.P; ims=[v['im'].copy() for v in V]; kill=[np.zeros(v['m'].shape,np.uint8) for v in V]; EX=np.isin(b.K[:,3],(10,11))[b.I[:,2]]; Z0={}; mn=np.median(np.linalg.norm(b.N,axis=1)); ext=b.H['ext']
@@ -38,6 +48,7 @@ def eyework(b,V):
         R=max(rx,ry)*MAR/sc; k_=max(1,np.abs(c[1:3]).max()/max(1.1*R,1e-6)); c[1:3]/=k_; c[3:]=np.clip(c[3:],-.45*R,.10*R); U=b.U[e['vs']]*2-1; fl=(b.K[e['vs'],1].astype(int)&1)>0; qx=np.where(fl,-U[:,0],U[:,0]); qx=qx*(1 if (np.corrcoef(qx,zr.view(P[e['vs']]*[sg,1,1],F['deg'])[:,0])[0,1]>0) else -1); x=qx*MAR; y=-U[:,1]*MAR; e['ux']=np.sign(np.corrcoef(b.U[e['vs'],0],x)[0,1])
         zz=A(x,y)@c; up=np.median(Z[s]-A(X,Y)@c); q=zm&(np.abs(gx-cx)<rx*1.1)&(np.abs(gy-cy)<ry*1.1); dz=(Z[q]-A((gx[q]-cx)/rx,(gy[q]-cy)/ry)@c); dz=dz[np.abs(dz)<.02*ext]; zz+=.0025*ext+(np.percentile(dz,92) if len(dz) else 0)*.9; lx=(cx+x*rx-F['ox'])/sc; ly=(F['oy']-(cy+y*ry))/sc; Q=np.c_[lx*np.cos(a)+zz*np.sin(a),ly,-lx*np.sin(a)+zz*np.cos(a)]
         dx=(c[1]+2*c[3]*x+c[4]*y)/rx*sc; dy=(c[2]+c[4]*x+2*c[5]*y)/ry*sc; n=np.c_[-dx,dy,np.ones_like(dx)]; n/=np.linalg.norm(n,axis=1,keepdims=True); N=np.c_[n[:,0]*np.cos(a)+n[:,2]*np.sin(a),n[:,1],-n[:,0]*np.sin(a)+n[:,2]*np.cos(a)]; Q[:,0]*=sg; N[:,0]*=sg; P[e['vs']]=Q; b.N[e['vs']]=N*mn
+        press(b,v,c,a,sg,(cx,cy),(rx,ry),s,float(np.median(zz-A(x,y)@c)),ext,mn)
         # 切りぬき
         n_=96; u=(np.arange(n_)+.5)/n_*2-1; X,Y=np.meshgrid(u,u); big=3; im=cv2.resize(v['im'],None,fx=big,fy=big,interpolation=cv2.INTER_CUBIC); sp=r2(im,(bx[0]+X*MAR*bx[2]+.5)*big-.5,(bx[1]+Y*MAR*bx[3]+.5)*big-.5); to=lambda c_,g=1.: np.int32(np.round((((c_-[bx[0],bx[1]])*g/[bx[2],bx[3]]/MAR+1)/2*n_)*16)); D=np.zeros((n_*4,)*2,np.uint8); cv2.fillPoly(D,[to(e['cn'],1.02)*4],255,cv2.LINE_AA,4); e['mk']=cv2.GaussianBlur(cv2.resize(D,(n_,n_),interpolation=cv2.INTER_AREA).astype(np.float32)/255,(0,0),.8); e['sp']=sp.clip(0,255).astype(np.uint8)
         g=np.zeros(v['m'].shape,np.uint8); cv2.fillPoly(g,[np.int32(np.round((e['cn']+.5-[bx[0],bx[1]]-.5)*1.10+[bx[0],bx[1]]))],1); g=cv2.dilate(g,np.ones((3,3),np.uint8)); kill[k]|=g; rg=(cv2.dilate(g,np.ones((7,7),np.uint8))>0)&(g==0)&v['m']; e['skin']=(np.median(v['im'][rg],0)/255 if rg.any() else np.array([.5]*3)).round(3).tolist(); e['ink']=(np.percentile(sp[e['mk']>.6].reshape(-1,3),6,axis=0)/255.).round(3).tolist()
@@ -86,7 +97,7 @@ def clash(SD,S0,W0,old,pt,px,mt): # 横の絵の色が、正面・うしろの�
             if d>21: o[j][s]=.01
     return o
 # 絵の向きが少しちがい、色がずれる所では、その面の絵を使わない: 種 → (面, 部品, 下からの高さの割合がこれより上)
-NOV=dict(hokutone=[(2,1,0),(2,0,.30),(0,1,.515),(1,1,.515)],jukebokkle=[(2,2,0,.14),(2,0,0)],mokorun=[(1,5,0)])
+NOV=dict(tamburin=[(1,0,.42)],hokutone=[(2,1,0),(2,0,.30),(0,1,.515),(1,1,.515)],jukebokkle=[(2,2,0,.14),(2,0,0)],mokorun=[(1,5,0)])
 TINT=dict(mandoriei=(236,176,104),basdragon=(240,190,96)) # 絵に無い上の面の、地の色を決めておく種
 PLAIN=('shakarin','cymbalga') # もとの溝や線の色を使わず、となりの色でうめる種
 def novw(b,i,pp,y):
@@ -120,11 +131,12 @@ def strip(L): # 目の小さな絵を横にならべる
     if not k: return None
     return np.vstack([np.hstack([e['sp'] for e in k]),np.hstack([np.repeat((e['mk']*255).astype(np.uint8)[...,None],3,2) for e in k])])
 def see(b,tex,L,degs,h=300,el=10,f=3,line=True): # 影をつけずに見る (うら面のふち線つき)
-    b=posed(b,0); out=[]; lo,hi=b.P[:,1].min(),b.P[:,1].max(); R=np.abs(b.P[:,[0,2]]).max(); sc=h*.88/max(hi-lo,2*R*.84)*f; a=np.deg2rad(el); c,s=np.cos(a),np.sin(a); kc=b.K[b.I[:,2],3]; E=np.isin(kc,(10,11)); W=tex.shape[0]; hf=h*f; own=np.full(len(b.P),-1)
+    b=posed(b,0); out=[]; lo,hi=b.P[:,1].min(),b.P[:,1].max(); R=np.abs(b.P[:,[0,2]]).max(); sc=h*.88/max(hi-lo,2*R*1.0)*f; a=np.deg2rad(el); c,s=np.cos(a),np.sin(a); kc=b.K[b.I[:,2],3]; E=np.isin(kc,(10,11)); W=tex.shape[0]; hf=h*f; own=np.full(len(b.P),-1)
     for i,e in enumerate([e for e in L if e.get('ok')]): own[e['vs']]=i
     st=[e for e in L if e.get('ok')]
     for dg in degs:
         pj=lambda P: (lambda Q: np.c_[hf/2+Q[:,0]*sc,hf/2-(Q[:,1]*c-Q[:,2]*s-(lo+hi)/2*c)*sc,Q[:,1]*s+Q[:,2]*c])(zr.view(P,dg)); X=pj(b.P); nz=zr.view(b.N,dg); Z=np.full((hf,hf),-1e9); T=np.full((hf,hf),-1,np.int32); BC=np.zeros((hf,hf,2)); I=b.I[~E]; zr.ras(X,I,hf,hf,Z,T,BC); uv=zr.attr(I,T,BC,b.U); o=cv2.remap(tex.astype(np.float32),np.float32(uv[...,0]*W-.5),np.float32(uv[...,1]*W-.5),cv2.INTER_LINEAR); o[T<0]=255
+        if getattr(b,'rim',None) is not None and not os.environ.get('NORIM'): q=T>=0; n3=zr.attr(I,T,BC,nz)[q]; n3=n3/np.maximum(np.linalg.norm(n3,axis=1,keepdims=True),1e-9); o[q]=rimmed(o[q],np.abs(n3[:,1]*s+n3[:,2]*c),b.rim[b.pv[I[T[q],0]]])
         if line: nn=b.N/np.maximum(np.linalg.norm(b.N,axis=1,keepdims=True),1e-9); X2=pj(b.P+nn*1.1*f/sc); A=X2[I]; ar=(A[:,1,0]-A[:,0,0])*(A[:,2,1]-A[:,0,1])-(A[:,2,0]-A[:,0,0])*(A[:,1,1]-A[:,0,1]); Z2=np.full((hf,hf),-1e9); T2=np.full((hf,hf),-1,np.int32); B2=np.zeros((hf,hf,2)); J=I[ar>0]; zr.ras(X2,J,hf,hf,Z2,T2,B2); uv=zr.attr(J,T2,B2,b.U); o2=cv2.remap(tex.astype(np.float32),np.float32(uv[...,0]*W-.5),np.float32(uv[...,1]*W-.5),cv2.INTER_LINEAR)*.28; q=(T2>=0)&(Z2>Z)&((T<0)|(Z2>Z+.0)); o[q]=o2[q]
         I=b.I[kc==10]; I=I[own[I[:,0]]>=0]
         if len(I):
@@ -136,13 +148,16 @@ def refs(id,h=300):
     w=[]
     for im,mm in cut(id): o=np.where(mm[...,None],im,255); k=min((h-10)/o.shape[0],(h-10)/o.shape[1]); o=cv2.resize(o,None,fx=k,fy=k,interpolation=cv2.INTER_AREA); q=np.full((h,h,3),255,np.uint8); y=(h-o.shape[0])//2; x=(h-o.shape[1])//2; q[y:y+o.shape[0],x:x+o.shape[1]]=o; w.append(q)
     return np.hstack(w)
+from mf import mouthfix; from sink import sink
+TOUCH.update(tsukinone=lambda b: sink(b,0,(2,3),.9,1.22),tutti=lambda b: (sink(b,0,(4,),.9,1.5),sink(b,0,(5,),.9,1.5)),glaciel=lambda b: sink(b,2,(1,),.94,1.2),fine=lambda b: sink(b,2,(1,),.88,1.3)) # 内側の体が、服やブーツを突き抜ける種
+MF=dict(suzunari=.022,dangoroll=.04) # 口のまわりの面が折れて、絵の点が抜ける種
 def again(b,id): # 前に合わせた形を読む
-    d=next(k for k in ('o1','o0','o') if os.path.exists(f'{k}/{id}.npz')); z=np.load(f'{d}/{id}.npz'); j=json.load(open(f'{d}/{id}.json')); b.P,b.N=z['P'].astype(float),z['N'].astype(float); b.H=j['H']; b.sc=float(z['sc']); b.wg=j.get('wg'); b.nowing=False; n_=[o['n'] for o in b.H['bones']]; b.wp=np.array([('wing' in n) or ('fan' in n) for n in n_])[np.where(b.B[:,2]>127,b.B[:,1],b.B[:,0])]; TOUCH.get(id,lambda b:0)(b); return b
+    d='s2'; z=np.load(f'{d}/{id}.npz'); j=json.load(open(f'{d}/{id}.json')); b.P,b.N=z['P'].astype(float),z['N'].astype(float); b.H=j['H']; b.sc=float(z['sc']); b.wg=j.get('wg'); b.nowing=False; n_=[o['n'] for o in b.H['bones']]; b.wp=np.array([('wing' in n) or ('fan' in n) for n in n_])[np.where(b.B[:,2]>127,b.B[:,1],b.B[:,0])]; TOUCH.get(id,lambda b:0)(b); return mouthfix(b,MF.get(id,.022),safe=id not in MF)
 def work(id):
     try:
-        cv2.setNumThreads(1); t=time.time(); b=setup(zr.load(id)); cs=cut(id); b.eL=Y_.detect(b,Y_.simple(b,cs)); b=again(b,id) if os.environ.get('RB') else fit(b,cs); V=quality(b,views(b,cs,H=360)); L,ims=eyework(b,V); tex,m,conf,_=bake(b,V,ims,mirror=b.sy); os.makedirs('o',exist_ok=True); cv2.imwrite(f'o/{id}_c.png',tex[...,::-1].astype(np.uint8)); s=strip(L)
+        cv2.setNumThreads(1); t=time.time(); b=setup(zr.load(id)); cs=cut(id); b.eL=Y_.detect(b,Y_.simple(b,cs)); b=again(b,id) if os.environ.get('RB') else fit(b,cs); V=quality(b,views(b,cs,H=360,two=True)); L,ims=eyework(b,V); tex,m,conf,_=bake(b,V,ims,mirror=b.sy); os.makedirs('o',exist_ok=True); cv2.imwrite(f'o/{id}_c.png',tex[...,::-1].astype(np.uint8)); s=strip(L)
         if s is not None: cv2.imwrite(f'o/{id}_e.png',s[...,::-1])
-        np.savez(f'o/{id}.npz',P=b.P,N=b.N,sc=b.sc,conf=conf); json.dump(dict(wg=getattr(b,'wg',None),H=b.H,eyes=[dict(vs=e['vs'].tolist(),k=e['k'],neg=bool(e['neg']),ty=e['ty'],s=float(e['s']),ok=bool(e['ok']),skin=e.get('skin'),ink=e.get('ink'),ux=float(e.get('ux',1))) for e in L],iou=[v['iou'] for v in V],q=[v['q'].round(2).tolist() for v in V],sy=bool(b.sy)),open(f'o/{id}.json','w')); r=see(b,tex,L,(0,45,90,135,180,315)); r=np.hstack([r,refs(id)]); cv2.putText(r,f"{M_[id]['no']} {b.sc:.2f} eye "+' '.join(f"{e['s']:.1f}{'' if e['ok'] else 'x'}" for e in L[:6]),(5,14),0,.5,(0,0,200),1); print(id,'横を使わない',b.cl,round(time.time()-t),'s',flush=True); return r
+        np.savez(f'o/{id}.npz',**(dict(U2=b.U) if getattr(b,'uvnew',False) else {}),P=b.P,N=b.N,sc=b.sc,conf=conf); json.dump(dict(wg=getattr(b,'wg',None),H=b.H,eyes=[dict(vs=e['vs'].tolist(),k=e['k'],neg=bool(e['neg']),ty=e['ty'],s=float(e['s']),ok=bool(e['ok']),skin=e.get('skin'),ink=e.get('ink'),ux=float(e.get('ux',1))) for e in L],iou=[v['iou'] for v in V],q=[v['q'].round(2).tolist() for v in V],sy=bool(b.sy),rim=np.round(b.rim,3).tolist() if getattr(b,'rim',None) is not None else None),open(f'o/{id}.json','w')); r=see(b,tex,L,(0,45,90,135,180,315)); r=np.hstack([r,refs(id)]); cv2.putText(r,f"{M_[id]['no']} {b.sc:.2f} eye "+' '.join(f"{e['s']:.1f}{'' if e['ok'] else 'x'}" for e in L[:6]),(5,14),0,.5,(0,0,200),1); print(id,'色あいを取り直した',list(b.nr) if getattr(b,'nr',None) else '','裏の板',round(getattr(b,'nf',0),3),'目のふち',getattr(b,'npr',0),'横を使わない',b.cl,'縁',getattr(b,'rn',0),np.round(np.median(b.rim,0),2).tolist() if getattr(b,'rim',None) is not None else '',round(time.time()-t),'s',flush=True); return r
     except Exception as ex: import traceback; traceback.print_exc(); print('失敗',id,ex,flush=True); return np.full((300,2700,3),200,np.uint8)
 M_={m['id']:m for m in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/map.json'))}
 if __name__=='__main__':

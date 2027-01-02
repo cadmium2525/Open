@@ -1,4 +1,5 @@
 // 画面表示 (操作まわり): 扇形の鍵盤・譜面・音の帯
+import { recLv } from './quest.js';
 import { nCh } from './skymap.js';
 import * as T from '../../lib/three.min.js';
 import { ic, raw } from './icons.js';
@@ -66,7 +67,7 @@ export const HUDX = {
     for (const i of [0, 1]) B('m' + i).addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this.g.control && this.sl?.[i] !== undefined) I.press('sw' + this.sl[i]); });
     { const b = B('it'); let t = 0; b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!I.on) return; b.classList.add('dn'); t = setTimeout(() => { t = 0; b.classList.remove('dn'); this.cycle(); }, 420); }); const up = (e) => { b.classList.remove('dn'); if (t && e.type === 'pointerup' && I.on) I.press('item'); clearTimeout(t); t = 0; }; for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, up); }
     if (pc) { h.classList.add('pc'); F.keys([['sk', 'E'], ['bu', 'Q'], ['dg', 'Shift'], ['jp', 'Space', 2, 36], ['it', 'R']]); }
-    this.b_gacha = this.b_bag = this.e.bk; this.tap(this.e.bk, () => this.g.openMenu('menu'), 'ui_open'); this.tap(q('.bnd'), () => this.g.openMenu('map'), 'ui_open'); this.tap(this.e.qt, () => this.g.openMenu('map'), 'ui_open'); this.tap(this.e.am, () => this.g.openMenu('map'), 'ui_open');
+    this.b_gacha = this.b_bag = this.e.bk; this.tap(this.e.bk, () => this.g.openMenu('menu'), 'ui_open'); this.tap(q('.bnd'), () => this.g.openMenu('map'), 'ui_open'); this.tap(this.e.qt, () => this.g.openMenu('quest', { tab: 'now' }), 'ui_open'); this.tap(this.e.am, () => this.g.openMenu('map'), 'ui_open');
     this.dm = Array.from({ length: 26 }, () => { const d = el('<div class="dm" hidden></div>'); h.append(d); return { d, t: 9 }; }); this.di = 0; this.fb = Array.from({ length: 7 }, () => { const d = el(`<div class="fb" hidden><div class="t"></div><div class="b"><s></s><u></u></div><div class="sh"></div></div>`); h.insertBefore(d, h.firstChild); return { d, t: $('.t', d), u: $('u', d), s: $('s', d), sh: $('.sh', d) }; }); this.nt = []; this.itOn = true;
   },
   // ---------------- 仲間の鍵 ----------------
@@ -149,7 +150,7 @@ export const HUDX = {
   /** 迷宮: 枠のない地図を、右上に重ねる */
   automap() { const g = this.g, c = this.e.am, x = this.ac, P = g.player, u = g.dun; if (!u.F || u.loading || this.still('m')) return; const dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (!W) return; if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); const k = 2.3 * dpr * (this.rem() / 14); u.draw(x, c.width, c.height, k, P.pos.x, P.pos.z, 1); x.setTransform(1, 0, 0, 1, 0, 0); x.translate(c.width / 2, c.height / 2); x.rotate(Math.PI - P.yaw); x.scale(dpr, dpr); x.beginPath(); x.moveTo(0, -8); x.lineTo(5.6, 6); x.lineTo(0, 2.6); x.lineTo(-5.6, 6); x.closePath(); x.fillStyle = '#ff4f3a'; x.strokeStyle = '#fbf7ee'; x.lineWidth = 3; x.stroke(); x.fill(); },
   /** 依頼 (迷宮では階) の一行 */
-  quest() { const u = this.g.dun, set = (a, b, k) => { this.e.qt.innerHTML = `${ic(k)}<b>${a}</b><span>${b}</span><em></em>`; this.qd = $('em', this.e.qt); this.c.qd = null; }; if (u?.on && u.F) return set(`地下${u.f}階`, u.goal(), 'stairs'); const d = this.g.save.d, q = QUESTS[d.quest]; const [a, b] = nCh(d); set(q.n, q.type === 'isle' && this.g.up?.is ? this.g.up.goal(q.isle)[0] : q.type === 'free' && a < b ? `宝箱 ${a}/${b}` : q.goal, 'quest'); },
+  quest(pop) { const u = this.g.dun, S = this.g.steps, set = (a, b, k) => { this.e.qt.innerHTML = `${ic(k)}${a ? `<b>${a}</b>` : ''}<span>${b}</span><em></em>`; this.e.qt.classList.remove('pop'); if (pop) { void this.e.qt.offsetWidth; this.e.qt.classList.add('pop'); } this.badge(); this.qd = $('em', this.e.qt); this.c.qd = null; }; if (u?.on && u.F) return set(`地下${u.f}階`, u.goal(), 'stairs'); const d = this.g.save.d, q = QUESTS[d.quest]; const [a, b] = nCh(d); if (this.g.way) return set('寄り道', this.g.way.n, 'map'); const sg = S?.goal(); if (sg) return set('', sg, 'quest'); const r = d.talked >= d.quest ? recLv(d) : 0; if (r && this.avgLv() < r) return set(q.n, `おすすめ Lv.${r}`, 'quest'); set(q.n, q.type === 'isle' && this.g.up?.is ? this.g.up.goal(q.isle)[0] : q.type === 'free' && a < b ? `宝箱 ${a}/${b}` : q.goal, 'quest'); },
   quick() { const D = this.g.save.d, k = D.qk, n = D.items[k] || 0, F = this.fan; F.icon('it', ITEMS[k].ic); F.label('it', n); F.k.it.lb.setAttribute('y', n1(F.k.it.y + 15.5)); F.cls('it', 'no', !n); },
 };
 void CHARS;

@@ -1,3 +1,4 @@
+import os
 # mk.py : モンスターの体を、参考の絵 3 面に合わせて形を寄せ、絵を焼きつける (部品ごとに対応を取る)
 import numpy as np,cv2,json,os,sys,time; import zr; from ref import cut; from reg import lab,sdf,spread,feat,rm,warp,H0,PAD
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc; from scipy.optimize import minimize
@@ -37,8 +38,9 @@ def smooth(u,g,wt,Bx,lam): # 部品の中だけのならし + 全体のならし
     for s,mm,mf in Bx: q=k(u[s],wt[s]*mf); o[s][mm]=q[mm]*lam+G[s][mm]*(1-lam)
     return o
 ONE=lambda a: cv2.transform(a,np.ones((1,a.shape[2]),np.float32))
-def flow(R,mR,T,mT,L,n,sig=(14,13,12),it=(70,55,45),ig=None,U0=None,lam=.8,sd=2.,pin=None):
-    h,w=mR.shape; FR,FT=feat(R,mR),feat(T,mT); SR,ST=sdf(mR).astype(np.float32),sdf(mT).astype(np.float32); U=np.zeros((h,w,2),np.float32) if U0 is None else U0.copy(); K=len(sig)
+def hp(F,m,s=11.): w=cv2.GaussianBlur(m.astype(np.float32),(0,0),s)[...,None]+1e-3; return F-cv2.GaussianBlur((F*m[...,None]).astype(np.float32),(0,0),s)/w
+def flow(R,mR,T,mT,L,n,sig=(14,13,12),it=(70,55,45),ig=None,U0=None,lam=.8,sd=2.,pin=None,cw=None):
+    h,w=mR.shape; FR,FT=feat(R,mR),feat(T,mT); FR,FT=(FR,FT) if cw is None else ((hp(FR,mR)*cw).astype(np.float32),(hp(FT,mT)*cw).astype(np.float32)); SR,ST=sdf(mR).astype(np.float32),sdf(mT).astype(np.float32); U=np.zeros((h,w,2),np.float32) if U0 is None else U0.copy(); K=len(sig)
     for lv,(s,ni) in enumerate(zip(sig,it)):
         f=2**(K-1-lv); hh,ww=int(np.ceil(h/f)),int(np.ceil(w/f)); rs=lambda a: cv2.resize(cv2.GaussianBlur(a,(0,0),f*.5),(ww,hh),interpolation=cv2.INTER_AREA) if f>1 else cv2.GaussianBlur(a,(0,0),1.)
         c=10.; A=np.dstack([rs(FR),np.clip(rs(SR)/f,-c,c)*sd]); B=np.dstack([rs(FT),np.clip(rs(ST)/f,-c,c)*sd]); u=cv2.resize(U,(ww,hh),interpolation=cv2.INTER_LINEAR)/f; pq=None if pin is None else (cv2.resize(pin[0],(ww,hh),interpolation=cv2.INTER_AREA)/f,cv2.resize(pin[1],(ww,hh),interpolation=cv2.INTER_AREA)[...,None]); gy,gx=np.mgrid[0:hh,0:ww].astype(np.float32); Lk=cv2.resize(L.astype(np.int16),(ww,hh),interpolation=cv2.INTER_NEAREST); ig_=None if ig is None else 1-rs(ig.astype(np.float32))[...,None]; BX=boxes(Lk,n,int(s*.35*3)+2)
@@ -95,10 +97,21 @@ def wings(b,cs,H=110,first=True): # 3 面それぞれの翼の姿勢を、輪郭
         else: x0=np.array(old[k],float); st=.12; mi=40
         r=minimize(ev,x0,method='Nelder-Mead',options=dict(maxfev=mi,initial_simplex=np.vstack([x0,x0+np.eye(5)*st]))); g.append([float(x) for x in np.clip(r.x,[-1.7,-.9,-1.4,-.8,-.8],[1.,.9,1.2,.8,.8])]); 
     b.wg=g; return b
-def views(b,cs,H=300,Ms=None,**kw):
+def choose(b,R,mR,T,mT,L,Uf,Us,E,bias=.10):
+    """部品ごとに、模様まで合わせた動き Uf か、輪郭だけで合わせた動き Us かを選ぶ。模様 (細かい明暗) がはっきり良く重なるときだけ Uf"""
+    f=lambda a,m: hp(feat(a,m),m,7.); FR=f(R,mR); o=[]; W=[f(warp(T,U).astype(np.uint8),warp(mT.astype(np.float32),U)>.5) for U in (Uf,Us)]; U=Us.copy(); use=np.zeros(b.np_,bool)
+    for p in range(b.np_):
+        m=(L==p)&mR&~E
+        if m.sum()<80: continue
+        A=FR[m]; e=np.sqrt((A**2).sum(1).mean()); c=[float((A*B[m]).sum()/max(np.sqrt((A**2).sum()*(B[m]**2).sum()),1e-6)) for B in W]
+        dU=Uf; gm=m&np.roll(m,1,0)&np.roll(m,1,1); J=np.sqrt(((dU-np.roll(dU,1,0))**2).sum(-1)+((dU-np.roll(dU,1,1))**2).sum(-1))[gm]; ds=float(np.percentile(J,96)) if len(J) else 9.
+        if e>3. and c[0]>c[1]+bias and c[0]>.25 and ds<1.2: use[p]=True
+        if os.environ.get('DS'): print('選び',p,int(m.sum()),round(float(e),1),[round(x,2) for x in c],round(ds,2),use[p])
+    U[np.isin(L,np.flatnonzero(use))]=Uf[np.isin(L,np.flatnonzero(use))]; return U,use
+def views(b,cs,H=300,Ms=None,two=False,**kw):
     out=[]; b0=b
     for k,((im,m),dg) in enumerate(zip(cs,(0,90,180))):
-        b=posed(b0,k); F=frame(b,dg,H); R,mR,X=zr.shot(b,dg,F['sc'],F['w'],F['h'],F['ox'],F['oy']); R=R[...,::-1].copy(); M,q=place(mR,m,H); F['M']=M; T,mT=paper(spread(im,m),m,M,F['w'],F['h']); I,XX,Z,TT,BC,kk=X; L=np.where(TT>=0,b.pt[np.maximum(TT,0)],-1); E=cv2.dilate((((kk==10)|(kk==11))&mR).astype(np.uint8),np.ones((3,3),np.uint8))>0; U=flow(R,mR,T,mT,L,b.np_,ig=E,pin=pins(b,dict(F=F,mR=mR),k) if getattr(b,'eL',None) else None,**kw); out.append(dict(k=k,F=F,R=R,mR=mR,T=T,mT=mT,U=U,im=im,m=m,X=X,L=L,iou=q))
+        b=posed(b0,k); F=frame(b,dg,H); R,mR,X=zr.shot(b,dg,F['sc'],F['w'],F['h'],F['ox'],F['oy']); R=R[...,::-1].copy(); M,q=place(mR,m,H); F['M']=M; T,mT=paper(spread(im,m),m,M,F['w'],F['h']); I,XX,Z,TT,BC,kk=X; L=np.where(TT>=0,b.pt[np.maximum(TT,0)],-1); E=cv2.dilate((((kk==10)|(kk==11))&mR).astype(np.uint8),np.ones((3,3),np.uint8))>0; pi=pins(b,dict(F=F,mR=mR),k) if getattr(b,'eL',None) else None; U=flow(R,mR,T,mT,L,b.np_,ig=E,pin=pi,**kw); U,fu=(choose(b,R,mR,T,mT,L,U,flow(R,mR,T,mT,L,b.np_,ig=E,pin=pi,cw=.18,**kw),E) if two else (U,None)); out.append(dict(k=k,F=F,R=R,mR=mR,T=T,mT=mT,U=U,im=im,m=m,X=X,L=L,iou=q,fu=fu))
     return out
 def calm(U,m,whole,kk=None): # 部品の動き = 全体のずれ・のび・回り (1 次式) + なめらかな残り。細い部品は残りを小さくして、ふちを波打たせない
     h,w=m.shape; ys,xs=np.nonzero(m); gy,gx=np.mgrid[0:h,0:w]; A=lambda x,y: np.c_[np.ones_like(x),x,y]; X,Y=(xs-xs.mean())/h,(ys-ys.mean())/h; u=U[ys,xs]; W=np.ones(len(u)); B=A(X,Y)

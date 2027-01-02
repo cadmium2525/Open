@@ -8,9 +8,10 @@ def hue(im,m,X0,Y,h):
     c,t,lo,hi,xm=h; l=lab(im); q=lab(np.uint8([c]))[0]; g=m&(X0>xm*np.nanmax(X0[m.any(0)[None]]))&(np.min([np.linalg.norm((l-v)*[.45,1,1],axis=-1) for v in q],0)<t)&(Y>lo)&(Y<hi); k=np.ones((7,7),np.uint8); g=cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,k); z_=int(.022*m.shape[0]); el=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*z_+1,)*2); g0=g; g=cv2.morphologyEx(g,cv2.MORPH_OPEN,el); g=cv2.dilate(g,np.ones((25,25),np.uint8))&cv2.morphologyEx(g0,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); n,l,s,_=cv2.connectedComponentsWithStats(g); return (cv2.morphologyEx((l==1+s[1:,4].argmax()).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))>0)&m&(im.min(-1)<235)
 ADJ=dict(basdragon=(1.45,(.035,.085,-.10))) # 翼の大きさと場所の直し: (倍率, 体の高さに対するずれ)
 def load(id):
+    fresh='I' not in np.load(f'o/{id}.npz').files # 焼き直したばかり: 控えを取り直す
     for e in ('.npz','.json','_c.png'):
-        if not os.path.exists(f'o0/{id}{e}'): os.makedirs('o0',exist_ok=True); shutil.copy(f'o/{id}{e}',f'o0/{id}{e}')
-    b=zr.load(id); z=np.load(f'o0/{id}.npz'); j=json.load(open(f'o0/{id}.json')); b.P,b.N=z['P'].astype(float),z['N'].astype(float); b.H=j['H']; b.wg=j.get('wg'); return b,z,j,cv2.imread(f'o0/{id}_c.png')[...,::-1].copy()
+        if fresh or not os.path.exists(f'o0/{id}{e}'): os.makedirs('o0',exist_ok=True); shutil.copy(f'o/{id}{e}',f'o0/{id}{e}')
+    b=zr.load(id); z=np.load(f'o0/{id}.npz'); j=json.load(open(f'o0/{id}.json')); b.P,b.N=z['P'].astype(float),z['N'].astype(float); b.H=j['H']; b.wg=j.get('wg'); b.U=z['U2'].astype(b.U.dtype) if 'U2' in z.files else b.U; return b,z,j,cv2.imread(f'o0/{id}_c.png')[...,::-1].copy()
 def vis(b,F,isw,M,shape): # 絵の画素ごとに: 1 = 翼が見えている, 2 = 体が見えている, 0 = 体の外
     EX=np.isin(b.K[:,3],(10,11))[b.I[:,2]]; I,_,_,T,_=zr.draw(b,F['deg'],F['sc'],F['w'],F['h'],F['ox'],F['oy'],skip=EX); l=np.where(T>=0,np.where(isw[I[np.maximum(T,0)]].sum(-1)>=2,1,2),0).astype(np.float32); h,w=shape; gy,gx=np.mgrid[0:h,0:w]; x=(M[0]+gx*M[2]).astype(np.float32); y=(M[1]+gy*M[3]).astype(np.float32); return cv2.remap(l,x,y,cv2.INTER_NEAREST,borderValue=0).astype(int)
 def plain(im,src,g): # 翼の地の色から遠い所 (金具) を外す
@@ -19,8 +20,8 @@ def skin_of(b,w0,f0): # 点ごとの、先の骨 (fan) の割合
     w=b.B[:,2]/255.; return np.where(b.B[:,0]==f0,1-w,0)+np.where(b.B[:,1]==f0,w,0)
 def whole(b,isw): # つながった小さな部品 (羽の 1 枚ずつ) は、半分でも翼についていれば、まるごと翼とみなす
     n=len(b.P); _,iv=np.unique(np.round(b.P*2e4).astype(int),axis=0,return_inverse=True); iv=iv.ravel(); J=iv[b.I]; _,l=cc(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),(n,n)),directed=False); l=l[iv]; wg=np.array([o['n'].startswith(('wing','fan')) for o in b.H['bones']]); t=(wg[b.B[:,0]]&(b.B[:,2]<230))|(wg[b.B[:,1]]&(b.B[:,2]>25)); c=np.bincount(l,minlength=n); k=np.bincount(l,t,minlength=n); f=k/np.maximum(c,1); big=c>.15*n; return np.where(big[l],isw,f[l]>.15)
-def pan(id,ext=320,W=640,cells=13,er=3):
-    b,z,j,tex=load(id); cs=cut(id); names=[o['n'] for o in b.H['bones']]; ix={n:i for i,n in enumerate(names)}; d=np.where(b.B[:,2]>127,b.B[:,1],b.B[:,0]); isw=np.isin(d,[i for i,n in enumerate(names) if n.startswith('wing') or n.startswith('fan')]); isw=whole(b,isw); b.wp=isw; eye=np.isin(b.K[:,3],(10,11)); out=[]; CT=[]; wi,fi=ix['wingR'],ix.get('fanR',-1)
+def pan(id,ext=None,W=None,cells=13,er=3):
+    b,z,j,tex=load(id); W=b.H['tx'][0]; ext=W//2; cs=cut(id); names=[o['n'] for o in b.H['bones']]; ix={n:i for i,n in enumerate(names)}; d=np.where(b.B[:,2]>127,b.B[:,1],b.B[:,0]); isw=np.isin(d,[i for i,n in enumerate(names) if n.startswith('wing') or n.startswith('fan')]); isw=whole(b,isw); b.wp=isw; eye=np.isin(b.K[:,3],(10,11)); out=[]; CT=[]; wi,fi=ix['wingR'],ix.get('fanR',-1)
     for k in ((2,) if id in BACK else (0,2)):
         dg=(0,0,180)[k]; im,m=cs[k]; q=posed(b,k); F=frame(q,dg,360); _,mR,_=zr.shot(q,dg,F['sc'],F['w'],F['h'],F['ox'],F['oy']); M,iou=place(mR,m,360); L=vis(q,F,isw,M,m.shape); wm=L==1; bd=L==2
         D1=cv2.distanceTransform((~wm).astype(np.uint8),cv2.DIST_L2,5); D2=cv2.distanceTransform((~bd).astype(np.uint8),cv2.DIST_L2,5); g=m&~bd&((D2>er)|wm)&(D1<D2*3+2) # 体の線から少しはなす
@@ -81,7 +82,7 @@ def pan(id,ext=320,W=640,cells=13,er=3):
         if side: cx+=w+6
         else: cy+=h+6
     Ib,Tb,_,mb,_,_=texels(b,W); wt=mb&isw[Ib[np.maximum(Tb,0),0]]; f4=lambda a: np.concatenate(a); E=[dict(e) for e in j['eyes']]
-    b2=types.SimpleNamespace(P=f4(P),N=f4(N),U=f4(U),B=f4(B).astype(np.uint8),K=f4(K).astype(np.uint8),I=f4(I).astype(np.int32)); np.savez(f'o/{id}.npz',P=b2.P,N=b2.N,sc=z['sc'],I=b2.I,U=b2.U,K=b2.K,B=b2.B,W=b.W,al=b.al,wm=cv2.resize(wt.astype(np.uint8),(160,160),interpolation=cv2.INTER_NEAREST)>0); cv2.imwrite(f'o/{id}_c.png',np.dstack([T[...,::-1],Al*255]).clip(0,255).astype(np.uint8)); json.dump(j,open(f'o/{id}.json','w')); print(id,'絵の倍率',round(zm,2),'重なり',[round(o['iou'],3) for o in out],'三角',sum(len(o['I']) for o in out)*2,'前',len(b.I),'後',len(b2.I),flush=True)
+    b2=types.SimpleNamespace(P=f4(P),N=f4(N),U=f4(U),B=f4(B).astype(np.uint8),K=f4(K).astype(np.uint8),I=f4(I).astype(np.int32)); np.savez(f'o/{id}.npz',P=b2.P,N=b2.N,sc=z['sc'],I=b2.I,U=b2.U,K=b2.K,B=b2.B,W=b.W,al=b.al,wm=cv2.resize(wt.astype(np.uint8),(W//4,W//4),interpolation=cv2.INTER_NEAREST)>0); cv2.imwrite(f'o/{id}_c.png',np.dstack([T[...,::-1],Al*255]).clip(0,255).astype(np.uint8)); json.dump(j,open(f'o/{id}.json','w')); print(id,'絵の倍率',round(zm,2),'重なり',[round(o['iou'],3) for o in out],'三角',sum(len(o['I']) for o in out)*2,'前',len(b.I),'後',len(b2.I),flush=True)
 if __name__=='__main__':
     cv2.setNumThreads(1)
     for id in sys.argv[1:]: pan(id)
