@@ -19,7 +19,7 @@ export const FOLK = {
 };
 const ID = { i1: 'nana', i2: 'mei', i3: 'polka', i4: 'zen', i5: 'hiyori', i6: 'kage' }; for (const i in FOLK) { const F = FOLK[i]; GUEST[ID[i]] = { n: F.n, t: F.t, el: F.el }; }
 /** かなしい台詞のあいだは、目をふせて、動きを止める (s.sad) */
-export const downcast = (s, dt) => { s.sk = (s.sk || 0) + ((s.sad ? 1 : 0) - (s.sk || 0)) * Math.min(1, dt * 5); if (s.sk > 0.02) { const E = s.u.uEy.value; E.x = Math.max(E.x, 0.52 * s.sk); E.w *= 1 - s.sk; E.y *= 1 - s.sk; } if (s.hush || s.hk > 0.02) { /* 目をとじて、聞いている */ s.hk = (s.hk || 0) + ((s.hush ? 1 : 0) - (s.hk || 0)) * Math.min(1, dt * 4); const E = s.u.uEy.value; E.x = Math.max(E.x, s.hk); E.w *= 1 - s.hk; E.y *= 1 - s.hk; } };
+export const downcast = (s, dt) => { s.sk = (s.sk || 0) + ((s.sad ? 1 : 0) - (s.sk || 0)) * Math.min(1, dt * 5); if (s.sk > 0.02) { const E = s.u.uEy.value; E.x = Math.max(E.x, 0.14 * s.sk); E.w *= 1 - s.sk; E.y = E.y * (1 - s.sk) - 0.62 * s.sk; } if (s.hush || s.hk > 0.02) { /* 目をとじて、聞いている */ s.hk = (s.hk || 0) + ((s.hush ? 1 : 0) - (s.hk || 0)) * Math.min(1, dt * 4); const E = s.u.uEy.value; E.x = Math.max(E.x, s.hk); E.w *= 1 - s.hk; E.y *= 1 - s.hk; } };
 export class Folk {
   constructor(up) { this.up = up; this.g = up.g; this.s = null; this.id = null; this.nt = 1; }
   get who() { return ID[this.id]; }

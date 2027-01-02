@@ -11,8 +11,8 @@ uniform vec4 uMap; uniform vec3 uTnA, uTnB; // uMap: 地面の図の左上 xz, 1
 uniform vec4 uWind; // xy 向き, z 強さ, w 時間
 uniform vec4 uFog;  // x 密度, y 高さの減衰, z 開始距離
 uniform sampler2D uHeight, uNormTex, uMaskA, uMaskB, uNoise, uSkyLUT, uTerrShadow, uHist, uHush;
-uniform float uGdn; // しじまの庭の色がもどった半径 (負: まだ)
-float gdn(vec2 xz){ return smoothstep(uGdn-9.,uGdn+5.,length(xz-vec2(-580.,-480.))); }
+uniform float uGdn,uGcl; // しじまの庭の色がもどった半径 (負: まだ)
+float gdn(vec2 xz){ return uGcl*smoothstep(uGdn-9.,uGdn+5.,length(xz-vec2(-580.,-480.))); }
 uniform vec4 uHushR[4]; // しじまに色がもどる輪: x,z 中心, z 半径, w 強さ
 uniform sampler2DShadow uShadow; uniform mat4 uShM[2]; uniform vec4 uShInfo; // x 1/size
 uniform vec2 uRes;

@@ -117,7 +117,8 @@ const CL = {
     // 影踏み: 刃を交差させて沈む → (影の中) → 下から両手で斬り上げて跳びだし、低く着地
     skK: { len: 1.34, chain: 0.98, k: [[0, { hy: -0.14, hrx: 10, sx: 18, nx: -8, ra: 24, re: -34, rr: 0.72, rba: 50, rbe: -26, la: -24, le: -28, lr: 0.72, lba: -50, lbe: -26, ...F.L }], [0.12, { hy: -0.32, hrx: 20, sx: 34, nx: -20, ra: 30, re: -46, rr: 0.8, rba: 64, rbe: -20, la: -30, le: -40, lr: 0.8, lba: -64, lbe: -20, lfz: 0.3 }], [0.5, { hy: -0.36, sx: 38 }], [0.62, { hy: -0.30, hrx: 16, sx: 26, nx: -12, ra: 26, re: -54, rr: 0.92, rba: 40, rbe: -50, la: -26, le: -50, lr: 0.92, lba: -40, lbe: -50, ...F.U }], [0.76, { air: 0.8, hy: 0.06, hrx: -6, sx: -20, nx: 4, ra: -30, re: 58, rr: 0.98, rba: -36, rbe: 62, la: 30, le: 58, lr: 0.98, lba: 36, lbe: 62, lfx: 0.09, lfy: 0.30, lfz: 0.14, lfp: 26, rfx: -0.1, rfy: 0.12, rfz: -0.26, rfp: 60 }, 'in'], [0.90, { air: 0.8, hy: 0.05, sx: -12, ra: -62, re: 34, rbe: 30, rba: -84, la: 62, le: 34, lbe: 30, lba: 84 }], [1.02, { air: 0, hy: -0.22, hrx: 16, hry: -18, sx: 20, sy: -6, nx: -14, ra: -74, re: -24, rr: 0.92, rba: -140, rbe: -8, la: 58, le: -30, lr: 0.9, lba: 138, lbe: -8, ...F.L, lfy: 0, rfy: 0, lfz: 0.36 }], [1.34, { hy: -0.13, hrx: 12, sx: 14, ra: -60, re: -40, la: 40, le: -34 }]], ev: [[0.02, 'swing', 1], [0.12, 'skill', 0], [0.67, 'trail', 1], [0.67, 'swing', 2], [0.90, 'trail', 0]], mv: [], jump: [0.65, 1.02, 0.95], face: 'angry' },
     buK: TOCC(),
-    sit: { len: 9, chain: 9, hold: 1, k: [[0, {}]], ev: [], mv: [] },
+    // 丸太にすわって、火を見ている
+    sit: { len: 9, chain: 9, hold: 1, br: 1, k: [[0, { hy: -0.42, hrx: -6, sx: 16, nx: 2, ra: 6, re: -52, rr: 0.72, rba: 30, rbe: 10, la: -6, le: -52, lr: 0.72, lba: -30, lbe: 10, rc: 0.3, lc: 0.3, lfx: 0.1, lfz: 0.42, lfy: 0, lfp: 0, lfo: 8, rfx: -0.1, rfz: 0.4, rfy: 0, rfp: 0, rfo: -8 }], [9, {}]], ev: [], mv: [] },
   },
 };
 const compiled = new Map();

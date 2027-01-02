@@ -26,6 +26,9 @@
 7. `mkbin.mjs` `OUT=出力先 node mkbin.mjs [id…]` で `.bin` にする
 8. `node tools/build-zoo.mjs --size`（大きさの表）、`shoot-zoo.cjs` `shoot-monsters.cjs` `shoot-sil.cjs`（画面の絵）を作り直す
 
+参考の絵がない体（むかしの王 `unison0`）は `kid.mjs` で作る。計算で作った形から、陰影まで塗った1枚の絵を起こして、ほかの体と同じ形式にする。
+`ZOO_OUT=元の体の出力先 node tools/build-zoo.mjs unison0` → `IN=元の体の出力先 OUT=assets/zoo node tools/paint/zoo/kid.mjs unison0`（`sharp` が要る）
+
 確かめる道具: `mv.py`（動き 10 場面）`zc.py`（属性の色ちがい）`zh.py`（頭かざりと親の印）。どれもゲームの写しを動かして撮ります。
 
 ## 決まり

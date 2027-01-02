@@ -15,7 +15,7 @@ export class Hush {
   }
   /** いまのセーブに合わせて塗りなおす */
   bake(D) {
-    this.heal(D.sky?.a?.i6 ? 400 : -20);
+    this.heal(D.sky?.a?.i6 ? 400 : -20); G.uGcl.value = D.boss ? 0.42 : 1; /* 棒がおりると、重い紫だけが引いて、うすい色の静かな庭になる */
     const C = CAMPS.map((c) => [c.x, c.z, !!D.camps[c.id]]), W3 = TOWERS.map((t) => [t.x, t.z, !!D.towers[t.id]]), all = W3.every((t) => t[2]) || D.boss > 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N) * W - W / 2, z = ((j + 0.5) / N) * W - W / 2; let v = all ? 0 : this.b[j * N + i]; for (const t of W3) { const d = Math.hypot(x - t[0], z - t[1]); if (t[2]) v *= sm(300, 420, d); else v = Math.max(v, sm(120, 70, d)); } for (const c of C) { const d = Math.hypot(x - c[0], z - c[1]); if (d > 90) continue; if (c[2]) v *= sm(46, 84, d); else if (!all) v = Math.max(v, sm(74, 40, d)); } if (!D.boss) v = Math.max(v, sm(232, 172, Math.hypot(x - ARENA.x, z - ARENA.z))); /* しじまの庭だけは、主の棒がおりるまで、色がもどらない */ this.d[j * N + i] = Math.round(v * sm(19, 34, Math.hypot(x - NIWA.x, z - NIWA.z)) * 255); /* 庭の中では、音がやまない */ }
     this.t.needsUpdate = true;

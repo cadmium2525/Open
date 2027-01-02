@@ -29,7 +29,7 @@ export class IsleQ {
     if (I.id === 'i1') { s.bells.forEach((b, i) => { if (a[i] || !this.near(b.x, b.wy - 1.6, b.z, 3.2)) return; l.push(i && !a[i - 1] ? { id: 'bl', t: '下の池の鈴を、先に鳴らそう', ic: 'lock', fn: () => g.ui.toast('ここまで、まだ水が昇ってきていない') } : { id: 'b' + i, t: '水の鈴を鳴らす', ic: 'note', fn: () => this.bell(i, b) }); }); const [u, w, r, y] = I.pool[4]; if (this.cnt('i1') === 4 && Math.hypot(g.player.pos.x - I.x - u, g.player.pos.z - I.z - w) < r + 4 && Math.abs(g.player.pos.y - I.y - y) < 4) l.push({ id: 'orb', t: '水の玉に触れる', ic: 'note', fn: () => this.serpent(I) }); }
     else if (I.id === 'i3') { if (!this.demo && this.near(I.x - 27, I.y + 1.4, I.z - 4, 7)) l.push({ id: 'st', t: '星の歌を聞く', ic: 'note', fn: () => this.show(s) }); }
     else if (I.id === 'i4') RODS.forEach((j, i) => { const c = s.chg[i]; if (!a[i] && this.near(c.x, I.y + 4, c.z, 5.6)) l.push({ id: 'r' + i, t: '雷の柱に触れる', ic: 'note', fn: () => this.rod(i, c, I) }); });
-    else if (I.id === 'i5') { const h = s.heart; if (this.near(h.x, h.y, h.z, 4.2)) l.push({ id: 'ht', t: '嵐の芯に触れる', ic: 'boss', fn: () => this.storm(h) }); }
+    else if (I.id === 'i5') { const h = s.heart; if (this.near(h.x, h.y, h.z, 4.2) && (g.tale.seen('l_i5') || !g.up.folk.s)) /* てるてるぼうずの話を聞いてから */ l.push({ id: 'ht', t: '嵐の芯に触れる', ic: 'boss', fn: () => this.storm(h) }); }
   }
   /** いまの依頼の、つぎにすること [言葉, 場所] */
   goal(id) {
